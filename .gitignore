@@ -35,3 +35,6 @@ Thumbs.db
 # Benchmark temp outputs (keep summary charts if explicitly added)
 benchmarks/raw_tmp/
 *.log
+
+# Local shared document uploads (Java <-> Python Worker)
+storage/

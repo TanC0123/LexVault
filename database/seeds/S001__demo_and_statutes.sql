@@ -23,10 +23,11 @@ INSERT INTO firms (firm_id, firm_name, license_no, status) VALUES
 ('11111111-1111-1111-1111-111111111111', '星辰律师事务所（上海总所）', '31310000MD0198888X', 'ACTIVE')
 ON CONFLICT (firm_id) DO NOTHING;
 
+-- Demo login password for all 3 seed lawyers (BCrypt cost=10): LexVault@2026
 INSERT INTO lawyers (lawyer_id, firm_id, bar_no, full_name, email, role, department, hourly_rate, password_hash) VALUES
-('22222222-2222-2222-2222-222222222201', '11111111-1111-1111-1111-111111111111', '13101201610880001', '张伟', 'zhangwei@starlaw.cn', 'PARTNER',      '商事争议与并购部', 2800.00, '$2a$10$demoHashZhangWeiPlaceholder000000000000000000000000000'),
-('22222222-2222-2222-2222-222222222202', '11111111-1111-1111-1111-111111111111', '13101202011880002', '李敏', 'limin@starlaw.cn',    'ASSOCIATE',    '公司业务部',       1500.00, '$2a$10$demoHashLiMinPlaceholder000000000000000000000000000000'),
-('22222222-2222-2222-2222-222222222203', '11111111-1111-1111-1111-111111111111', '13101201810880003', '王合规', 'wangcompliance@starlaw.cn', 'RISK_OFFICER', '风控合规部', 2000.00, '$2a$10$demoHashWangRiskPlaceholder000000000000000000000000000')
+('22222222-2222-2222-2222-222222222201', '11111111-1111-1111-1111-111111111111', '13101201610880001', '张伟', 'zhangwei@starlaw.cn', 'PARTNER',      '商事争议与并购部', 2800.00, '$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd8m'),
+('22222222-2222-2222-2222-222222222202', '11111111-1111-1111-1111-111111111111', '13101202011880002', '李敏', 'limin@starlaw.cn',    'ASSOCIATE',    '公司业务部',       1500.00, '$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd8m'),
+('22222222-2222-2222-2222-222222222203', '11111111-1111-1111-1111-111111111111', '13101201810880003', '王合规', 'wangcompliance@starlaw.cn', 'RISK_OFFICER', '风控合规部', 2000.00, '$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd8m')
 ON CONFLICT (lawyer_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
