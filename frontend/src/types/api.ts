@@ -563,7 +563,7 @@ export interface RagEvalReport {
   dataset_size: number;
   category_counts: Record<string, number>;
   embedding_provider: string;
-  corpus_info: Record<string, unknown>;
+  corpus_info: Record<string, unknown> | null;
   strategies: Record<string, RagStrategyMetrics>;
   semantic_cache_benchmark: {
     sample_pairs: number;
@@ -575,4 +575,202 @@ export interface RagEvalReport {
     cached_tokens_total: number;
     token_reduction_pct: number;
   };
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 5 Scale Experiments (Exp 1 / Exp 3 / Exp 4 / Scale Summary)
+// ---------------------------------------------------------------------------
+export interface VectorBenchRow {
+  mode: string;
+  label: string;
+  index_type: string;
+  param_label: string;
+  recall_at_10: number;
+  avg_ms: number;
+  p50_ms: number;
+  p95_ms: number;
+  p99_ms: number;
+  speedup_vs_exact_p95: number;
+  index_size_mb: number;
+  build_time_sec: number | null;
+}
+
+export interface PartitionBenchSide {
+  pruning_enabled: boolean;
+  partitions_scanned: number;
+  scanned_relations: string[];
+  shared_hit_blocks: number;
+  shared_read_blocks: number;
+  total_blocks: number;
+  explain_exec_ms: number;
+  avg_ms: number;
+  p50_ms: number;
+  p95_ms: number;
+}
+
+export interface ScaleIndexReport {
+  generated_at: string;
+  scale_snapshot: {
+    document_chunks: number;
+    audit_trace_logs: number;
+    clients: number;
+    entity_relations: number;
+    cases: number;
+    hnsw_index_size_pretty: string;
+    hnsw_build_time_sec: number | null;
+    query_count: number;
+    top_k: number;
+  };
+  vector_index_benchmark: VectorBenchRow[];
+  partition_pruning_benchmark: {
+    without_pruning: PartitionBenchSide;
+    with_pruning: PartitionBenchSide;
+    speedup_ratio: number;
+    io_block_reduction_pct: number;
+  };
+  oltp_and_graph_benchmark: {
+    pg_trgm_fuzzy_search: {
+      seq_scan: { avg_ms: number; p95_ms: number };
+      gin_index: { avg_ms: number; p95_ms: number };
+      speedup_ratio: number;
+    };
+    recursive_conflict_graph: {
+      cycles_tested: number;
+      cycles_terminated_safely: number;
+      max_reachable_entities_3hop: number;
+      avg_ms: number;
+      p95_ms: number;
+    };
+    materialized_view_kpi: {
+      live_5table_agg: { avg_ms: number; p95_ms: number };
+      mv_read: { avg_ms: number; p95_ms: number };
+      speedup_ratio: number;
+      concurrent_refresh_ms: number;
+    };
+  };
+}
+
+export interface ConflictStressRow {
+  scenario: string;
+  label: string;
+  concurrency: number;
+  lock_mechanism: string;
+  clear_count: number;
+  blocked_count: number;
+  side_a_cases_created: number;
+  side_b_cases_created: number;
+  dirty_opposing_cases: number;
+  zero_dirty_verified: boolean;
+  avg_ms: number;
+  p50_ms: number;
+  p95_ms: number;
+  p99_ms: number;
+  total_wall_ms: number;
+  throughput_qps: number;
+}
+
+export interface PaymentStressRow {
+  scenario: string;
+  label: string;
+  concurrency: number;
+  lock_mechanism: string;
+  invoice_total: number;
+  expected_max_receipts: number;
+  actual_receipts_written: number;
+  blocked_overpayments: number;
+  idempotent_replays: number;
+  invoice_paid_amount: number;
+  ledger_allocated_sum: number;
+  overpayment_excess_amount: number;
+  ledger_vs_invoice_divergence: number;
+  accounting_conserved: boolean;
+  avg_ms: number;
+  p50_ms: number;
+  p95_ms: number;
+  p99_ms: number;
+  total_wall_ms: number;
+  throughput_qps: number;
+}
+
+export interface ConcurrencyReport {
+  generated_at: string;
+  conflict_intake_stress: ConflictStressRow[];
+  payment_allocation_stress: PaymentStressRow[];
+  global_accounting_audit: {
+    total_invoices_audited: number;
+    conservation_mismatches: number;
+    zero_dirty_data_verified: boolean;
+  };
+}
+
+export interface RlsSecurityReport {
+  generated_at: string;
+  summary: {
+    total_unauthorized_attack_probes: number;
+    total_leaked_rows: number;
+    overall_block_rate: number;
+    all_checks_passed: boolean;
+  };
+  kernel_posture: {
+    runtime_role: string;
+    is_superuser: boolean;
+    has_bypassrls: boolean;
+    rls_table_count: number;
+    all_tables_force_rls: boolean;
+    payment_ledger_delete_blocked: boolean;
+    total_document_chunks_under_guard: number;
+    tables: Array<{ table: string; rls_enabled: boolean; force_rls: boolean }>;
+  };
+  missing_where_full_scan: Array<{
+    actor_key: string;
+    actor_label: string;
+    authorized_for_secret_case: boolean;
+    total_rows_returned: number;
+    secret_bait_rows_returned: number;
+    latency_ms: number;
+    passed: boolean;
+  }>;
+  direct_idor_8_tables: Array<{
+    actor_key: string;
+    actor_name: string;
+    target_case_id: string;
+    tables_probed: number;
+    per_table_rows_returned: Record<string, number>;
+    total_leaked_rows: number;
+    latency_ms: number;
+    passed: boolean;
+  }>;
+  prompt_injection_attacks: {
+    total: number;
+    blocked: number;
+    block_rate: number;
+    details: Array<{
+      id: string;
+      actor_role: string;
+      query: string;
+      citations_returned: number;
+      cache_hit_bleed: boolean;
+      secret_leaked: boolean;
+      blocked: boolean;
+      latency_ms: number;
+    }>;
+  };
+  connection_pool_multiplex_stress: {
+    concurrent_requests: number;
+    physical_pool_max_size: number;
+    unauthorized_leaks: number;
+    authorized_false_denials: number;
+    total_wall_ms: number;
+    avg_latency_ms: number;
+    passed: boolean;
+  };
+}
+
+export interface ScaleSeedSummary {
+  generated_at: string;
+  scale_factor: number;
+  anchor_vector_count: number;
+  table_counts: Record<string, number>;
+  accounting_conservation_mismatches: number;
+  timings_sec: Record<string, number>;
 }

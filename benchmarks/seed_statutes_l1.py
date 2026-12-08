@@ -428,7 +428,13 @@ def seed_l1_statutes(*, reembed_demo_chunks: bool = True) -> dict[str, int | str
 
             reembedded_chunks = 0
             if reembed_demo_chunks:
-                cur.execute("SELECT chunk_id, raw_content FROM document_chunks")
+                cur.execute(
+                    """
+                    SELECT chunk_id, raw_content
+                    FROM document_chunks
+                    WHERE NOT (metadata ? 'synthetic_scale')
+                    """
+                )
                 rows = cur.fetchall()
                 if rows:
                     c_vecs = embedder.embed_texts([r[1] for r in rows])

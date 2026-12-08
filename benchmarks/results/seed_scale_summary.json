@@ -1,0 +1,236 @@
+{
+  "generated_at": "2026-12-08T14:12:33.377468+00:00",
+  "scale_factor": 1.0,
+  "l1_corpus_info": {
+    "statutes_master": 4,
+    "statute_versions_upserted": 35,
+    "demo_chunks_reembedded": 2,
+    "embedding_provider": "hash_semantic_1024"
+  },
+  "anchor_vector_count": 37,
+  "cycle_groups": [
+    {
+      "cycle_id": 1,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000100",
+        "a0000001-0000-4000-8000-000000000101",
+        "a0000001-0000-4000-8000-000000000102"
+      ],
+      "entity_names": [
+        "苏州天枢生物医药股份有限公司",
+        "南京天枢生物医药股份有限公司",
+        "成都天枢生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 2,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000104",
+        "a0000001-0000-4000-8000-000000000105",
+        "a0000001-0000-4000-8000-000000000106",
+        "a0000001-0000-4000-8000-000000000107"
+      ],
+      "entity_names": [
+        "广州天枢生物医药股份有限公司",
+        "宁波天枢生物医药股份有限公司",
+        "合肥天枢生物医药股份有限公司",
+        "无锡天枢生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 3,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000108",
+        "a0000001-0000-4000-8000-000000000109",
+        "a0000001-0000-4000-8000-000000000110"
+      ],
+      "entity_names": [
+        "青岛天枢生物医药股份有限公司",
+        "西安天枢生物医药股份有限公司",
+        "重庆天枢生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 4,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000112",
+        "a0000001-0000-4000-8000-000000000113",
+        "a0000001-0000-4000-8000-000000000114",
+        "a0000001-0000-4000-8000-000000000115"
+      ],
+      "entity_names": [
+        "上海瑞丰生物医药股份有限公司",
+        "北京瑞丰生物医药股份有限公司",
+        "深圳瑞丰生物医药股份有限公司",
+        "杭州瑞丰生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 5,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000116",
+        "a0000001-0000-4000-8000-000000000117",
+        "a0000001-0000-4000-8000-000000000118"
+      ],
+      "entity_names": [
+        "苏州瑞丰生物医药股份有限公司",
+        "南京瑞丰生物医药股份有限公司",
+        "成都瑞丰生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 6,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000120",
+        "a0000001-0000-4000-8000-000000000121",
+        "a0000001-0000-4000-8000-000000000122",
+        "a0000001-0000-4000-8000-000000000123"
+      ],
+      "entity_names": [
+        "广州瑞丰生物医药股份有限公司",
+        "宁波瑞丰生物医药股份有限公司",
+        "合肥瑞丰生物医药股份有限公司",
+        "无锡瑞丰生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 7,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000124",
+        "a0000001-0000-4000-8000-000000000125",
+        "a0000001-0000-4000-8000-000000000126"
+      ],
+      "entity_names": [
+        "青岛瑞丰生物医药股份有限公司",
+        "西安瑞丰生物医药股份有限公司",
+        "重庆瑞丰生物医药股份有限公司"
+      ]
+    },
+    {
+      "cycle_id": 8,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000128",
+        "a0000001-0000-4000-8000-000000000129",
+        "a0000001-0000-4000-8000-000000000130",
+        "a0000001-0000-4000-8000-000000000131"
+      ],
+      "entity_names": [
+        "上海锦程股权投资管理合伙企业",
+        "北京锦程股权投资管理合伙企业",
+        "深圳锦程股权投资管理合伙企业",
+        "杭州锦程股权投资管理合伙企业"
+      ]
+    },
+    {
+      "cycle_id": 9,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000132",
+        "a0000001-0000-4000-8000-000000000133",
+        "a0000001-0000-4000-8000-000000000134"
+      ],
+      "entity_names": [
+        "苏州锦程股权投资管理合伙企业",
+        "南京锦程股权投资管理合伙企业",
+        "成都锦程股权投资管理合伙企业"
+      ]
+    },
+    {
+      "cycle_id": 10,
+      "entity_ids": [
+        "a0000001-0000-4000-8000-000000000136",
+        "a0000001-0000-4000-8000-000000000137",
+        "a0000001-0000-4000-8000-000000000138",
+        "a0000001-0000-4000-8000-000000000139"
+      ],
+      "entity_names": [
+        "广州锦程股权投资管理合伙企业",
+        "宁波锦程股权投资管理合伙企业",
+        "合肥锦程股权投资管理合伙企业",
+        "无锡锦程股权投资管理合伙企业"
+      ]
+    }
+  ],
+  "table_counts": {
+    "lawyers": 15,
+    "clients": 5009,
+    "entity_relations": 12003,
+    "cases": 10002,
+    "case_members": 10003,
+    "documents": 10002,
+    "document_versions": 10002,
+    "document_chunks": 200002,
+    "statute_versions": 35,
+    "time_entries": 50001,
+    "billing_agreements": 10001,
+    "fee_invoices": 15001,
+    "payment_ledger": 15000,
+    "invoice_allocations": 15000,
+    "audit_trace_logs": 500002
+  },
+  "accounting_conservation_mismatches": 0,
+  "audit_partition_estimates": {
+    "audit_trace_logs_2026_01": 45454,
+    "audit_trace_logs_2026_02": 41056,
+    "audit_trace_logs_2026_03": 45455,
+    "audit_trace_logs_2026_04": 43988,
+    "audit_trace_logs_2026_05": 45456,
+    "audit_trace_logs_2026_06": 43988,
+    "audit_trace_logs_2026_07": 45455,
+    "audit_trace_logs_2026_08": 45454,
+    "audit_trace_logs_2026_09": 43989,
+    "audit_trace_logs_2026_10": 45454,
+    "audit_trace_logs_2026_11": 43989,
+    "audit_trace_logs_2026_12": 10264,
+    "audit_trace_logs_2027_01": 0,
+    "audit_trace_logs_2027_02": 0,
+    "audit_trace_logs_default": 0
+  },
+  "document_chunks_indexes": [
+    {
+      "index": "idx_chunks_embedding_hnsw",
+      "size_pretty": "1563 MB",
+      "size_bytes": 1638424576
+    },
+    {
+      "index": "idx_chunks_raw_trgm",
+      "size_pretty": "70 MB",
+      "size_bytes": 73351168
+    },
+    {
+      "index": "idx_chunks_tsv_gin",
+      "size_pretty": "20 MB",
+      "size_bytes": 21463040
+    },
+    {
+      "index": "document_chunks_version_id_page_no_para_index_key",
+      "size_pretty": "17 MB",
+      "size_bytes": 17571840
+    },
+    {
+      "index": "document_chunks_pkey",
+      "size_pretty": "13 MB",
+      "size_bytes": 13942784
+    },
+    {
+      "index": "idx_chunks_case_latest",
+      "size_pretty": "3424 kB",
+      "size_bytes": 3506176
+    }
+  ],
+  "timings_sec": {
+    "l1_statutes_sec": 0.47,
+    "clean_prev_scale_sec": 0.02,
+    "l2_clients_relations_sec": 0.35,
+    "l2_cases_finance_sec": 1.99,
+    "l3_docs_versions_sec": 0.35,
+    "l3_drop_indexes_sec": 0.0,
+    "l3_chunks_binary_copy_sec": 13.47,
+    "l3_build_gin_tsv_sec": 2.16,
+    "l3_build_gin_trgm_sec": 10.53,
+    "l3_build_hnsw_sec": 41.25,
+    "l3_audit_500k_sec": 3.62,
+    "vacuum_analyze_sec": 10.25,
+    "refresh_mv_concurrently_sec": 0.19,
+    "total_sec": 84.76
+  }
+}

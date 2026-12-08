@@ -97,6 +97,7 @@ public interface FinanceMapper {
             WHERE firm_id = #{firmId}
               AND (#{caseId}::uuid IS NULL OR case_id = #{caseId})
             ORDER BY created_at DESC
+            LIMIT 200
             """)
     List<FinanceDtos.BillingAgreementResponse> listAgreements(
             @Param("firmId") UUID firmId,

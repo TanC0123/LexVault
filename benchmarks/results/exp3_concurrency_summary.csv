@@ -1,0 +1,7 @@
+domain,scenario,concurrency,lock_mechanism,dirty_count_or_divergence,p50_ms,p95_ms,p99_ms,qps,verified
+conflict_intake,unlocked_control_50,50,NONE (App SELECT-then-INSERT),25,47.25,48.59,49.63,227.4,False
+conflict_intake,advisory_lock_50,50,pg_advisory_xact_lock + WITH RECURSIVE,0,237.44,425.6,442.33,81.6,True
+conflict_intake,advisory_lock_100,100,pg_advisory_xact_lock + WITH RECURSIVE,0,494.57,892.65,933.83,79.3,True
+payment_allocation,payment_unlocked_control_50,50,NONE (Read-Modify-Write without FOR UPDATE),1225000.0,93.06,131.22,134.6,159.1,False
+payment_allocation,payment_for_update_50,50,SELECT ... FOR UPDATE + CHECK + Idempotency Key,0.0,46.0,58.98,59.74,216.2,True
+payment_allocation,payment_for_update_100,100,SELECT ... FOR UPDATE + CHECK + Idempotency Key,0.0,99.81,127.4,129.64,221.8,True

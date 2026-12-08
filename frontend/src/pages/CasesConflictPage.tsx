@@ -300,16 +300,40 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
     return ids;
   }, [intakeResult, conflictHits, clientEntityId, opponentEntityId, clients]);
 
-  // Build deterministic, legible React Flow layout
+  // Build deterministic, legible React Flow layout (capped to focused entities at 5k+ scale)
   const { rfNodes, rfEdges } = useMemo(() => {
-    const hasIncoming = new Set(relations.map((r) => r.toEntityId));
-    const hasOutgoing = new Set(relations.map((r) => r.fromEntityId));
+    const visibleClientMap = new Map<string, ClientResponse>();
+    // 1. Always include golden demo entities, selected intake parties, and conflict-highlighted nodes
+    for (const c of clients) {
+      if (
+        c.entityId.startsWith('33333333-') ||
+        c.entityId === clientEntityId ||
+        c.entityId === opponentEntityId ||
+        highlightedEntityIds.has(c.entityId)
+      ) {
+        visibleClientMap.set(c.entityId, c);
+      }
+    }
+    // 2. Fill up to 16 focused nodes from recent clients if fewer than 16
+    for (const c of clients) {
+      if (visibleClientMap.size >= 16) break;
+      if (!visibleClientMap.has(c.entityId)) {
+        visibleClientMap.set(c.entityId, c);
+      }
+    }
+    const graphClients = Array.from(visibleClientMap.values());
+    const graphRelations = relations.filter(
+      (r) => visibleClientMap.has(r.fromEntityId) && visibleClientMap.has(r.toEntityId),
+    );
+
+    const hasIncoming = new Set(graphRelations.map((r) => r.toEntityId));
+    const hasOutgoing = new Set(graphRelations.map((r) => r.fromEntityId));
 
     const parents: ClientResponse[] = [];
     const children: ClientResponse[] = [];
     const standalone: ClientResponse[] = [];
 
-    for (const c of clients) {
+    for (const c of graphClients) {
       if (hasOutgoing.has(c.entityId) && !hasIncoming.has(c.entityId)) {
         parents.push(c);
       } else if (hasIncoming.has(c.entityId)) {
@@ -377,7 +401,7 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
       currentY += Math.ceil(row.length / Math.min(row.length, 4)) * 120 + 28;
     });
 
-    const edges: Edge[] = relations.map((rel) => {
+    const edges: Edge[] = graphRelations.map((rel) => {
       const isConflictEdge =
         highlightedEntityIds.has(rel.fromEntityId) && highlightedEntityIds.has(rel.toEntityId);
       const label = `${relationTypeLabel(rel.relationType)}${rel.equityRatio != null ? ` ${rel.equityRatio}%` : ''}`;

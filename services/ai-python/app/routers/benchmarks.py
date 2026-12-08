@@ -1,4 +1,4 @@
-"""Read-only endpoint serving persisted RAG evaluation & benchmark JSON reports for Sprint 4/5 UI."""
+"""Read-only endpoints serving persisted Sprint 3/5 RAG & Scale Benchmark JSON reports."""
 
 from __future__ import annotations
 
@@ -14,23 +14,88 @@ from app.xray import record_trace
 router = APIRouter(prefix="/api/v1/ai/benchmarks", tags=["Benchmarks & Evaluation"])
 
 
-@router.get("/rag-report", response_model=ApiResponse[dict[str, Any]])
-async def get_rag_eval_report(
-    settings: Settings = Depends(get_settings),
+def _load_artifact(
+    settings: Settings,
+    filename: str,
+    hint_cmd: str,
+    index_path: str,
+    rows_key: str | None = None,
 ) -> ApiResponse[dict[str, Any]]:
-    report_path = settings.benchmarks_dir / "results" / "rag_eval_report.json"
+    report_path = settings.benchmarks_dir / "results" / filename
     if not report_path.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "code": "BENCHMARK_REPORT_NOT_FOUND",
-                "message": "Run `python benchmarks/eval_rag.py` to generate rag_eval_report.json",
+                "message": f"Run `{hint_cmd}` to generate {filename}",
             },
         )
     data = json.loads(report_path.read_text(encoding="utf-8"))
+    rows_returned = int(data.get(rows_key, 1)) if rows_key and isinstance(data.get(rows_key), int) else 1
     record_trace(
-        sql_or_proc="LOAD benchmarks/results/rag_eval_report.json",
-        index_path="Offline L4 Evaluation Artifact",
-        rows_returned=data.get("dataset_size", 0),
+        sql_or_proc=f"LOAD benchmarks/results/{filename}",
+        index_path=index_path,
+        rows_returned=rows_returned,
     )
     return ApiResponse.ok(data)
+
+
+@router.get("/rag-report", response_model=ApiResponse[dict[str, Any]])
+async def get_rag_eval_report(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "rag_eval_report.json",
+        "python benchmarks/eval_rag.py",
+        "Offline L4 Legal RAG Evaluation (Exp 2)",
+        rows_key="dataset_size",
+    )
+
+
+@router.get("/scale-index-report", response_model=ApiResponse[dict[str, Any]])
+async def get_scale_index_report(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "scale_index_report.json",
+        "python benchmarks/exp1_scale_index_perf.py",
+        "Offline L3 200k Vector & 500k Partition Benchmark (Exp 1)",
+    )
+
+
+@router.get("/concurrency-report", response_model=ApiResponse[dict[str, Any]])
+async def get_concurrency_report(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "concurrency_report.json",
+        "python benchmarks/exp3_concurrency_stress.py",
+        "Offline L3 50/100 Concurrency Lock Stress Report (Exp 3)",
+    )
+
+
+@router.get("/rls-security-report", response_model=ApiResponse[dict[str, Any]])
+async def get_rls_security_report(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "rls_security_report.json",
+        "python benchmarks/exp4_rls_redblue_replay.py",
+        "Offline L3/L4 200k-Scale RLS Red-Blue Audit Report (Exp 4)",
+    )
+
+
+@router.get("/scale-summary", response_model=ApiResponse[dict[str, Any]])
+async def get_scale_summary(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "seed_scale_summary.json",
+        "python benchmarks/seed_scale_data.py",
+        "W5.1 Three-Tier Scale Dataset Summary",
+    )

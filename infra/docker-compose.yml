@@ -5,6 +5,7 @@ services:
     image: pgvector/pgvector:pg17
     container_name: lexvault-postgres
     restart: unless-stopped
+    shm_size: 2gb
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-lexvault}
       POSTGRES_USER: ${POSTGRES_MIGRATOR_USER:-lexvault_migrator}

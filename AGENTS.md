@@ -8,9 +8,16 @@
 # 1. 启动 PostgreSQL 17 (pgvector 0.8.7, 端口 5432) + Redis 7 (端口 16379，避开 WSL 本机 6379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
-# 2. 跨平台全量迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
+# 2. 跨平台全量迁移（V001~V008）与金标准种子数据（S001，演示密码 LexVault@2026）
 #    注：WSL 统一使用 services/ai-python/.venv（首次执行 cd services/ai-python && uv venv && uv pip install -e '.[dev]'）
 services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
+
+# 2b. （可选）一键灌入 Sprint 5 企业级海量数据（1万案件 / 8万财务 / 20万向量 / 50万分区日志）与重跑 4 组实验
+services/ai-python/.venv/bin/python benchmarks/seed_scale_data.py
+services/ai-python/.venv/bin/python benchmarks/exp1_scale_index_perf.py
+services/ai-python/.venv/bin/python benchmarks/eval_rag.py --no-seed
+services/ai-python/.venv/bin/python benchmarks/exp3_concurrency_stress.py
+services/ai-python/.venv/bin/python benchmarks/exp4_rls_redblue_replay.py
 
 # 3. 运行 10 项数据库内核验收测试 & 无锁刷新物化视图 KPI
 services/ai-python/.venv/bin/pytest database/tests/test_db_kernel.py -v
@@ -43,7 +50,7 @@ services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py -
 
 ## 4. 目录结构与不可违背的工程红线
 - `infra/docker-compose.yml`：仅使用命名卷（禁配 Windows UNC 路径挂载）。
-- `database/migrations/V001~V007`：唯一权威 Schema 源；严禁手改库表，变更必须新增 `V00X__*.sql`。
+- `database/migrations/V001~V008`：唯一权威 Schema 源；严禁手改库表，变更必须新增 `V00X__*.sql`。
 - **RLS 安全铁律**：业务服务必须连接非特权账号 `lexvault_app`（禁 `SUPERUSER`/`BYPASSRLS`），且必须在事务内用 `set_config('app.current_*', val, true)`（等价 `SET LOCAL`），禁止会话级 `SET` 防连接池串号。
 - **双服务写边界**：Java 是核心业务表唯一写源；Python AI 只能写 `document_chunks`、`ai_agent_checkpoints`、`ai_action_proposals`、`audit_trace_logs`，严禁 AI 裸写案件/日程/账务表。
 - **账务不可变**：`payment_ledger` 禁止 `UPDATE`/`DELETE`（权限 + 触发器双层拦截），错账一律走 `sp_reverse_payment()` 红冲。
@@ -54,5 +61,6 @@ services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py -
   - **Sprint 1**：22 张表 DDL、RLS、5 大存储过程/检索函数、数据字典自动导出、10/10 内核测试通过（详见 `docs/sprints/Sprint_01_交付与交接文档.md`）。
   - **Sprint 2**：Git `main`/`dev` 基线、`services/core-java`（58 个源文件，`RlsDataSourceTransactionManager` 事务级 `SET LOCAL`、JWT + BCrypt/Demo 切号、客户图谱 + 冲突锁 + 并发抢单、多版本文书上传 + Redis Stream Outbox Relay、红蓝探针、红冲财务 + 物化视图 KPI、HITL 审批引擎）、6/6 L2 集成测试连续两轮通过（详见 `docs/sprints/Sprint_02_交付与交接文档.md`）。
   - **Sprint 3**：`services/ai-python`（FastAPI + `psycopg3` 连接池 `SET LOCAL` RLS、Java JJWT 互通、Redis Stream 异步文档解析向量化 Worker、时态混合检索 Legal RAG + Redis 语义缓存 + Citation Guardrail + SSE、4 步 PG Checkpoint 办案审查 HITL Agent）、`benchmarks/` 60 题法律评测集与 L1 时态法规库；L2 6/6 连续两轮通过 + Java↔Python 实时跨服务全链路联调通过 + L4 60 题评测 98% Recall@5 / 100% 时态准确 / 100% RLS 拦截（详见 `docs/sprints/Sprint_03_交付与交接文档.md`）。
-  - **Sprint 4（⭐ Feature Freeze）**：`frontend/`（React 19 + TS + Vite 6 + Tailwind v4 + React Flow + ECharts 5，五大工作台：立项与冲突雷达、三栏 AI 卷宗溯源审理台、工时与不可变红冲财务 + 无锁物化视图 KPI、RLS 红蓝攻防演练舱、评测与压测实验室，以及全局 `Engine X-Ray` 实时遥测抽屉）；`tsc -b && vite build` 零错误 + 真实浏览器全链路 7/7 E2E 验收零报错通过（详见 `docs/sprints/Sprint_04_交付与交接文档.md`）。
-- **下一步**：启动 **Sprint 5**（按 `docs/02_企业级开发排期与里程碑规划.md` 与 `docs/03_海量数据构建与合成方案.md` 执行 1 万案件 / 8 万财务流水 / 20 万向量 / 50 万分区日志海量灌库，完成 4 组硬核量化压测实验并回填实验室看板）。
+  - **Sprint 4（⭐ Feature Freeze）**：`frontend/`（React 19 + TS + Vite 6 + Tailwind v4 + React Flow + ECharts 5，五大工作台与全局 `Engine X-Ray` 实时遥测抽屉）；`tsc -b && vite build` 零错误 + 真实浏览器全链路 7/7 E2E 验收零报错通过（详见 `docs/sprints/Sprint_04_交付与交接文档.md`）。
+  - **Sprint 5（✅ 海量压测与性能调优已交付）**：完成三层海量灌库（5,009 客户 / 12,003 股权边含 10 环路 / 10,002 案件 / 80,002+ 工时财务流水 / 200,002 1024 维 `BINARY COPY` 向量 / 500,002 跨 12 月分区日志，84.76s 0 错账）；落地 **`V008__sprint5_scale_perf_tuning.sql`**（`hybrid_legal_search` 844.7ms → 3.89ms 217x 加速；50 万审计 Top-40 61.14ms → 0.27ms 228x 加速；Docker `shm_size: 2gb` 并行建 HNSW 41.25s）；完成全部 4 组硬核量化实验（HNSW `ef_search=64` P95 5.91ms / 96.7x 加速、分区裁剪 I/O -91.21%、20 万库 60 题 RAG Recall@5 98% / MRR 0.9217、100 并发咨询锁/行锁 0 脏数据、95 次 RLS 红蓝探测 0 泄露）并全量接入前端模块 5 实验室 ECharts 看板，满载库 L1 10/10 + L2 12/12 + 浏览器 E2E 零报错通过（详见 `docs/sprints/Sprint_05_交付与交接文档.md`）。
+- **下一步**：启动 **Sprint 6**（按 `docs/02_企业级开发排期与里程碑规划.md` 撰写《数据库应用系统课程设计说明书》、制作 12~15 页答辩 PPT、准备 8 分钟演示剧本与兜底录屏并打 `v1.0-defense` Tag）。

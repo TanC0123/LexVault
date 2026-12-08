@@ -26,6 +26,7 @@ public interface CaseMapper {
             LEFT JOIN clients c2 ON c2.entity_id = cs.opponent_entity_id
             JOIN lawyers l ON l.lawyer_id = cs.lead_lawyer_id
             ORDER BY cs.opened_at DESC
+            LIMIT 100
             """)
     List<CaseDtos.CaseSummary> listVisibleCases();
 

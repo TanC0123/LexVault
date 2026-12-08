@@ -13,6 +13,7 @@ import type {
   CaseSummary,
   CitationItem,
   ClientResponse,
+  ConcurrencyReport,
   ConcurrentDemoResponse,
   ConflictCheckRecord,
   DemoAccountSummary,
@@ -34,6 +35,9 @@ import type {
   RagEvalReport,
   ReversePaymentResponse,
   RlsProbeResponse,
+  RlsSecurityReport,
+  ScaleIndexReport,
+  ScaleSeedSummary,
   TimeEntryResponse,
   TokenResponse,
 } from '@/types/api';
@@ -517,4 +521,12 @@ export const api = {
     request<AgentSessionListItem[]>(`/api/v1/ai/agents/cases/${caseId}/sessions`),
   aiGetRagReport: () =>
     request<RagEvalReport>('/api/v1/ai/benchmarks/rag-report', { skipAuth: true }),
+  aiGetScaleIndexReport: () =>
+    request<ScaleIndexReport>('/api/v1/ai/benchmarks/scale-index-report', { skipAuth: true }),
+  aiGetConcurrencyReport: () =>
+    request<ConcurrencyReport>('/api/v1/ai/benchmarks/concurrency-report', { skipAuth: true }),
+  aiGetRlsSecurityReport: () =>
+    request<RlsSecurityReport>('/api/v1/ai/benchmarks/rls-security-report', { skipAuth: true }),
+  aiGetScaleSummary: () =>
+    request<ScaleSeedSummary>('/api/v1/ai/benchmarks/scale-summary', { skipAuth: true }),
 };

@@ -1,0 +1,248 @@
+{
+  "generated_at": "2026-12-08T14:20:58.525957+00:00",
+  "scale_snapshot": {
+    "document_chunks": 200002,
+    "audit_trace_logs": 500002,
+    "clients": 5009,
+    "entity_relations": 12003,
+    "cases": 10002,
+    "hnsw_index_size_pretty": "1563 MB",
+    "hnsw_build_time_sec": 41.25,
+    "query_count": 25,
+    "top_k": 10
+  },
+  "vector_index_benchmark": [
+    {
+      "mode": "exact_seq_scan",
+      "label": "Exact 全表精确扫描",
+      "index_type": "NONE",
+      "param_label": "Seq Scan (Ground Truth)",
+      "recall_at_10": 1.0,
+      "avg_ms": 438.58,
+      "p50_ms": 429.52,
+      "p95_ms": 571.46,
+      "p99_ms": 586.09,
+      "min_ms": 349.52,
+      "max_ms": 588.48,
+      "speedup_vs_exact_p95": 1.0,
+      "index_size_mb": 0.0,
+      "build_time_sec": 0.0
+    },
+    {
+      "mode": "hnsw_ef_20",
+      "label": "HNSW (ef_search=20)",
+      "index_type": "HNSW",
+      "param_label": "m=16, ef_c=64, ef_s=20",
+      "recall_at_10": 0.736,
+      "avg_ms": 5.07,
+      "p50_ms": 5.18,
+      "p95_ms": 6.84,
+      "p99_ms": 6.98,
+      "min_ms": 1.58,
+      "max_ms": 6.99,
+      "speedup_vs_exact_p95": 83.55,
+      "index_size_mb": 1562.5,
+      "build_time_sec": 41.25
+    },
+    {
+      "mode": "hnsw_ef_40",
+      "label": "HNSW (ef_search=40)",
+      "index_type": "HNSW",
+      "param_label": "m=16, ef_c=64, ef_s=40",
+      "recall_at_10": 0.828,
+      "avg_ms": 4.48,
+      "p50_ms": 4.4,
+      "p95_ms": 6.46,
+      "p99_ms": 8.0,
+      "min_ms": 1.96,
+      "max_ms": 8.46,
+      "speedup_vs_exact_p95": 88.46,
+      "index_size_mb": 1562.5,
+      "build_time_sec": 41.25
+    },
+    {
+      "mode": "hnsw_ef_64",
+      "label": "HNSW (ef_search=64)",
+      "index_type": "HNSW",
+      "param_label": "m=16, ef_c=64, ef_s=64",
+      "recall_at_10": 0.832,
+      "avg_ms": 4.11,
+      "p50_ms": 3.81,
+      "p95_ms": 5.91,
+      "p99_ms": 6.13,
+      "min_ms": 2.32,
+      "max_ms": 6.19,
+      "speedup_vs_exact_p95": 96.69,
+      "index_size_mb": 1562.5,
+      "build_time_sec": 41.25
+    },
+    {
+      "mode": "hnsw_ef_128",
+      "label": "HNSW (ef_search=128)",
+      "index_type": "HNSW",
+      "param_label": "m=16, ef_c=64, ef_s=128",
+      "recall_at_10": 0.876,
+      "avg_ms": 6.09,
+      "p50_ms": 5.84,
+      "p95_ms": 8.87,
+      "p99_ms": 13.01,
+      "min_ms": 2.66,
+      "max_ms": 14.26,
+      "speedup_vs_exact_p95": 64.43,
+      "index_size_mb": 1562.5,
+      "build_time_sec": 41.25
+    },
+    {
+      "mode": "ivfflat_probes_5",
+      "label": "IVFFlat (probes=5)",
+      "index_type": "IVFFlat",
+      "param_label": "lists=400, probes=5",
+      "recall_at_10": 1.0,
+      "avg_ms": 30.22,
+      "p50_ms": 24.24,
+      "p95_ms": 66.04,
+      "p99_ms": 99.85,
+      "min_ms": 5.98,
+      "max_ms": 110.18,
+      "speedup_vs_exact_p95": 8.65,
+      "index_size_mb": 1565.6,
+      "build_time_sec": 12.02
+    },
+    {
+      "mode": "ivfflat_probes_10",
+      "label": "IVFFlat (probes=10)",
+      "index_type": "IVFFlat",
+      "param_label": "lists=400, probes=10",
+      "recall_at_10": 1.0,
+      "avg_ms": 27.51,
+      "p50_ms": 19.92,
+      "p95_ms": 48.16,
+      "p99_ms": 118.55,
+      "min_ms": 6.45,
+      "max_ms": 140.56,
+      "speedup_vs_exact_p95": 11.87,
+      "index_size_mb": 1565.6,
+      "build_time_sec": 12.02
+    },
+    {
+      "mode": "ivfflat_probes_20",
+      "label": "IVFFlat (probes=20)",
+      "index_type": "IVFFlat",
+      "param_label": "lists=400, probes=20",
+      "recall_at_10": 1.0,
+      "avg_ms": 32.46,
+      "p50_ms": 23.47,
+      "p95_ms": 50.34,
+      "p99_ms": 120.38,
+      "min_ms": 14.62,
+      "max_ms": 142.46,
+      "speedup_vs_exact_p95": 11.35,
+      "index_size_mb": 1565.6,
+      "build_time_sec": 12.02
+    }
+  ],
+  "partition_pruning_benchmark": {
+    "without_pruning": {
+      "pruning_enabled": false,
+      "partitions_scanned": 15,
+      "scanned_relations": [
+        "audit_trace_logs_2026_01",
+        "audit_trace_logs_2026_02",
+        "audit_trace_logs_2026_03",
+        "audit_trace_logs_2026_04",
+        "audit_trace_logs_2026_05",
+        "audit_trace_logs_2026_06",
+        "audit_trace_logs_2026_07",
+        "audit_trace_logs_2026_08",
+        "audit_trace_logs_2026_09",
+        "audit_trace_logs_2026_10",
+        "audit_trace_logs_2026_11",
+        "audit_trace_logs_2026_12",
+        "audit_trace_logs_2027_01",
+        "audit_trace_logs_2027_02",
+        "audit_trace_logs_default"
+      ],
+      "shared_hit_blocks": 10645,
+      "shared_read_blocks": 0,
+      "total_blocks": 10645,
+      "explain_exec_ms": 28.87,
+      "avg_ms": 28.06,
+      "p50_ms": 27.72,
+      "p95_ms": 31.43,
+      "p99_ms": 31.45,
+      "min_ms": 24.57,
+      "max_ms": 31.45
+    },
+    "with_pruning": {
+      "pruning_enabled": true,
+      "partitions_scanned": 1,
+      "scanned_relations": [
+        "audit_trace_logs_2026_06"
+      ],
+      "shared_hit_blocks": 936,
+      "shared_read_blocks": 0,
+      "total_blocks": 936,
+      "explain_exec_ms": 12.7,
+      "avg_ms": 11.48,
+      "p50_ms": 11.3,
+      "p95_ms": 12.55,
+      "p99_ms": 12.57,
+      "min_ms": 10.45,
+      "max_ms": 12.58
+    },
+    "speedup_ratio": 2.44,
+    "io_block_reduction_pct": 91.21
+  },
+  "oltp_and_graph_benchmark": {
+    "pg_trgm_fuzzy_search": {
+      "seq_scan": {
+        "avg_ms": 12.88,
+        "p50_ms": 12.85,
+        "p95_ms": 13.84,
+        "p99_ms": 15.04,
+        "min_ms": 11.73,
+        "max_ms": 15.34
+      },
+      "gin_index": {
+        "avg_ms": 1.19,
+        "p50_ms": 0.95,
+        "p95_ms": 2.35,
+        "p99_ms": 2.48,
+        "min_ms": 0.79,
+        "max_ms": 2.51
+      },
+      "speedup_ratio": 10.82
+    },
+    "recursive_conflict_graph": {
+      "cycles_tested": 10,
+      "cycles_terminated_safely": 10,
+      "max_reachable_entities_3hop": 992,
+      "avg_ms": 1.94,
+      "p50_ms": 1.91,
+      "p95_ms": 2.75,
+      "p99_ms": 2.81,
+      "min_ms": 1.15,
+      "max_ms": 2.81
+    },
+    "materialized_view_kpi": {
+      "live_5table_agg": {
+        "avg_ms": 49.85,
+        "p50_ms": 48.95,
+        "p95_ms": 52.7,
+        "p99_ms": 53.11,
+        "min_ms": 47.54,
+        "max_ms": 53.21
+      },
+      "mv_read": {
+        "avg_ms": 0.36,
+        "p50_ms": 0.37,
+        "p95_ms": 0.44,
+        "p99_ms": 0.5,
+        "min_ms": 0.24,
+        "max_ms": 0.52
+      },
+      "speedup_ratio": 138.5,
+      "concurrent_refresh_ms": 165.27
+    }
+  }
+}

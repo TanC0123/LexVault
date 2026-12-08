@@ -69,6 +69,7 @@ public interface ClientMapper {
             JOIN clients c2 ON c2.entity_id = r.to_entity_id
             WHERE r.firm_id = #{firmId}
             ORDER BY r.created_at DESC
+            LIMIT 100
             """)
     List<ClientDtos.EntityRelationResponse> listRelations(@Param("firmId") UUID firmId);
 
