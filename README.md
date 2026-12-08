@@ -18,8 +18,9 @@
 - [05_数据库数据字典_自动导出.md](./docs/05_数据库数据字典_自动导出.md)
 - [Sprint 1 交付与交接文档](./docs/sprints/Sprint_01_交付与交接文档.md)
 - [Sprint 2 交付与交接文档](./docs/sprints/Sprint_02_交付与交接文档.md)
+- [Sprint 3 交付与交接文档](./docs/sprints/Sprint_03_交付与交接文档.md)
 
-## 快速启动与验证（Sprint 1 + Sprint 2）
+## 快速启动与验证（Sprint 1 + Sprint 2 + Sprint 3）
 ```bash
 # 1. 启动 PostgreSQL 17 (pgvector, 5432) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
@@ -35,6 +36,11 @@ python3 database/scripts/refresh_kpi_mv.py
 cd services/core-java && mvn test -B
 cd services/core-java && mvn spring-boot:run
 
-# 5. 从 PG 17 实时导出零误差数据字典
+# 5. 运行 Python AI 引擎 L2 集成测试、60 题 RAG 评测与启动服务（8000，OpenAPI: /docs）
+services/ai-python/.venv/bin/python benchmarks/eval_rag.py
+services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py -v
+cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# 6. 从 PG 17 实时导出零误差数据字典
 python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```

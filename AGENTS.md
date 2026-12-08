@@ -19,7 +19,12 @@ python3 database/scripts/refresh_kpi_mv.py
 cd services/core-java && mvn test -B
 cd services/core-java && mvn spring-boot:run
 
-# 5. 变更表结构后同步导出零误差数据字典
+# 5. 运行 Python AI 引擎 L2 集成测试、60 题 RAG 评测与启动服务（端口 8000，OpenAPI: /docs）
+services/ai-python/.venv/bin/python benchmarks/eval_rag.py
+services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py -v
+cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# 6. 变更表结构后同步导出零误差数据字典
 python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
 
@@ -27,7 +32,7 @@ python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据
 - **DB & Cache**：PostgreSQL 17 (`pgvector` **1024 维 `BAAI/bge-m3`**, `pg_trgm`, `btree_gist`, `RLS`, 按月 Range 分区, PL/pgSQL, 无锁物化视图) + Redis 7（宿主机端口 `16379`）
 - **Services**：
   - `services/core-java`（✅ **Sprint 2 已交付**：Spring Boot 3.4 + MyBatis 原生 SQL + JDK 21，端口 8080）
-  - `services/ai-python`（规划中 · Sprint 3：FastAPI + `psycopg3` + `jieba` + `BAAI/bge-m3`，端口 8000）
+  - `services/ai-python`（✅ **Sprint 3 已交付**：FastAPI + `psycopg3` + `jieba` + `PyMuPDF`/`python-docx` + 1024 维 Embedding/LLM Provider 抽象 + 60 题评测，端口 8000）
 - **Frontend（规划中 · Sprint 4）**：`frontend/`（React + TypeScript + Vite + Tailwind + shadcn/ui，端口 5173）
 
 ## 4. 目录结构与不可违背的工程红线
@@ -42,4 +47,5 @@ python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据
 - **已完成**：
   - **Sprint 1**：22 张表 DDL、RLS、5 大存储过程/检索函数、数据字典自动导出、10/10 内核测试通过（详见 `docs/sprints/Sprint_01_交付与交接文档.md`）。
   - **Sprint 2**：Git `main`/`dev` 基线、`services/core-java`（58 个源文件，`RlsDataSourceTransactionManager` 事务级 `SET LOCAL`、JWT + BCrypt/Demo 切号、客户图谱 + 冲突锁 + 并发抢单、多版本文书上传 + Redis Stream Outbox Relay、红蓝探针、红冲财务 + 物化视图 KPI、HITL 审批引擎）、6/6 L2 集成测试连续两轮通过（详见 `docs/sprints/Sprint_02_交付与交接文档.md`）。
-- **下一步**：启动 **Sprint 3**（按 `docs/02_企业级开发排期与里程碑规划.md` 与 `Sprint_02` 冻结契约实现 `services/ai-python`：Redis Stream 异步向量化 Worker、时态混合检索 Legal RAG + Redis 语义缓存 + SSE、办案审查 Agent 与 60 题评测集）。
+  - **Sprint 3**：`services/ai-python`（FastAPI + `psycopg3` 连接池 `SET LOCAL` RLS、Java JJWT 互通、Redis Stream 异步文档解析向量化 Worker、时态混合检索 Legal RAG + Redis 语义缓存 + Citation Guardrail + SSE、4 步 PG Checkpoint 办案审查 HITL Agent）、`benchmarks/` 60 题法律评测集与 L1 时态法规库；L2 6/6 连续两轮通过 + Java↔Python 实时跨服务全链路联调通过 + L4 60 题评测 98% Recall@5 / 100% 时态准确 / 100% RLS 拦截（详见 `docs/sprints/Sprint_03_交付与交接文档.md`）。
+- **下一步**：启动 **Sprint 4**（按 `docs/02_企业级开发排期与里程碑规划.md` 与 `Sprint_03` 冻结契约构建 `frontend/` React + TypeScript + Vite + Tailwind + shadcn/ui 五大工作台与 `Engine X-Ray` 全局透视抽屉，并在 Sprint 4 末完成核心功能冻结）。
