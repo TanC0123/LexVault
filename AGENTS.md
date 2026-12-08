@@ -9,11 +9,12 @@
 docker compose -f infra/docker-compose.yml up -d --wait
 
 # 2. 跨平台全量迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
-python3 database/scripts/migrate.py --reset --seed
+#    注：WSL 统一使用 services/ai-python/.venv（首次执行 cd services/ai-python && uv venv && uv pip install -e '.[dev]'）
+services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
 
 # 3. 运行 10 项数据库内核验收测试 & 无锁刷新物化视图 KPI
-pytest database/tests/test_db_kernel.py -v
-python3 database/scripts/refresh_kpi_mv.py
+services/ai-python/.venv/bin/pytest database/tests/test_db_kernel.py -v
+services/ai-python/.venv/bin/python database/scripts/refresh_kpi_mv.py
 
 # 4. 运行 Java 核心业务服务 L2 集成测试 / 启动服务（端口 8080，OpenAPI: /swagger-ui.html）
 cd services/core-java && mvn test -B
@@ -25,7 +26,7 @@ services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py 
 cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 # 6. 变更表结构后同步导出零误差数据字典
-python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
+services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
 
 ## 3. 技术栈基线

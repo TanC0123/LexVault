@@ -124,4 +124,4 @@ Python Agent 写入 `ai_action_proposals`（`status = 'PENDING'`）时，严格�
 3. **`CONTRACT_RISK_FLAG`**：`{ "severity": "HIGH|MEDIUM", "clause": "...", "summary": "...", "due_date": "YYYY-MM-DD" (可选，若提供则自动同步创建 HIGH 整改节点) }`
 
 ### 5.3 JWT 互通约定
-Java 签发的 HS256 JWT 使用 `.env` 中的 `JWT_SECRET`，Claims 包含 `sub` (`lawyer_id`)、`firm_id`、`role`、`full_name`、`email`。Sprint 3 FastAPI 只需使用同一个 `JWT_SECRET` 校验 Bearer Token 并在 `psycopg3` 事务内执行 `SET LOCAL` 即可与 Java 共享同一套认证体系。
+Java 签发的 HMAC JWT 使用 `.env` 中的 `JWT_SECRET`（注：Sprint 3 联调实测 JJWT `0.12.6` 在默认 51 字节密钥下自动选用 `HS384`，故 FastAPI 已兼容校验 `HS256`/`HS384`/`HS512`），Claims 包含 `sub` (`lawyer_id`)、`firm_id`、`role`、`full_name`、`email`。Sprint 3 FastAPI 使用同一个 `JWT_SECRET` 校验 Bearer Token 并在 `psycopg3` 事务内执行 `SET LOCAL` 即可与 Java 共享同一套认证体系。

@@ -25,22 +25,25 @@
 # 1. 启动 PostgreSQL 17 (pgvector, 5432) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
-# 2. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
-python3 database/scripts/migrate.py --reset --seed
+# 2. 初始化 Python 3.12 虚拟环境（首次运行执行）
+cd services/ai-python && uv venv --python 3.12 && uv pip install -e '.[dev]' && cd ../..
 
-# 3. 运行 10 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
-pytest database/tests/test_db_kernel.py -v
-python3 database/scripts/refresh_kpi_mv.py
+# 3. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
+services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
 
-# 4. 运行 Java 核心业务服务 L2 集成测试 / 启动服务（8080，OpenAPI: /swagger-ui.html）
+# 4. 运行 10 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
+services/ai-python/.venv/bin/pytest database/tests/test_db_kernel.py -v
+services/ai-python/.venv/bin/python database/scripts/refresh_kpi_mv.py
+
+# 5. 运行 Java 核心业务服务 L2 集成测试 / 启动服务（8080，OpenAPI: /swagger-ui.html）
 cd services/core-java && mvn test -B
 cd services/core-java && mvn spring-boot:run
 
-# 5. 运行 Python AI 引擎 L2 集成测试、60 题 RAG 评测与启动服务（8000，OpenAPI: /docs）
+# 6. 运行 Python AI 引擎 L2 集成测试、60 题 RAG 评测与启动服务（8000，OpenAPI: /docs）
 services/ai-python/.venv/bin/python benchmarks/eval_rag.py
 services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py -v
 cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 6. 从 PG 17 实时导出零误差数据字典
-python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
+# 7. 从 PG 17 实时导出零误差数据字典
+services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
