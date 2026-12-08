@@ -1,0 +1,34 @@
+# LexVault — 律所智能案件协作、合规台账与法律 RAG 审理系统
+
+> **《数据库应用系统课程设计》旗舰工程（依托校企参考题 #47《律师事务所案件与收费台账管理系统》）**
+
+## 技术架构栈
+- **数据库引擎**：PostgreSQL 17（`pgvector` 1024 维 `BAAI/bge-m3` + `pg_trgm` + `btree_gist` + `RLS` 行级安全 + 按月 Range 分区 + PL/pgSQL 存储过程 + 无锁物化视图）
+- **缓存与异步队列**：Redis 7（Stream 异步向量化管线 + 语义缓存 + 限流）
+- **核心业务后端**：Java（Spring Boot 3 + MyBatis 原生 SQL）
+- **AI 与评测服务**：Python（FastAPI + `psycopg3` + `jieba` + `BAAI/bge-m3`）
+- **前端工作台**：React + TypeScript + Tailwind CSS + `shadcn/ui` + `React Flow` + `ECharts`
+
+## 文档导航
+- [AGENTS.md](./AGENTS.md)（AI 助手与接手团队 60 行速查规则）
+- [01_项目立项与总体技术设计蓝图.md](./docs/01_项目立项与总体技术设计蓝图.md)
+- [02_企业级开发排期与里程碑规划.md](./docs/02_企业级开发排期与里程碑规划.md)
+- [03_海量数据构建与合成方案.md](./docs/03_海量数据构建与合成方案.md)
+- [04_项目风险台账与应对方案.md](./docs/04_项目风险台账与应对方案.md)
+- [05_数据库数据字典_自动导出.md](./docs/05_数据库数据字典_自动导出.md)
+- [Sprint 1 交付与交接文档](./docs/sprints/Sprint_01_交付与交接文档.md)
+
+## 快速启动基础设施（Sprint 1）
+```bash
+# 1. 启动 PostgreSQL 17 (pgvector) + Redis 7
+docker compose -f infra/docker-compose.yml up -d --wait
+
+# 2. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001）
+python3 database/scripts/migrate.py --reset --seed
+
+# 3. 运行 10 项数据库内核自动化验收测试（RLS / 咨询锁 / 红冲 / 时态排除约束 / RRF 混合检索）
+pytest database/tests/test_db_kernel.py -v
+
+# 4. 从 PG 17 实时导出零误差数据字典
+python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
+```
