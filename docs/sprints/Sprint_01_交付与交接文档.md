@@ -85,7 +85,7 @@ pytest database/tests/test_db_kernel.py -v
 | :--- | :--- | :--- | :--- |
 | `lexvault_app` | `lexvault_app_dev_pwd` | **Spring Boot 与 FastAPI 唯一运行期账号** | 严禁授予 `SUPERUSER` 或 `BYPASSRLS` |
 | `lexvault_migrator` | `lexvault_migrator_dev_pwd` | 仅限执行 DDL 迁移、`REFRESH MATERIALIZED VIEW` 与压测脚本 | **严禁配置进 Java/Python 业务数据源** |
-| Redis (`127.0.0.1:6379`) | `lexvault_redis_dev_pwd` | Stream (`lexvault:doc_events`) + 语义缓存 + 限流 | — |
+| Redis (`127.0.0.1:6379`，注：Sprint 2 起宿主机端口已改为 **`16379`** 避开 WSL 本机冲突) | `lexvault_redis_dev_pwd` | Stream (`lexvault:doc_events`) + 语义缓存 + 限流 | — |
 
 ### 4.2 预置确定性演示 UUID（供 Sprint 2/3/4 直接对齐）
 - **律所租户**：`11111111-1111-1111-1111-111111111111`（星辰律师事务所）
