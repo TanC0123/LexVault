@@ -25,7 +25,11 @@ services/ai-python/.venv/bin/python benchmarks/eval_rag.py
 services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py -v
 cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 6. 变更表结构后同步导出零误差数据字典
+# 6. 启动 React + TypeScript 前端五大工作台（端口 5173，首次执行 cd frontend && pnpm install）
+#    注：若 WSL 本机 8080 被占用，可启动 Java 时加 --server.port=18080 并传 VITE_JAVA_API_TARGET=http://127.0.0.1:18080
+cd frontend && pnpm run dev
+
+# 7. 变更表结构后同步导出零误差数据字典
 services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
 
@@ -34,7 +38,8 @@ services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py -
 - **Services**：
   - `services/core-java`（✅ **Sprint 2 已交付**：Spring Boot 3.4 + MyBatis 原生 SQL + JDK 21，端口 8080）
   - `services/ai-python`（✅ **Sprint 3 已交付**：FastAPI + `psycopg3` + `jieba` + `PyMuPDF`/`python-docx` + 1024 维 Embedding/LLM Provider 抽象 + 60 题评测，端口 8000）
-- **Frontend（规划中 · Sprint 4）**：`frontend/`（React + TypeScript + Vite + Tailwind + shadcn/ui，端口 5173）
+- **Frontend**：
+  - `frontend/`（✅ **Sprint 4 已交付 · Feature Freeze**：React 19 + TypeScript 5.9 + Vite 6 + Tailwind v4 + `@xyflow/react` + `ECharts 5`，端口 5173）
 
 ## 4. 目录结构与不可违背的工程红线
 - `infra/docker-compose.yml`：仅使用命名卷（禁配 Windows UNC 路径挂载）。
@@ -49,4 +54,5 @@ services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py -
   - **Sprint 1**：22 张表 DDL、RLS、5 大存储过程/检索函数、数据字典自动导出、10/10 内核测试通过（详见 `docs/sprints/Sprint_01_交付与交接文档.md`）。
   - **Sprint 2**：Git `main`/`dev` 基线、`services/core-java`（58 个源文件，`RlsDataSourceTransactionManager` 事务级 `SET LOCAL`、JWT + BCrypt/Demo 切号、客户图谱 + 冲突锁 + 并发抢单、多版本文书上传 + Redis Stream Outbox Relay、红蓝探针、红冲财务 + 物化视图 KPI、HITL 审批引擎）、6/6 L2 集成测试连续两轮通过（详见 `docs/sprints/Sprint_02_交付与交接文档.md`）。
   - **Sprint 3**：`services/ai-python`（FastAPI + `psycopg3` 连接池 `SET LOCAL` RLS、Java JJWT 互通、Redis Stream 异步文档解析向量化 Worker、时态混合检索 Legal RAG + Redis 语义缓存 + Citation Guardrail + SSE、4 步 PG Checkpoint 办案审查 HITL Agent）、`benchmarks/` 60 题法律评测集与 L1 时态法规库；L2 6/6 连续两轮通过 + Java↔Python 实时跨服务全链路联调通过 + L4 60 题评测 98% Recall@5 / 100% 时态准确 / 100% RLS 拦截（详见 `docs/sprints/Sprint_03_交付与交接文档.md`）。
-- **下一步**：启动 **Sprint 4**（按 `docs/02_企业级开发排期与里程碑规划.md` 与 `Sprint_03` 冻结契约构建 `frontend/` React + TypeScript + Vite + Tailwind + shadcn/ui 五大工作台与 `Engine X-Ray` 全局透视抽屉，并在 Sprint 4 末完成核心功能冻结）。
+  - **Sprint 4（⭐ Feature Freeze）**：`frontend/`（React 19 + TS + Vite 6 + Tailwind v4 + React Flow + ECharts 5，五大工作台：立项与冲突雷达、三栏 AI 卷宗溯源审理台、工时与不可变红冲财务 + 无锁物化视图 KPI、RLS 红蓝攻防演练舱、评测与压测实验室，以及全局 `Engine X-Ray` 实时遥测抽屉）；`tsc -b && vite build` 零错误 + 真实浏览器全链路 7/7 E2E 验收零报错通过（详见 `docs/sprints/Sprint_04_交付与交接文档.md`）。
+- **下一步**：启动 **Sprint 5**（按 `docs/02_企业级开发排期与里程碑规划.md` 与 `docs/03_海量数据构建与合成方案.md` 执行 1 万案件 / 8 万财务流水 / 20 万向量 / 50 万分区日志海量灌库，完成 4 组硬核量化压测实验并回填实验室看板）。

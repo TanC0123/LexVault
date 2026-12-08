@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@theme {
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F4F6F9;
+  --color-surface: #FFFFFF;
+  --color-navy-950: #091220;
+  --color-navy-900: #0F1D32;
+  --color-navy-800: #1A2D4A;
+  --color-navy-700: #273F63;
+  --color-slate-border: #DCE2EA;
+  --color-brass-600: #9A6D1C;
+  --color-brass-500: #B58428;
+  --color-brass-100: #F8F0DC;
+  --color-crimson-700: #991B1B;
+  --color-crimson-600: #B91C1C;
+  --color-crimson-50: #FEF2F2;
+  --color-jade-700: #0F766E;
+  --color-jade-50: #F0FDFA;
+  --color-xray-bg: #0B1320;
+  --color-xray-panel: #111C2E;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-navy-900);
+  }
+}
+
+.font-legal {
+  font-family: var(--font-serif);
+}
+
+.font-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3-second luminous highlight beam when clicking an AI citation pill */
+@keyframes citation-pulse {
+  0% {
+    background-color: rgba(250, 204, 21, 0.55);
+    box-shadow: 0 0 0 3px rgba(181, 132, 40, 0.55), 0 8px 24px -6px rgba(181, 132, 40, 0.35);
+    border-color: #B58428;
+  }
+  25% {
+    background-color: rgba(254, 240, 138, 0.72);
+    box-shadow: 0 0 0 4px rgba(181, 132, 40, 0.45), 0 8px 24px -6px rgba(181, 132, 40, 0.3);
+    border-color: #D97706;
+  }
+  70% {
+    background-color: rgba(254, 240, 138, 0.42);
+    box-shadow: 0 0 0 2px rgba(181, 132, 40, 0.25);
+    border-color: #B58428;
+  }
+  100% {
+    background-color: rgba(254, 249, 195, 0.16);
+    box-shadow: 0 0 0 0 rgba(181, 132, 40, 0);
+    border-color: #DCE2EA;
+  }
+}
+
+.citation-highlight-active {
+  animation: citation-pulse 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle custom scrollbars for dense workbenches and X-Ray console */
+.lex-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lex-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lex-scroll::-webkit-scrollbar-thumb {
+  background: rgba(51, 72, 99, 0.22);
+  border-radius: 9999px;
+}
+
+.lex-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(51, 72, 99, 0.4);
+}
+
+.xray-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.xray-scroll::-webkit-scrollbar-track {
+  background: #0B1320;
+}
+
+.xray-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+
+/* React Flow polish */
+.react-flow__attribution {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citation-highlight-active {
+    animation: none;
+    background-color: rgba(254, 240, 138, 0.55);
+    border-color: #B58428;
+  }
+}

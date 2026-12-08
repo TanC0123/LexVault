@@ -19,8 +19,9 @@
 - [Sprint 1 交付与交接文档](./docs/sprints/Sprint_01_交付与交接文档.md)
 - [Sprint 2 交付与交接文档](./docs/sprints/Sprint_02_交付与交接文档.md)
 - [Sprint 3 交付与交接文档](./docs/sprints/Sprint_03_交付与交接文档.md)
+- [Sprint 4 交付与交接文档](./docs/sprints/Sprint_04_交付与交接文档.md)
 
-## 快速启动与验证（Sprint 1 + Sprint 2 + Sprint 3）
+## 快速启动与验证（Sprint 1 ~ Sprint 4 全栈闭环）
 ```bash
 # 1. 启动 PostgreSQL 17 (pgvector, 5432) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
@@ -44,6 +45,9 @@ services/ai-python/.venv/bin/python benchmarks/eval_rag.py
 services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py -v
 cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 7. 从 PG 17 实时导出零误差数据字典
+# 7. 启动 React + TypeScript 前端五大工作台（5173，首次运行 cd frontend && pnpm install）
+cd frontend && pnpm run dev
+
+# 8. 从 PG 17 实时导出零误差数据字典
 services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
