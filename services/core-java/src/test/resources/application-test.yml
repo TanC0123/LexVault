@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    hikari:
+      # Intentionally small pool size to aggressively force physical connection reuse across threads!
+      maximum-pool-size: 4
+      minimum-idle: 2
+
+lexvault:
+  outbox:
+    # Manual / afterCommit relay verified deterministically in tests
+    enabled: false

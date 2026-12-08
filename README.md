@@ -17,18 +17,24 @@
 - [04_项目风险台账与应对方案.md](./docs/04_项目风险台账与应对方案.md)
 - [05_数据库数据字典_自动导出.md](./docs/05_数据库数据字典_自动导出.md)
 - [Sprint 1 交付与交接文档](./docs/sprints/Sprint_01_交付与交接文档.md)
+- [Sprint 2 交付与交接文档](./docs/sprints/Sprint_02_交付与交接文档.md)
 
-## 快速启动基础设施（Sprint 1）
+## 快速启动与验证（Sprint 1 + Sprint 2）
 ```bash
-# 1. 启动 PostgreSQL 17 (pgvector) + Redis 7
+# 1. 启动 PostgreSQL 17 (pgvector, 5432) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
-# 2. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001）
+# 2. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
 python3 database/scripts/migrate.py --reset --seed
 
-# 3. 运行 10 项数据库内核自动化验收测试（RLS / 咨询锁 / 红冲 / 时态排除约束 / RRF 混合检索）
+# 3. 运行 10 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
 pytest database/tests/test_db_kernel.py -v
+python3 database/scripts/refresh_kpi_mv.py
 
-# 4. 从 PG 17 实时导出零误差数据字典
+# 4. 运行 Java 核心业务服务 L2 集成测试 / 启动服务（8080，OpenAPI: /swagger-ui.html）
+cd services/core-java && mvn test -B
+cd services/core-java && mvn spring-boot:run
+
+# 5. 从 PG 17 实时导出零误差数据字典
 python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 ```
