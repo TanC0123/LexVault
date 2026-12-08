@@ -20,17 +20,25 @@
 - [Sprint 2 交付与交接文档](./docs/sprints/Sprint_02_交付与交接文档.md)
 - [Sprint 3 交付与交接文档](./docs/sprints/Sprint_03_交付与交接文档.md)
 - [Sprint 4 交付与交接文档](./docs/sprints/Sprint_04_交付与交接文档.md)
+- [Sprint 5 交付与交接文档](./docs/sprints/Sprint_05_交付与交接文档.md)
 
-## 快速启动与验证（Sprint 1 ~ Sprint 4 全栈闭环）
+## 快速启动与验证（Sprint 1 ~ Sprint 5 全栈与海量压测闭环）
 ```bash
-# 1. 启动 PostgreSQL 17 (pgvector, 5432) + Redis 7 (16379)
+# 1. 启动 PostgreSQL 17 (pgvector, 5432, shm_size: 2gb) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
 # 2. 初始化 Python 3.12 虚拟环境（首次运行执行）
 cd services/ai-python && uv venv --python 3.12 && uv pip install -e '.[dev]' && cd ../..
 
-# 3. 执行全量版本化迁移（V001~V007）与金标准种子数据（S001，演示密码 LexVault@2026）
+# 3. 执行全量版本化迁移（V001~V008）与金标准种子数据（S001，演示密码 LexVault@2026）
 services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
+
+# 3b. （可选）灌入 Sprint 5 三层海量数据（1万案件 / 8万+财务 / 20万向量 / 50万分区日志）并复现 4 组实验
+services/ai-python/.venv/bin/python benchmarks/seed_scale_data.py
+services/ai-python/.venv/bin/python benchmarks/exp1_scale_index_perf.py
+services/ai-python/.venv/bin/python benchmarks/eval_rag.py --no-seed
+services/ai-python/.venv/bin/python benchmarks/exp3_concurrency_stress.py
+services/ai-python/.venv/bin/python benchmarks/exp4_rls_redblue_replay.py
 
 # 4. 运行 10 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
 services/ai-python/.venv/bin/pytest database/tests/test_db_kernel.py -v
