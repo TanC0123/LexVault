@@ -7,7 +7,7 @@
 - **缓存与异步队列**：Redis 7（Stream 异步向量化管线 + 语义缓存 + 限流）
 - **核心业务后端**：Java（Spring Boot 3 + MyBatis 原生 SQL）
 - **AI 与评测服务**：Python（FastAPI + `psycopg3` + `jieba` + `BAAI/bge-m3`）
-- **前端工作台**：React + TypeScript + Tailwind CSS + `shadcn/ui` + `React Flow` + `ECharts`
+- **前端工作台**：React 19 + TypeScript 5.9 + Vite 6 + Tailwind CSS v4（`shadcn/ui` 风格原语）+ `React Flow` + `ECharts 5`
 
 ## 文档导航
 - [AGENTS.md](./AGENTS.md)（AI 助手与接手团队 60 行速查规则）
@@ -46,6 +46,7 @@ services/ai-python/.venv/bin/pytest services/ai-python/tests/test_ai_service.py 
 cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 # 7. 启动 React + TypeScript 前端五大工作台（5173，首次运行 cd frontend && pnpm install）
+#    注：若 WSL 本机 8080 被占用，Java 加 --server.port=18080，前端传 VITE_JAVA_API_TARGET=http://127.0.0.1:18080
 cd frontend && pnpm run dev
 
 # 8. 从 PG 17 实时导出零误差数据字典
