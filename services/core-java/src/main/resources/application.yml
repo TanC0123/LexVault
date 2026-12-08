@@ -1,0 +1,66 @@
+server:
+  port: ${JAVA_CORE_PORT:8080}
+
+spring:
+  application:
+    name: lexvault-core-java
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:lexvault}
+    username: ${POSTGRES_APP_USER:lexvault_app}
+    password: ${POSTGRES_APP_PASSWORD:lexvault_app_dev_pwd}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: LexVaultAppHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 4
+      connection-timeout: 10000
+      idle-timeout: 300000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:lexvault_redis_dev_pwd}
+      timeout: 5000ms
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 55MB
+  jackson:
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.lexvault.core
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+lexvault:
+  jwt:
+    secret: ${JWT_SECRET:lexvault_dev_jwt_secret_change_in_prod_min_32_chars}
+    expiration-hours: 24
+  demo-auth-enabled: ${LEXVAULT_DEMO_AUTH_ENABLED:true}
+  storage-dir: ${LEXVAULT_STORAGE_DIR:../../storage}
+  outbox:
+    stream-key: lexvault:doc_events
+    poll-interval-ms: 3000
+    batch-size: 50
+    max-retries: 5
+    enabled: true
