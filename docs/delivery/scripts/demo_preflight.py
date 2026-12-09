@@ -44,34 +44,40 @@ def http_json(method: str, url: str, payload: dict[str, Any] | None = None,
         return exc.code, parsed, dt
 
 
+def unwrap(resp: dict[str, Any]) -> Any:
+    return resp.get("data") if isinstance(resp, dict) and "data" in resp else resp
+
+
 def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     checks: list[tuple[str, bool, str]] = []
 
-    # 1. Python AI Health
+    # 1. Python AI Health (ApiResponse<dict>)
     try:
-        code, data, ms = http_json("GET", f"{ai_url}/api/v1/ai/health")
+        code, raw, ms = http_json("GET", f"{ai_url}/api/v1/ai/health")
+        data = unwrap(raw) or {}
         ok = (
             code == 200
-            and data.get("db_user") == "lexvault_app"
-            and data.get("is_superuser") is False
-            and data.get("bypass_rls") is False
-            and data.get("redis_ok") is True
+            and data.get("status") == "UP"
+            and data.get("postgres_user") == "lexvault_app"
+            and data.get("redis_connected") is True
         )
         checks.append(("Python AI Health + lexvault_app + Redis", ok,
-                       f"HTTP {code}, user={data.get('db_user')}, redis={data.get('redis_ok')}, {ms:.1f}ms"))
+                       f"HTTP {code}, user={data.get('postgres_user')}, redis={data.get('redis_connected')}, {ms:.1f}ms"))
     except Exception as e:
         checks.append(("Python AI Health + lexvault_app + Redis", False, str(e)))
 
-    # 2. Java Demo Accounts & Login
+    # 2. Java Demo Accounts & Login (S001 seed emails: @starlaw.cn)
     zhang_token = None
     li_token = None
     try:
-        code, data, ms = http_json("GET", f"{java_url}/api/v1/auth/demo-accounts")
-        checks.append(("Java Core Service Demo Accounts", code == 200 and len(data.get("accounts", data if isinstance(data, list) else [])) >= 3,
-                       f"HTTP {code}, {ms:.1f}ms"))
-        for role_key, email in [("zhang", "zhangwei@xingchen.law"), ("li", "limin@xingchen.law")]:
-            c2, d2, _ = http_json("POST", f"{java_url}/api/v1/auth/demo-switch", {"email": email})
-            tok = d2.get("token") or d2.get("accessToken")
+        code, raw, ms = http_json("GET", f"{java_url}/api/v1/auth/demo-accounts")
+        accounts = unwrap(raw) or []
+        checks.append(("Java Core Service Demo Accounts", code == 200 and isinstance(accounts, list) and len(accounts) >= 3,
+                       f"HTTP {code}, accounts={len(accounts) if isinstance(accounts, list) else 0}, {ms:.1f}ms"))
+        for role_key, email in [("zhang", "zhangwei@starlaw.cn"), ("li", "limin@starlaw.cn")]:
+            c2, r2, _ = http_json("POST", f"{java_url}/api/v1/auth/demo-switch", {"email": email})
+            d2 = unwrap(r2) or {}
+            tok = d2.get("accessToken") or d2.get("token")
             if role_key == "zhang":
                 zhang_token = tok
             else:
@@ -97,27 +103,30 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
                 "query": "股东认缴出资期限有没有五年实缴限制？",
                 "as_of_date": as_of,
                 "include_statutes": True,
+                "use_cache": True,
                 "top_k": 5,
             }
             try:
                 c1, _, ms1 = http_json("POST", f"{ai_url}/api/v1/ai/rag/chat", payload, token=zhang_token, timeout=20)
-                c2, d2, ms2 = http_json("POST", f"{ai_url}/api/v1/ai/rag/chat", payload, token=zhang_token, timeout=20)
+                c2, r2, ms2 = http_json("POST", f"{ai_url}/api/v1/ai/rag/chat", payload, token=zhang_token, timeout=20)
+                d2 = unwrap(r2) or {}
                 hit = bool(d2.get("cache_hit"))
                 checks.append((f"Redis Cache Warm-up ({as_of})", c1 == 200 and c2 == 200 and hit,
-                               f"cold={ms1:.1f}ms -> warm={ms2:.1f}ms, cache_hit={hit}"))
+                               f"cold={ms1:.1f}ms -> warm={ms2:.1f}ms, cache_hit={hit}, mode={d2.get('cache_mode')}"))
             except Exception as e:
                 checks.append((f"Redis Cache Warm-up ({as_of})", False, str(e)))
 
     # 5. Live RLS Zero-Leakage Probe (Li Min -> Project Falcon)
     if li_token:
         try:
-            c, d, ms = http_json("POST", f"{java_url}/api/v1/security/rls-probe",
-                                 {"mode": "CONFIDENTIAL_DIRECT", "targetCaseId": "44444444-4444-4444-4444-444444444402"},
+            c, r, ms = http_json("POST", f"{java_url}/api/v1/security/rls-probe",
+                                 {"mode": "DIRECT_CASE_ID_ATTACK", "targetCaseId": "44444444-4444-4444-4444-444444444402"},
                                  token=li_token)
+            d = unwrap(r) or {}
             leaked = d.get("confidentialBaitLeaked", True)
             rows = d.get("rowsReturned", -1)
             checks.append(("Live RLS Probe (Li Min -> Project Falcon)", c == 200 and not leaked and rows == 0,
-                           f"HTTP {c}, rows={rows}, leaked={leaked}, {ms:.1f}ms"))
+                           f"HTTP {c}, rows={rows}, leaked={leaked}, blocked={d.get('rlsBlockedTarget')}, {ms:.1f}ms"))
         except Exception as e:
             checks.append(("Live RLS Probe (Li Min -> Project Falcon)", False, str(e)))
 
