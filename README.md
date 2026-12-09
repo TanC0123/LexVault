@@ -21,6 +21,14 @@
 - [Sprint 3 交付与交接文档](./docs/sprints/Sprint_03_交付与交接文档.md)
 - [Sprint 4 交付与交接文档](./docs/sprints/Sprint_04_交付与交接文档.md)
 - [Sprint 5 交付与交接文档](./docs/sprints/Sprint_05_交付与交接文档.md)
+- [Sprint 6 交付与结项验收文档](./docs/sprints/Sprint_06_交付与交接文档.md)
+
+## 正式课程设计与答辩交付物（`v1.0-defense`）
+- [《数据库应用系统课程设计说明书》（Markdown 权威源码）](./docs/delivery/LexVault_数据库应用系统课程设计说明书.md) / [Word 正式排版版（.docx）](./docs/delivery/LexVault_数据库应用系统课程设计说明书.docx)
+- [答辩演示文稿（14 页 Chambers & Steel 架构片，含演讲者备注）](./docs/delivery/LexVault_答辩.pptx)
+- [8 分钟答辩演练剧本、10 道高频追问应答与 L5 检查清单](./docs/delivery/LexVault_8分钟答辩剧本与高频追问应答.md)
+- [个人简历 STAR 终版文案（全量实测数据版）](./docs/delivery/LexVault_简历项目STAR文案.md)
+- [1080P 离线答辩兜底演示视频](./docs/delivery/backup_demo.mp4) & 答辩前一键预热脚本 `docs/delivery/scripts/demo_preflight.py`
 
 ## 快速启动与验证（Sprint 1 ~ Sprint 5 全栈与海量压测闭环）
 ```bash

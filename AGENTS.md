@@ -48,8 +48,8 @@ cd frontend && pnpm run dev
 - **账务不可变**：`payment_ledger` 禁 `UPDATE`/`DELETE`（权限 + 触发器双拦截），错账走 `sp_reverse_payment()` 红冲。
 - **交接纪律**：每个 Sprint 结束落盘 `docs/sprints/Sprint_0X_交付与交接文档.md` 并同步主索引。
 
-## 5. 当前状态与下一步（截至 2026-12-08）
-- **已完成（Sprint 1~5 全绿）**：
+## 5. 当前状态与交付基线（截至 2026-12-09 · `v1.0-defense`）
+- **已完成（Sprint 1~6 全周期全绿结项）**：
   - **Sprint 1~4**：22 表内核与 RLS、Java 核心业务服务、Python AI/Worker/时态 RAG/HITL Agent、React 五大工作台与 `Engine X-Ray` 均已验收并达成 **Feature Freeze**（详阅 `docs/sprints/Sprint_01~04_交付与交接文档.md`）。
-  - **Sprint 5（海量压测与调优）**：三层灌库（10,002 案 / 80,002+ 工时财务 / 200,002 向量 / 500,002 分区日志，84.76s 0 错账）、`V008` 调优（`hybrid_legal_search` 844.7ms→3.89ms 217x；50 万审计 Top-40 61.14ms→0.27ms 228x）、4 组量化实验（HNSW 96.7x / 分区 I/O -91.21% / RAG Recall@5 98% / 100 并发 0 脏数据 / 95 探针 0 泄露）及模块 5 全量 ECharts 看板已验收（详见 `docs/sprints/Sprint_05_交付与交接文档.md`）。
-- **下一步**：启动 **Sprint 6**（撰写《数据库应用系统课程设计说明书》、制作 12~15 页答辩 PPT、准备 8 分钟演示剧本与 1080P 兜底录屏并打 `v1.0-defense` Tag）。
+  - **Sprint 5（海量压测与调优）**：三层灌库（10,002 案 / 80,002+ 工时财务 / 200,002 向量 / 500,002 分区日志，84.76s 0 错账）、`V008` 调优（`hybrid_legal_search` 844.7ms→3.89ms 217x；50 万审计 Top-40 61.14ms→0.268ms 228x）、4 组量化实验（HNSW 96.7x / 分区 I/O -91.21% / RAG Recall@5 98% / 100 并发 0 脏数据 / 95 探针 0 泄露）及模块 5 全量 ECharts 看板已验收（详见 `docs/sprints/Sprint_05_交付与交接文档.md`）。
+  - **Sprint 6（正式交付与答辩就绪）**：已完成《课程设计说明书》（`docs/delivery/LexVault_数据库应用系统课程设计说明书.{md,docx}` + 8 幅 300-DPI 实测图）、14 页答辩 PPT（`docs/delivery/LexVault_答辩.pptx`）、8 分钟演练剧本与 10 道追问应答、STAR 简历终版、1080P 兜底演示视频（`docs/delivery/backup_demo.mp4`）及答辩预热脚本（`docs/delivery/scripts/demo_preflight.py`），并打标 **`v1.0-defense`**（详见 `docs/sprints/Sprint_06_交付与交接文档.md`）。
