@@ -23,12 +23,18 @@
 - [Sprint 5 交付与交接文档](./docs/sprints/Sprint_05_交付与交接文档.md)
 - [Sprint 6 交付与结项验收文档](./docs/sprints/Sprint_06_交付与交接文档.md)
 
-## 正式课程设计与答辩交付物（`v1.0-defense`）
-- [《数据库应用系统课程设计说明书》（Markdown 权威源码）](./docs/delivery/LexVault_数据库应用系统课程设计说明书.md) / [Word 正式排版版（.docx）](./docs/delivery/LexVault_数据库应用系统课程设计说明书.docx)
-- [答辩演示文稿（14 页 Chambers & Steel 架构片，含演讲者备注）](./docs/delivery/LexVault_答辩.pptx)
-- [8 分钟答辩演练剧本、10 道高频追问应答与 L5 检查清单](./docs/delivery/LexVault_8分钟答辩剧本与高频追问应答.md)
-- [个人简历 STAR 终版文案（全量实测数据版）](./docs/delivery/LexVault_简历项目STAR文案.md)
-- [1080P 离线答辩兜底演示视频](./docs/delivery/backup_demo.mp4) & 答辩前一键预热脚本 `docs/delivery/scripts/demo_preflight.py`
+## 正式课程设计与答辩交付物（`v1.0-defense` + 2026-12-22 交付完善）
+- **正式提交实验报告（官方 2026 模板 · 含封面与任务书）**：[数据库应用系统课设报告_谭超_241210400309_LexVault.docx](./数据库应用系统课设报告_谭超_241210400309_LexVault.docx)（打印前 Word 中对目录按 `F9` 更新页码即可）
+- **一站式离线答辩交互宝典（浏览器双击直开）**：
+  - [LexVault_小白答辩通关宝典.html](./LexVault_小白答辩通关宝典.html)（全功能 `[原题必做]`/`[高分拓展]` 标注、原题 #47 核对、8 分钟倒计时逐字剧本、11 道追问闪卡、内嵌 10 幅高清图）
+  - [LexVault_对照报告与代码逐章答辩扫盲全书.html](./LexVault_对照报告与代码逐章答辩扫盲全书.html)（IntelliJ IDEA WSL 打开与连库教程、12 个数据库术语词典、按报告第 1~8 章同步对照源码逐行白话解读）
+- **Windows + WSL2 一键启停**：双击根目录 `一键启动LexVault.bat`（自动拉起 Docker/Java/Python/前端 + 预热体检并自动打开浏览器 `http://localhost:5173`）与 `一键停止LexVault.bat`
+- **答辩演示与简历归档套件**：
+  - [答辩演示文稿（14 页 Chambers & Steel 架构片，含演讲者备注）](./docs/delivery/LexVault_答辩.pptx)
+  - [8 分钟答辩演练剧本、10 道高频追问应答与 L5 检查清单](./docs/delivery/LexVault_8分钟答辩剧本与高频追问应答.md)
+  - [个人简历 STAR 终版文案（全量实测数据版）](./docs/delivery/LexVault_简历项目STAR文案.md)
+  - [1080P 离线答辩兜底演示视频](./docs/delivery/backup_demo.mp4) & 答辩前一键预热脚本 `docs/delivery/scripts/demo_preflight.py`
+  - 技术说明书归档版：[Markdown](./docs/delivery/LexVault_数据库应用系统课程设计说明书.md) / [Word (.docx)](./docs/delivery/LexVault_数据库应用系统课程设计说明书.docx)
 
 ## 快速启动与验证（Sprint 1 ~ Sprint 5 全栈与海量压测闭环）
 ```bash

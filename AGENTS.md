@@ -5,6 +5,8 @@
 
 ## 2. 怎么跑起来（已验证入口）
 ```bash
+# 0. （Windows + WSL2 推荐）一键启动全栈并自动打开浏览器：双击根目录 `一键启动LexVault.bat`（停止双击 `一键停止LexVault.bat`）
+
 # 1. 启动 PostgreSQL 17 (pgvector 0.8.7, 5432, shm_size: 2gb) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
@@ -44,12 +46,11 @@ cd frontend && pnpm run dev
 - `infra/docker-compose.yml`：仅用命名卷（禁配 Windows UNC 路径挂载），PG 保留 `shm_size: 2gb` 支撑并行 HNSW 构建。
 - `database/migrations/V001~V008`：唯一权威 Schema 源；严禁手改库表，变更必须新增 `V00X__*.sql`。
 - **RLS 安全铁律**：业务服务仅连非特权账号 `lexvault_app`（`NOSUPERUSER NOBYPASSRLS`），且必须在事务内 `set_config('app.current_*', val, true)`（等价 `SET LOCAL`），禁止会话级 `SET`。
-- **双服务写边界**：Java 是核心业务表唯一写源；Python AI 仅写 `document_chunks`、`ai_agent_checkpoints`、`ai_action_proposals`、`audit_trace_logs`。
+- **双服务写边界**：Java 是核心业务表唯一写源；Python AI 仅写 `document_chunks`、`ai_agent_checkpoints`、`ai_action_proposals`、`audit_trace_logs`（及异步 Worker 回写 `document_versions.index_status` / `outbox_events.status` 状态位）。
 - **账务不可变**：`payment_ledger` 禁 `UPDATE`/`DELETE`（权限 + 触发器双拦截），错账走 `sp_reverse_payment()` 红冲。
 - **交接纪律**：每个 Sprint 结束落盘 `docs/sprints/Sprint_0X_交付与交接文档.md` 并同步主索引。
 
-## 5. 当前状态与交付基线（截至 2026-12-09 · `v1.0-defense`）
-- **已完成（Sprint 1~6 全周期全绿结项）**：
-  - **Sprint 1~4**：22 表内核与 RLS、Java 核心业务服务、Python AI/Worker/时态 RAG/HITL Agent、React 五大工作台与 `Engine X-Ray` 均已验收并达成 **Feature Freeze**（详阅 `docs/sprints/Sprint_01~04_交付与交接文档.md`）。
-  - **Sprint 5（海量压测与调优）**：三层灌库（10,002 案 / 80,002+ 工时财务 / 200,002 向量 / 500,002 分区日志，84.76s 0 错账）、`V008` 调优（`hybrid_legal_search` 844.7ms→3.89ms 217x；50 万审计 Top-40 61.14ms→0.268ms 228x）、4 组量化实验（HNSW 96.7x / 分区 I/O -91.21% / RAG Recall@5 98% / 100 并发 0 脏数据 / 95 探针 0 泄露）及模块 5 全量 ECharts 看板已验收（详见 `docs/sprints/Sprint_05_交付与交接文档.md`）。
-  - **Sprint 6（正式交付与答辩就绪）**：已完成《课程设计说明书》（`docs/delivery/LexVault_数据库应用系统课程设计说明书.{md,docx}` + 8 幅 300-DPI 实测图）、14 页答辩 PPT（`docs/delivery/LexVault_答辩.pptx`）、8 分钟演练剧本与 10 道追问应答、STAR 简历终版、1080P 兜底演示视频（`docs/delivery/backup_demo.mp4`）及答辩预热脚本（`docs/delivery/scripts/demo_preflight.py`），并打标 **`v1.0-defense`**（详见 `docs/sprints/Sprint_06_交付与交接文档.md`）。
+## 5. 当前状态与交付基线（截至 2026-12-22 · `v1.0-defense` + 答辩交付完善）
+- **已完成（Sprint 1~6 全绿结项 + 官方模板报告与一键答辩包）**：
+  - **Sprint 1~5**：22 表内核与 RLS、Java 核心服务、Python AI/Worker/时态 RAG/HITL、React 五大工作台与 `Engine X-Ray`、84 万满载灌库、`V008` 调优（`hybrid_legal_search` 217x / 50 万审计 228x）及 4 组量化实验均已验收（详见 `docs/sprints/Sprint_01~05_交付与交接文档.md`）。
+  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`，含封面/任务书/17 幅图/22 表完整数据字典）、两份零外网离线 HTML 答辩宝典（`LexVault_小白答辩通关宝典.html`、`LexVault_对照报告与代码逐章答辩扫盲全书.html`）、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`），以及 Sprint 6 归档套件（14 页 PPT `docs/delivery/LexVault_答辩.pptx`、STAR 简历、1080P 兜底视频、`demo_preflight.py` 与技术说明书归档版 `docs/delivery/LexVault_数据库应用系统课程设计说明书.{md,docx}`）。
