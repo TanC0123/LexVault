@@ -469,40 +469,40 @@
         </div>
       </div>
       <nav class="side-nav" id="sideNav">
-        <div class="side-group">起步：先看懂全局与黑框</div>
+        <div class="side-group">起步：先看懂全局与解说台</div>
         <button class="side-btn active" data-ch="ch0">
-          <span class="st">第 0 章 · 系统全貌与律所故事</span>
-          <span class="sd">5 大模块怎么连成一个完整业务</span>
+          <span class="st">第 0 章 · 3 层架构与律所全貌</span>
+          <span class="sd">7 幕门面 → 独立登录 → 7 页专注工作台</span>
         </button>
         <button class="side-btn" data-ch="ch1">
-          <span class="st">第 1 章 · 看懂底部 Engine X-Ray</span>
-          <span class="sd">1:1 复刻黑框 · 10 格交互图解</span>
+          <span class="st">第 1 章 · 看懂底部「引擎解说」</span>
+          <span class="sd">白话解说抽屉 + 10 格底层 SQL 读图</span>
         </button>
 
         <div class="side-group">逐页全解剖（表层 → 深层）</div>
         <button class="side-btn" data-ch="ch2">
-          <span class="st">第 2 章 · 登录页与全局框架</span>
-          <span class="sd">执业身份认证 · JWT 与角色</span>
+          <span class="st">第 2 章 · 7 幕品牌首页与独立登录</span>
+          <span class="sd">Stripe 风格门面 · 3 角色快捷通道 · 一键复原</span>
         </button>
         <button class="side-btn" data-ch="ch3">
-          <span class="st">第 3 章 · 模块 1 立项与冲突雷达</span>
-          <span class="sd">为什么查冲突 + 翻译截图红框 JSON</span>
+          <span class="st">第 3 章 · 股权穿透 &amp; 并发抢单</span>
+          <span class="sd">工作台 1~2：为什么查冲突 + 红框 JSON 翻译</span>
         </button>
         <button class="side-btn" data-ch="ch4">
-          <span class="st">第 4 章 · 模块 2 AI 卷宗审理台</span>
-          <span class="sd">三栏阅读/时态RAG/Agent审批全拆解</span>
+          <span class="st">第 4 章 · 时态审理 &amp; AI 审批</span>
+          <span class="sd">工作台 3~4：双栏阅读/时态RAG/HITL 审批</span>
         </button>
         <button class="side-btn" data-ch="ch5">
-          <span class="st">第 5 章 · 模块 3 工时与红冲财务</span>
-          <span class="sd">费率快照/超额409/红冲/大屏KPI</span>
+          <span class="st">第 5 章 · 红冲财务工作台</span>
+          <span class="sd">工作台 5：费率快照/超额409/红冲/大屏KPI</span>
         </button>
         <button class="side-btn" data-ch="ch6">
-          <span class="st">第 6 章 · 模块 4 RLS 红蓝演练舱</span>
-          <span class="sd">保密墙攻防原理 + 分区审计表</span>
+          <span class="st">第 6 章 · 保密墙（RLS 攻防）</span>
+          <span class="sd">工作台 6：3 角色切人攻防 + 分区审计表</span>
         </button>
         <button class="side-btn" data-ch="ch7">
-          <span class="st">第 7 章 · 模块 5 评测与压测实验室</span>
-          <span class="sd">84万行满载 4 组实验图逐张读懂</span>
+          <span class="st">第 7 章 · 系统评测实验室</span>
+          <span class="sd">工作台 7：84万行满载 4 组实验图逐张读懂</span>
         </button>
       </nav>
     </aside>
@@ -516,7 +516,7 @@
         <div class="ch-banner">
           <span class="kicker">第 0 章 · 给甲方小白的 3 分钟全局地图</span>
           <h1>先忘掉代码：LexVault 到底帮“律师事务所”干了一件什么大事？</h1>
-          <p>如果你是一家有几百名律师的大型律所（星辰律师事务所）的老板，你每天最头疼的 5 件事，正好就是左侧导航栏里的 5 个工作台！</p>
+          <p>系统采用企业级 <b>3 层结构</b>：先进入 <b>7 幕品牌门面首页</b>展示技术亮点 → 再进入 <b>独立企业登录页</b>认证身份 → 登录后是 <b>7 个低密度专注工作台</b>，正好对应律所办案全生命周期的 5 大核心难题！</p>
         </div>
 
         <div class="layer-card">
@@ -610,38 +610,34 @@
 
         <div class="layer-card">
           <div class="layer-head">
-            <h2>3. 进入任意页面后，你看到的“通用外框”每一块都是干嘛的？</h2>
-            <span class="layer-pill pill-l2">表层界面骨架</span>
+            <h2>3. 进入工作台后，你看到的“一体化顶部导航外框”每一块都是干嘛的？</h2>
+            <span class="layer-pill pill-l2">表层界面骨架（3 层架构 · 浅色一体化风格）</span>
           </div>
           <div class="layer-body">
             <div class="wireframe">
-              <div class="wf-title"><span>LexVault 登录后整体界面布局（四块骨架）</span><span>源码：<code>App.tsx</code></span></div>
+              <div class="wf-title"><span>LexVault 登录后整体界面布局（摒弃厚重深色侧边栏，改为清爽统一顶部导航）</span><span>源码：<code>App.tsx</code></span></div>
               <div class="wf-row">
-                <div class="wf-zone dark" style="flex:0 0 210px;">
-                  <span class="z-tag">A 区 · 左侧深蓝导航栏</span>
-                  <div class="z-name">五大工作台切换 + 身份卡</div>
+                <div class="wf-zone">
+                  <span class="z-tag">A 区 · 顶部一体化企业导航栏</span>
+                  <div class="z-name">左侧 LexVault 徽标（点回 7 幕首页）+ 中间 7 个低密度工作台 + 右侧工具组</div>
                   <div class="z-sub">
-                    • 顶部：星辰律所天平徽标<br/>
-                    • 中间：5 个模块入口（AI 审理台标「核心」、RLS 演练舱标「高潮」）<br/>
-                    • 底部：当前登录律师姓名/角色/邮箱、右上角「退出登录」图标、绿色小条 <code>PG RLS: SET LOCAL ●</code>
+                    • <b>7 个专注入口</b>：<code>股权穿透</code> · <code>并发抢单</code> · <code>时态审理</code> · <code>AI 审批</code> · <code>红冲财务</code> · <code>保密墙</code> · <code>系统评测</code><br/>
+                    • <b>右侧三件套</b>：<b>「复原数据」</b>（调 <code>V009</code> 200ms 复原 S001 且保 84 万库）+ <b>「引擎解说」</b>（展开底部浅色白话解说抽屉）+ <b>律师头像菜单</b>（仅 3 位金标准角色一键切换 + F5 自动复原开关 + 退出登录）
                   </div>
                 </div>
-                <div style="flex:1; display:flex; flex-direction:column; gap:10px;">
-                  <div class="wf-zone">
-                    <span class="z-tag">B 区 · 顶部白色命令栏</span>
-                    <div class="z-name">面包屑 + 全局切律师 + <code>lexvault_app</code> 徽章 + <code>Engine X-Ray</code> 开关</div>
-                    <div class="z-sub">随时切不同律师体验同一页面的权限差异；<code>lexvault_app</code> 提醒评委连接池全程非超级用户；点右侧按钮展开/收起底部黑框！</div>
-                  </div>
-                  <div class="wf-zone brass" style="min-height:90px;">
-                    <span class="z-tag">C 区 · 中间主业务画布</span>
-                    <div class="z-name">当前所选模块的功能区（模块 1~5 都在这里切换展示）</div>
-                    <div class="z-sub">后面第 3~7 章会逐个把这里面的每一张卡片、每一个按钮拆开讲透。</div>
-                  </div>
-                  <div class="wf-zone dark">
-                    <span class="z-tag">D 区 · 底部黑色 Engine X-Ray 透视条</span>
-                    <div class="z-name">实时滚动显示后端刚刚执行的真实 SQL、RLS 角色和耗时</div>
-                    <div class="z-sub">下一章（第 1 章）我们 1:1 复刻你截图里的这个黑框，逐格教你读懂！</div>
-                  </div>
+              </div>
+              <div class="wf-row">
+                <div class="wf-zone brass" style="min-height:95px;">
+                  <span class="z-tag">B 区 · 顶部可折叠「答辩演练导引条」+ 主业务画布</span>
+                  <div class="z-name">每页仅聚焦 1 件事，顶栏导引条给出 1→2→3 推荐演练动作与「继续演练下一模块」入口</div>
+                  <div class="z-sub">后面第 3~7 章会逐一拆解全部 7 个工作台的界面组件与底层数据库原理。</div>
+                </div>
+              </div>
+              <div class="wf-row">
+                <div class="wf-zone">
+                  <span class="z-tag">C 区 · 底部浅色毛玻璃「引擎解说」抽屉（升级版 Engine X-Ray）</span>
+                  <div class="z-name">先用大白话实时播报刚刚的数据库动作与安全护栏，再支持一键展开原始 SQL、RLS 身份与耗时</div>
+                  <div class="z-sub">下一章（第 1 章）带你完整看懂解说台与底层 10 格 SQL 遥测读法！</div>
                 </div>
               </div>
             </div>
@@ -659,9 +655,9 @@
            ============================================================== -->
       <section id="ch1" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 1 章 · 把底部黑框彻底看懂（1:1 复刻你的真实截图！）</span>
-          <h1>Engine X-Ray 里满屏英文和数字到底怎么看？点哪块讲哪块！</h1>
-          <p>很多同学答辩时把 X-Ray 打开了，结果老师一指问“这行是啥意思”自己也蒙。下面我 1:1 还原了你刚才截图里的黑框——<b>直接点击黑框里带黄圈编号 ① ~ ⑩ 的任意一块</b>，下方立刻出小白大白话翻译！</p>
+          <span class="kicker">第 1 章 · 把底部「引擎解说」（升级版 Engine X-Ray）彻底看懂</span>
+          <h1>新版浅色「引擎解说」抽屉怎么用？展开后的底层 SQL 遥测怎么读？</h1>
+          <p>新版界面已将旧版冷峻命令行升级为<b>浅色毛玻璃「引擎解说」抽屉</b>——默认直接输出大白话答辩解说与安全护栏说明，点击「展开技术细节」即可向评委展示底层 10 项真实遥测。点击下方编号 ① ~ ⑩ 可逐格看懂全部字段！</p>
         </div>
 
         <div class="layer-card">
@@ -772,25 +768,27 @@
            ============================================================== -->
       <section id="ch2" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 2 章 · 第一眼见到的页面（登录页）</span>
-          <h1>执业身份认证页：为什么登录页要放 15 个律师卡片，还写着每小时多少钱？</h1>
-          <p>源码：<code>LoginView.tsx</code> ｜ 演示时间：约 20 秒 ｜ 作用：亮出系统定位 + 真实 JWT 签发 + 为后续权限隔离和工时计费埋下第一根线</p>
+          <span class="kicker">第 2 章 · 第 0 层「7 幕品牌门面首页」+ 第 1 层「独立登录页」</span>
+          <h1>为什么要先展示 7 幕品牌门面首页，再进入独立登录页？3 位快捷角色和“一键复原”有什么巧思？</h1>
+          <p>源码：<code>LandingPage.tsx</code> + <code>LoginView.tsx</code> + <code>V009__demo_sandbox_reset.sql</code> ｜ 作用：第一眼区别于普通学生 Demo，亮出企业级产品质感与可反复演练基线</p>
         </div>
 
         <div class="layer-card">
           <div class="layer-head">
-            <h2>第一层：解决什么行业问题？答辩为什么要先讲这一页？</h2>
-            <span class="layer-pill pill-l1">行业痛点与意义</span>
+            <h2>第一层：为什么要拆成「品牌门面 → 独立登录 → 专注工作台」3 层体验？</h2>
+            <span class="layer-pill pill-l1">行业痛点与答辩加分点</span>
           </div>
           <div class="layer-body">
             <div class="grid-2">
               <div class="box box-pain">
-                <h4>💥 行业真实问题</h4>
-                律所不是人人都平权的普通公司：<b>主管合伙人（Partner）</b>主办绝密并购案、时薪 ¥2,800~¥3,000；<b>执业律师（Associate）</b>只能看自己参与的普通案、时薪 ¥1,500；<b>风控合规官（Risk Officer）</b>要审计全所普通案但也不能偷看绝密并购案。身份搞混就会越权泄密或算错账！
+                <h4>💥 学生 Demo 常见问题</h4>
+                一打开网页就把 15 个测试账号直接摊满屏幕，既不像真实律所商业产品，又无法在答辩开场 30 秒直观展示系统亮点；而且彩排演练几次后脏数据堆积，上台时不敢再点并发或财务按钮。
               </div>
               <div class="box box-why">
-                <h4>🎯 答辩为什么展示这一页？</h4>
-                10 秒内向评委交代清楚：系统里有哪些真实角色、为什么能一键切角、以及我们用的是<b>真 JWT + BCrypt 密码校验</b>（不是跳个假页面）。
+                <h4>🎯 新版 3 层企业架构的巧思</h4>
+                ① 默认展示 <b>7 幕 Stripe 风格品牌首页</b>（3D 丝绸彩带、3 张实时数据流卡、企业凭证列表、峰会摄影与 84 万指标、互动毛茸茸 1024 维向量球、悬浮 SQL 注解图、深色终幕），下滑如翻精美 PPT；<br/>
+                ② 点击「登录」进入独立规范登录页，底部折叠 <b>3 位金标准角色</b>（张伟/李敏/王合规）；<br/>
+                ③ 配合 <code>V009</code> <code>sp_reset_demo_sandbox()</code>，F5 刷新或点「复原数据」200ms 恢复 S001 演练基线且 100% 保留 84 万压测库！
               </div>
             </div>
           </div>
@@ -798,22 +796,22 @@
 
         <div class="layer-card">
           <div class="layer-head">
-            <h2>第二层：页面每一个组件全解剖（表层对照）</h2>
+            <h2>第二层：7 幕品牌首页 &amp; 独立登录页组件全解剖</h2>
             <span class="layer-pill pill-l2">表层组件清单</span>
           </div>
           <div class="layer-body">
             <div class="wireframe">
-              <div class="wf-title"><span>登录页左右分栏布局</span><span>访问地址：<code>http://127.0.0.1:5173</code></span></div>
+              <div class="wf-title"><span>入口体验：7 幕自然下滑门面 → 独立居中登录卡</span><span>访问地址：<code>http://127.0.0.1:5173</code></span></div>
               <div class="wf-row">
-                <div class="wf-zone dark" style="flex:6;">
-                  <span class="z-tag">左栏 · 律所品牌与三大技术招牌</span>
-                  <div class="z-name">标题 + 简介 + 3 张核心亮点卡 + 底部服务声明</div>
-                  <div class="z-sub">三张卡分别是：<b>FORCE RLS</b>（数据库安全底座）、<b>98% Recall@5</b>（时态混合检索）、<b>不可变红冲</b>（财务审计合规）。这就是你整场答辩的三大卖点！</div>
+                <div class="wf-zone brass" style="flex:6;">
+                  <span class="z-tag">第 0 层 · 7 幕品牌门面首页（LandingPage.tsx）</span>
+                  <div class="z-name">3D 丝绸彩带 → 3 张数据流动画卡 → 企业叠加列表 → 峰会摄影+84万指标 → 毛茸茸向量球 → SQL 悬浮注解 → 深色终幕</div>
+                  <div class="z-sub">顶栏右上角或第 7 幕点击「登录工作台」平滑切入独立登录页；在工作台内点击左上角 LexVault Logo 随时可回到首页。</div>
                 </div>
                 <div class="wf-zone" style="flex:5;">
-                  <span class="z-tag">右栏 · 身份认证与快捷切换区</span>
-                  <div class="z-name">15 张律师演示卡片 + 标准邮箱密码登录框</div>
-                  <div class="z-sub">每张卡片都写明了：姓名、职级徽章、所属部门、<b>执业时薪（¥/h）</b>、以及该角色的<b>保密墙可见范围说明</b>！</div>
+                  <span class="z-tag">第 1 层 · 独立企业登录页（LoginView.tsx）</span>
+                  <div class="z-name">居中标准邮箱/密码登录表单 + 底部折叠 3 角色快捷通道</div>
+                  <div class="z-sub">后端 <code>GET /api/v1/auth/demo-accounts</code> 严控仅返回 3 位金标准演练律师（张伟·主管合伙人 / 李敏·执业律师 / 王合规·风控合规官），彻底杜绝 12 位压测合成账号污染界面！</div>
                 </div>
               </div>
             </div>
@@ -825,22 +823,22 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td><b>三张核心指标卡</b><br/><code>FORCE RLS / 98% Recall@5 / 不可变红冲</code></td>
-                    <td>左栏中部</td>
-                    <td>浓缩全系统 3 个最硬核的数据库能力。</td>
-                    <td>给评委第一眼“定调子”：这不是增删改查作业，而是安全 + AI + 财务硬核系统。</td>
+                    <td><b>7 幕品牌首页（含毛茸茸 1024 维向量球与 3 张数据流卡）</b></td>
+                    <td>默认首页</td>
+                    <td>用可视化动态直观讲清股权穿透、时态向量检索、红冲账务与 84 万规模底座。</td>
+                    <td>答辩前 45 秒自然下滑即完成高质量破题，兼具真实企业感与技术说服力。</td>
                   </tr>
                   <tr>
-                    <td><b>律师快捷卡片</b><br/>（张伟 / 李敏 / 王合规等）</td>
-                    <td>右栏上半部</td>
-                    <td>点一下就以该律师身份进入工作台。</td>
-                    <td>答辩时间紧，免去现场反复敲邮箱密码；同时把<b>时薪</b>和<b>保密权限范围</b>直接亮出来方便理解。</td>
+                    <td><b>标准执业邮箱 + 密码登录框</b></td>
+                    <td>独立登录页主体</td>
+                    <td>标准账号密码登录（<code>zhangwei@starlaw.cn</code> / <code>LexVault@2026</code>）。</td>
+                    <td>保持真实企业产品规范，后端走生产级 <b>BCrypt 哈希验密 + 真 JWT 签发</b>。</td>
                   </tr>
                   <tr>
-                    <td><b>执业邮箱 + 登录密码 +「登录工作台」</b></td>
-                    <td>右栏下半部</td>
-                    <td>标准账号密码登录表单（默认填好 <code>zhangwei@starlaw.cn</code> / <code>LexVault@2026</code>）。</td>
-                    <td>证明系统具备生产级 <b>BCrypt 哈希验密</b>，快捷卡片只是给答辩开的 Demo 便利入口。</td>
+                    <td><b>折叠「答辩快捷演练账号」抽屉（3 角色）</b></td>
+                    <td>独立登录页底部</td>
+                    <td>展开后可一键切换张伟 / 李敏 / 王合规进入工作台。</td>
+                    <td>把演示便利收纳在专业登录页下方，既不破坏企业视觉，又方便答辩 1 秒切角。</td>
                   </tr>
                 </tbody>
               </table>
@@ -874,9 +872,9 @@
            ============================================================== -->
       <section id="ch3" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 3 章 · 模块 1：立项与冲突雷达</span>
+          <span class="kicker">第 3 章 · 工作台 1「股权穿透」&amp; 工作台 2「并发抢单」</span>
           <h1>为什么律所接每个案子前都要先“查冲突”？你截图里的红框 JSON 每行是啥意思？</h1>
-          <p>源码：<code>CasesConflictPage.tsx</code> ｜ 核心技术：<code>pg_trgm</code> 查重 + <code>WITH RECURSIVE</code> 3 跳递归 + 保密墙脱敏 + <code>pg_advisory_xact_lock</code> 咨询锁</p>
+          <p>源码：<code>CasesConflictPage.tsx</code> + <code>ConcurrencyLabPage.tsx</code>（已拆分为 2 页低密度专注工作台） ｜ 核心技术：<code>pg_trgm</code> 查重 + <code>WITH RECURSIVE</code> 3 跳递归 + 保密墙脱敏 + <code>pg_advisory_xact_lock</code> 咨询锁</p>
         </div>
 
         <div class="layer-card">
@@ -1014,9 +1012,9 @@
            ============================================================== -->
       <section id="ch4" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 4 章 · 模块 2：AI 卷宗审理台（核心三栏工作台）</span>
-          <h1>为什么法律 AI 不能做成 ChatGPT 那样一个聊天框，而要做成“左原文 + 中时态问答 + 右审批”三栏？</h1>
-          <p>源码：<code>CaseWorkspacePage.tsx</code> ｜ 解决律师最怕的 4 大 AI 雷区：找错废法、AI 编造假出处、合同更新搜出旧条款、AI 越权乱改正式日程</p>
+          <span class="kicker">第 4 章 · 工作台 3「时态审理」&amp; 工作台 4「AI 审批」</span>
+          <h1>为什么要把法律 AI 拆成「时态审理（左原文 + 右问答）」与「AI 审批（4 步检查点 + 正式日程）」两页？</h1>
+          <p>源码：<code>CaseWorkspacePage.tsx</code> + <code>HitlReviewPage.tsx</code> ｜ 降低单页信息密度，专注演示 4 大 AI 防线：找错废法、AI 编造假出处、合同升版脏切片、AI 越权改核心表</p>
         </div>
 
         <div class="layer-card">
@@ -1127,9 +1125,9 @@
            ============================================================== -->
       <section id="ch5" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 5 章 · 模块 3：工时与红冲财务</span>
+          <span class="kicker">第 5 章 · 工作台 5「红冲财务」</span>
           <h1>为什么律所财务不准“删改错账”，还要专门做“费率快照、超额 409 拦截、无锁大屏”？</h1>
-          <p>源码：<code>FinancePage.tsx</code> ｜ 核心技术：受控反范式 <code>rate_snapshot</code> + <code>FOR UPDATE</code> 行锁与幂等键 + 触发器禁删改红冲 + 无锁物化视图 KPI</p>
+          <p>源码：<code>FinancePage.tsx</code>（企业级行头像凭证列表） ｜ 核心技术：受控反范式 <code>rate_snapshot</code> + <code>FOR UPDATE</code> 行锁与幂等键 + 触发器禁删改红冲 + 无锁物化视图 KPI</p>
         </div>
 
         <div class="layer-card">
@@ -1239,9 +1237,9 @@
            ============================================================== -->
       <section id="ch6" class="chapter">
         <div class="ch-banner" style="background:linear-gradient(135deg,#5C1212 0%,#0F1D32 65%,#172B49 100%);">
-          <span class="kicker">第 6 章 · 模块 4：RLS 红蓝演练舱（全场答辩最高潮！）</span>
-          <h1>为什么要专门做一个“自己攻击自己”的红蓝演练舱？3 个攻击按钮分别证明什么？</h1>
-          <p>源码：<code>SecurityLabPage.tsx</code> ｜ 靶标：绝密并购案 <code>Project Falcon（蓝鲸资本收购云巅半导体 · 报价 3.85 亿元）</code></p>
+          <span class="kicker">第 6 章 · 工作台 6「保密墙」（FORCE RLS 攻防 · 全场最高潮！）</span>
+          <h1>为什么要专门做一个“自己攻击自己”的保密墙攻防页？3 个演练按钮分别证明什么？</h1>
+          <p>源码：<code>SecurityLabPage.tsx</code>（平衡双行 3 角色切换卡） ｜ 靶标：绝密并购案 <code>Project Falcon（蓝鲸资本收购云巅半导体 · 报价 3.85 亿元）</code></p>
         </div>
 
         <div class="layer-card">
@@ -1272,10 +1270,10 @@
             <div class="wireframe">
               <div class="wf-title"><span>模块 4 页面从上到下四块结构</span><span>红队攻击 → 蓝队内核拦截 → 审计落盘</span></div>
               <div class="wf-row">
-                <div class="wf-zone dark">
-                  <span class="z-tag">区域 1 · 深蓝身份切换条</span>
-                  <div class="z-name">显示当前 <code>SET LOCAL</code> 身份 + 是否在 Project Falcon 白名单 + 一键切换按钮（张伟 / 李敏 / 王合规…）</div>
-                  <div class="z-sub">张伟时高亮金色“对照基线：可读绝密条款”；切李敏或王合规后变绿色“红蓝攻防态：应 100% 拦截”。</div>
+                <div class="wf-zone">
+                  <span class="z-tag">区域 1 · 平衡双行 3 角色身份切换卡片</span>
+                  <div class="z-name">上半行显示当前 <code>SET LOCAL</code> 身份与白名单状态；下半行等宽 3 列网格一键切换 <b>张伟 / 李敏 / 王合规</b></div>
+                  <div class="z-sub">张伟时提示“对照基线：可读绝密条款”；切李敏或王合规后切换为“红蓝攻防态：应 100% 拦截返回 0 行”。</div>
                 </div>
               </div>
               <div class="wf-row">
@@ -1351,7 +1349,7 @@
            ============================================================== -->
       <section id="ch7" class="chapter">
         <div class="ch-banner">
-          <span class="kicker">第 7 章 · 模块 5：评测与压测实验室（84 万行满载实锤）</span>
+          <span class="kicker">第 7 章 · 工作台 7「系统评测」（84 万行满载实锤）</span>
           <h1>这 4 组实验图分别在证明什么？每个关键数字在答辩时代表多大含金量？</h1>
           <p>源码：<code>BenchmarksPage.tsx</code> ｜ 数据来源：全部实时读取本地满载库跑出来的 4 份 JSON 实测工件，不是 PPT 画的假图！</p>
         </div>

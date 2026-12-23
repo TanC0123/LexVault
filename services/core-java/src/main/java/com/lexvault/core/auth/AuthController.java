@@ -38,9 +38,15 @@ public class AuthController {
     }
 
     @GetMapping("/demo-accounts")
-    @Operation(summary = "List active demo lawyer profiles for login/demo switcher")
+    @Operation(summary = "List 3 golden defense lawyer profiles for login/demo switcher")
     public ApiResponse<List<AuthDtos.DemoAccountSummary>> demoAccounts() {
         return ApiResponse.ok(authService.listDemoAccounts());
+    }
+
+    @PostMapping("/demo-reset")
+    @Operation(summary = "Surgically restore S001 golden demo baseline while preserving 840k scale data")
+    public ApiResponse<AuthDtos.DemoResetResponse> demoReset() {
+        return ApiResponse.ok(authService.resetDemoSandbox());
     }
 
     @GetMapping("/me")

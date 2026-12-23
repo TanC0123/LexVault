@@ -42,4 +42,10 @@ public final class AuthDtos {
             BigDecimal hourlyRate
     ) {
     }
+
+    public record DemoResetResponse(
+            boolean resetExecuted,
+            String detailJson
+    ) {
+    }
 }

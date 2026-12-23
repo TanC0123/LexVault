@@ -272,6 +272,11 @@ export const api = {
       skipAuth: true,
       body: JSON.stringify(payload),
     }),
+  resetDemoSandbox: () =>
+    request<{ resetExecuted: boolean; detailJson: string }>('/api/v1/auth/demo-reset', {
+      method: 'POST',
+      skipAuth: true,
+    }),
   me: () => request<AuthenticatedLawyer>('/api/v1/auth/me'),
 
   // Clients & Equity Graph

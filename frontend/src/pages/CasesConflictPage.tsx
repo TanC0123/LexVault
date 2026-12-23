@@ -12,17 +12,16 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  GitBranch,
+  ClipboardList,
   Lock,
-  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
-  Trash2,
-  Zap,
+  Sparkles,
 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { DEFENSE_GUIDES, GOLDEN_ENTITIES, type ModuleKey } from '@/lib/defenseConfig';
 import {
   Badge,
   Button,
@@ -30,15 +29,16 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DefenseGuideStrip,
   Input,
-  Modal,
+  PageHero,
   Select,
+  SubTabs,
 } from '@/components/ui/primitives';
 import { cn, formatDateTime, relationTypeLabel } from '@/lib/utils';
 import type {
   CaseIntakeResponse,
   ClientResponse,
-  ConcurrentDemoResponse,
   ConflictCheckRecord,
   ConflictHitPath,
   EntityRelationResponse,
@@ -46,21 +46,19 @@ import type {
 
 interface CasesConflictPageProps {
   onOpenCaseWorkspace: (caseId: string) => void;
+  onNavigate: (next: ModuleKey) => void;
 }
 
-const DEMO_ENTITIES = {
-  XINGHE_TECH: '33333333-3333-3333-3333-333333333301',
-  XINGHE_ROBOT: '33333333-3333-3333-3333-333333333302',
-  HONGYUAN: '33333333-3333-3333-3333-333333333303',
-  BLUE_WHALE: '33333333-3333-3333-3333-333333333304',
-  YUNDIAN: '33333333-3333-3333-3333-333333333305',
-  CHENXI: '33333333-3333-3333-3333-333333333308',
-  DINGSHENG: '33333333-3333-3333-3333-333333333309',
-};
+const AVATAR_PALETTE = [
+  'bg-[#635BFF] text-white',
+  'bg-[#EC4899] text-white',
+  'bg-[#F59E0B] text-white',
+  'bg-[#0E7C66] text-white',
+  'bg-[#3B82F6] text-white',
+];
 
 function genCaseNo(prefix = 'LX-2026-INT') {
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${rand}`;
+  return `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 function parseConflictPaths(raw: unknown): ConflictHitPath[] {
@@ -75,8 +73,9 @@ function parseConflictPaths(raw: unknown): ConflictHitPath[] {
   return [];
 }
 
-export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProps) {
+export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConflictPageProps) {
   const { sessionEpoch } = useAuth();
+  const [section, setSection] = useState<'intake' | 'registry'>('intake');
   const [clients, setClients] = useState<ClientResponse[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ClientResponse[] | null>(null);
@@ -85,36 +84,19 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
   const [loading, setLoading] = useState(true);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
-  // Intake form state
-  const [caseNo, setCaseNo] = useState(() => genCaseNo('LX-2026-COM'));
-  const [title, setTitle] = useState('星河机器人诉宏远精密供应链违约案');
+  const [selectedPreset, setSelectedPreset] = useState<string>('2hop');
+  const [caseNo, setCaseNo] = useState(() => genCaseNo('LX-2026-BLK'));
+  const [title, setTitle] = useState('宏远精密诉星河机器人（关联子公司）货款纠纷案');
   const [caseType, setCaseType] = useState('COMMERCIAL_LITIGATION');
-  const [clientEntityId, setClientEntityId] = useState(DEMO_ENTITIES.XINGHE_ROBOT);
-  const [opponentEntityId, setOpponentEntityId] = useState(DEMO_ENTITIES.HONGYUAN);
+  const [clientEntityId, setClientEntityId] = useState<string>(GOLDEN_ENTITIES.HONGYUAN);
+  const [opponentEntityId, setOpponentEntityId] = useState<string>(GOLDEN_ENTITIES.XINGHE_ROBOT);
   const [isConfidential, setIsConfidential] = useState(false);
   const [submittingIntake, setSubmittingIntake] = useState(false);
   const [intakeResult, setIntakeResult] = useState<CaseIntakeResponse | null>(null);
 
-  // Concurrent race demo state
-  const [raceEntityA, setRaceEntityA] = useState(DEMO_ENTITIES.CHENXI);
-  const [raceEntityB, setRaceEntityB] = useState(DEMO_ENTITIES.DINGSHENG);
-  const [runningRace, setRunningRace] = useState(false);
-  const [raceResult, setRaceResult] = useState<ConcurrentDemoResponse | null>(null);
-
-  // Modals
-  const [clientModalOpen, setClientModalOpen] = useState(false);
-  const [newClientName, setNewClientName] = useState('');
-  const [newClientType, setNewClientType] = useState<'COMPANY' | 'INDIVIDUAL'>('COMPANY');
-  const [newClientIndustry, setNewClientIndustry] = useState('');
-  const [newClientCreditCode, setNewClientCreditCode] = useState('');
-
-  const [relModalOpen, setRelModalOpen] = useState(false);
-  const [relFromId, setRelFromId] = useState('');
-  const [relToId, setRelToId] = useState('');
-  const [relType, setRelType] = useState('PARENT_SUBSIDIARY');
-  const [relEquity, setRelEquity] = useState('60');
-
-  const [activeBottomTab, setActiveBottomTab] = useState<'checks' | 'clients' | 'relations'>('checks');
+  const [activeRegistryTab, setActiveRegistryTab] = useState<'checks' | 'clients' | 'relations'>(
+    'checks',
+  );
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -128,18 +110,15 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
       setClients(cList);
       setRelations(rList);
       setChecks(chkList);
-      if (!relFromId && cList.length >= 2) {
-        setRelFromId(cList[0].entityId);
-        setRelToId(cList[1].entityId);
-      }
     } catch (err) {
       setBannerError(err instanceof ApiError ? err.message : '加载客户与利益冲突数据失败');
     } finally {
       setLoading(false);
     }
-  }, [relFromId]);
+  }, []);
 
   useEffect(() => {
+    setIntakeResult(null);
     loadAll();
   }, [loadAll, sessionEpoch]);
 
@@ -152,7 +131,7 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
     try {
       const res = await api.listClients(searchQuery.trim(), 30);
       setSearchResults(res);
-      setActiveBottomTab('clients');
+      setActiveRegistryTab('clients');
     } catch (err) {
       setBannerError(err instanceof ApiError ? err.message : 'pg_trgm 模糊查重失败');
     }
@@ -173,8 +152,7 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
       });
       setIntakeResult(res);
       setCaseNo(genCaseNo('LX-2026-COM'));
-      const refreshedChecks = await api.listConflictChecks(25);
-      setChecks(refreshedChecks);
+      setChecks(await api.listConflictChecks(25));
     } catch (err) {
       setBannerError(err instanceof ApiError ? err.message : '利益冲突核查提交失败');
     } finally {
@@ -183,24 +161,25 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
   };
 
   const applyPreset = (preset: '2hop' | 'confidential' | 'clear') => {
+    setSelectedPreset(preset);
     setIntakeResult(null);
     if (preset === '2hop') {
-      setClientEntityId(DEMO_ENTITIES.HONGYUAN);
-      setOpponentEntityId(DEMO_ENTITIES.XINGHE_ROBOT);
+      setClientEntityId(GOLDEN_ENTITIES.HONGYUAN);
+      setOpponentEntityId(GOLDEN_ENTITIES.XINGHE_ROBOT);
       setTitle('宏远精密诉星河机器人（关联子公司）货款纠纷案');
       setCaseType('COMMERCIAL_LITIGATION');
       setIsConfidential(false);
       setCaseNo(genCaseNo('LX-2026-BLK'));
     } else if (preset === 'confidential') {
-      setClientEntityId(DEMO_ENTITIES.YUNDIAN);
-      setOpponentEntityId(DEMO_ENTITIES.BLUE_WHALE);
+      setClientEntityId(GOLDEN_ENTITIES.YUNDIAN);
+      setOpponentEntityId(GOLDEN_ENTITIES.BLUE_WHALE);
       setTitle('云巅半导体反收购蓝鲸资本合规咨询案');
       setCaseType('M_AND_A');
       setIsConfidential(false);
       setCaseNo(genCaseNo('LX-2026-SEC'));
     } else {
-      setClientEntityId(DEMO_ENTITIES.CHENXI);
-      setOpponentEntityId(DEMO_ENTITIES.DINGSHENG);
+      setClientEntityId(GOLDEN_ENTITIES.CHENXI);
+      setOpponentEntityId(GOLDEN_ENTITIES.DINGSHENG);
       setTitle('晨曦新能源与鼎盛物流长期运输框架协议纠纷案');
       setCaseType('COMMERCIAL_LITIGATION');
       setIsConfidential(false);
@@ -208,72 +187,6 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
     }
   };
 
-  const handleRunConcurrentRace = async () => {
-    setBannerError(null);
-    setRunningRace(true);
-    try {
-      const res = await api.runConcurrentDemo({
-        entityAId: raceEntityA,
-        entityBId: raceEntityB,
-        titlePrefix: '咨询锁并发抢单演练',
-        caseType: 'COMMERCIAL_LITIGATION',
-      });
-      setRaceResult(res);
-      const refreshedChecks = await api.listConflictChecks(25);
-      setChecks(refreshedChecks);
-    } catch (err) {
-      setBannerError(err instanceof ApiError ? err.message : '并发抢单演示执行失败');
-    } finally {
-      setRunningRace(false);
-    }
-  };
-
-  const handleCreateClient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await api.createClient({
-        entityType: newClientType,
-        legalName: newClientName.trim(),
-        industry: newClientIndustry.trim() || undefined,
-        creditCode: newClientCreditCode.trim() || undefined,
-        isActiveClient: true,
-      });
-      setNewClientName('');
-      setNewClientIndustry('');
-      setNewClientCreditCode('');
-      setClientModalOpen(false);
-      await loadAll();
-    } catch (err) {
-      setBannerError(err instanceof ApiError ? err.message : '注册客户主体失败');
-    }
-  };
-
-  const handleCreateRelation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await api.createRelation({
-        fromEntityId: relFromId,
-        toEntityId: relToId,
-        relationType: relType,
-        equityRatio: relEquity ? parseFloat(relEquity) : null,
-      });
-      setRelModalOpen(false);
-      await loadAll();
-    } catch (err) {
-      setBannerError(err instanceof ApiError ? err.message : '添加股权关联边失败');
-    }
-  };
-
-  const handleDeleteRelation = async (relationId: string) => {
-    try {
-      await api.deleteRelation(relationId);
-      await loadAll();
-    } catch (err) {
-      setBannerError(err instanceof ApiError ? err.message : '删除关联边失败');
-    }
-  };
-
-  // Highlighted conflict entities & edges for React Flow
   const conflictHits = useMemo(
     () => parseConflictPaths(intakeResult?.conflictPaths),
     [intakeResult],
@@ -288,7 +201,6 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
         if (Array.isArray(hit.path_ids)) {
           for (const id of hit.path_ids) ids.add(String(id));
         }
-        // Also match by path_names against loaded clients
         if (Array.isArray(hit.path_names)) {
           for (const name of hit.path_names) {
             const match = clients.find((c) => c.legalName === name);
@@ -300,10 +212,8 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
     return ids;
   }, [intakeResult, conflictHits, clientEntityId, opponentEntityId, clients]);
 
-  // Build deterministic, legible React Flow layout (capped to focused entities at 5k+ scale)
   const { rfNodes, rfEdges } = useMemo(() => {
     const visibleClientMap = new Map<string, ClientResponse>();
-    // 1. Always include golden demo entities, selected intake parties, and conflict-highlighted nodes
     for (const c of clients) {
       if (
         c.entityId.startsWith('33333333-') ||
@@ -314,12 +224,9 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
         visibleClientMap.set(c.entityId, c);
       }
     }
-    // 2. Fill up to 16 focused nodes from recent clients if fewer than 16
     for (const c of clients) {
-      if (visibleClientMap.size >= 16) break;
-      if (!visibleClientMap.has(c.entityId)) {
-        visibleClientMap.set(c.entityId, c);
-      }
+      if (visibleClientMap.size >= 12) break;
+      if (!visibleClientMap.has(c.entityId)) visibleClientMap.set(c.entityId, c);
     }
     const graphClients = Array.from(visibleClientMap.values());
     const graphRelations = relations.filter(
@@ -334,18 +241,14 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
     const standalone: ClientResponse[] = [];
 
     for (const c of graphClients) {
-      if (hasOutgoing.has(c.entityId) && !hasIncoming.has(c.entityId)) {
-        parents.push(c);
-      } else if (hasIncoming.has(c.entityId)) {
-        children.push(c);
-      } else {
-        standalone.push(c);
-      }
+      if (hasOutgoing.has(c.entityId) && !hasIncoming.has(c.entityId)) parents.push(c);
+      else if (hasIncoming.has(c.entityId)) children.push(c);
+      else standalone.push(c);
     }
 
     const orderedRows = [parents, children, standalone].filter((row) => row.length > 0);
     const nodes: Node[] = [];
-    let currentY = 24;
+    let currentY = 28;
 
     orderedRows.forEach((row) => {
       const cols = Math.min(row.length, 4);
@@ -358,47 +261,51 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
 
         nodes.push({
           id: client.entityId,
-          position: { x: 24 + col * 235, y: currentY + subRow * 108 },
+          position: { x: 24 + col * 245, y: currentY + subRow * 116 },
           data: {
             label: (
               <div className="text-left">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-semibold leading-tight text-[#0F1D32] truncate max-w-[165px]">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-semibold leading-snug text-[#0A2540] truncate max-w-[170px]">
                     {client.legalName}
                   </span>
                   {isConflict && (
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#B91C1C] shrink-0" />
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#DF1B41] shrink-0" />
                   )}
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] text-[#64748B]">
-                  <span>{client.industry || client.entityType}</span>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#697386]">
+                  <span className="truncate">{client.industry || client.entityType}</span>
                   {client.entityId === clientEntityId && (
-                    <span className="rounded bg-[#0F1D32] px-1 text-[9px] text-white">委托方</span>
+                    <span className="rounded-full bg-[#EEF2FF] px-2 py-0.2 text-[10px] font-semibold text-[#4F46E5]">
+                      委托方
+                    </span>
                   )}
                   {client.entityId === opponentEntityId && (
-                    <span className="rounded bg-[#B58428] px-1 text-[9px] text-white">相对方</span>
+                    <span className="rounded-full bg-[#FDF6E7] px-2 py-0.2 text-[10px] font-semibold text-[#9A6B21]">
+                      相对方
+                    </span>
                   )}
                 </div>
               </div>
             ),
           },
           style: {
-            width: 210,
-            padding: '8px 10px',
-            borderRadius: 8,
-            background: isConflict ? '#FEF2F2' : isSelectedParty ? '#FBF7EE' : '#FFFFFF',
+            width: 220,
+            padding: '10px 12px',
+            borderRadius: 12,
+            background: isConflict ? '#FEF2F2' : isSelectedParty ? '#FFFDF8' : '#FFFFFF',
             border: isConflict
-              ? '2px solid #B91C1C'
+              ? '2px solid #DF1B41'
               : isSelectedParty
-                ? '1.5px solid #B58428'
-                : '1px solid #CBD5E1',
+                ? '1.5px solid #635BFF'
+                : '1px solid #E3E8EE',
             boxShadow: isConflict
-              ? '0 0 0 3px rgba(185, 28, 28, 0.14)'
-              : '0 1px 2px rgba(15, 29, 50, 0.06)',
+              ? '0 0 0 4px rgba(223, 27, 65, 0.12)'
+              : '0 2px 6px rgba(10, 37, 64, 0.05)',
           },
         });
       });
-      currentY += Math.ceil(row.length / Math.min(row.length, 4)) * 120 + 28;
+      currentY += Math.ceil(row.length / Math.min(row.length, 4)) * 126 + 32;
     });
 
     const edges: Edge[] = graphRelations.map((rel) => {
@@ -413,25 +320,24 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
         animated: isConflictEdge,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isConflictEdge ? '#B91C1C' : '#334863',
+          color: isConflictEdge ? '#DF1B41' : '#635BFF',
         },
         style: {
-          stroke: isConflictEdge ? '#B91C1C' : '#475569',
+          stroke: isConflictEdge ? '#DF1B41' : '#94A3B8',
           strokeWidth: isConflictEdge ? 2.4 : 1.5,
         },
         labelStyle: {
-          fontSize: 10,
-          fill: isConflictEdge ? '#991B1B' : '#334863',
+          fontSize: 10.5,
+          fill: isConflictEdge ? '#C81E1E' : '#425466',
           fontWeight: 600,
         },
         labelBgStyle: {
-          fill: isConflictEdge ? '#FEF2F2' : '#F8FAFC',
-          fillOpacity: 0.95,
+          fill: isConflictEdge ? '#FEF2F2' : '#FFFFFF',
+          fillOpacity: 0.96,
         },
       };
     });
 
-    // If intake blocked or selected parties have direct conflict, also show virtual opposing edge
     if (
       intakeResult?.resultStatus === 'CONFLICT_BLOCKED' &&
       clientEntityId &&
@@ -444,9 +350,9 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
         target: opponentEntityId,
         label: '利益冲突拦截',
         animated: true,
-        style: { stroke: '#B91C1C', strokeWidth: 2, strokeDasharray: '5 4' },
-        labelStyle: { fontSize: 10, fill: '#FFFFFF', fontWeight: 700 },
-        labelBgStyle: { fill: '#B91C1C', rx: 4, ry: 4 },
+        style: { stroke: '#DF1B41', strokeWidth: 2, strokeDasharray: '6 4' },
+        labelStyle: { fontSize: 10.5, fill: '#FFFFFF', fontWeight: 700 },
+        labelBgStyle: { fill: '#DF1B41', rx: 6, ry: 6 },
       });
     }
 
@@ -454,149 +360,137 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
   }, [clients, relations, highlightedEntityIds, clientEntityId, opponentEntityId, intakeResult]);
 
   const displayedClients = searchResults ?? clients;
+  const guide = DEFENSE_GUIDES.conflicts;
 
   return (
-    <div className="space-y-4">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Badge variant="navy">模块 1 · WITH RECURSIVE + pg_advisory_xact_lock</Badge>
-            <Badge variant="brass">pg_trgm 模糊查重</Badge>
-          </div>
-          <h1 className="mt-1.5 font-legal text-2xl font-bold text-[#0F1D32]">
-            利益冲突穿透雷达与并发安全立项
-          </h1>
-          <p className="mt-0.5 text-xs text-[#52657E]">
-            通过 PostgreSQL 3 跳递归股权穿透（带环路免疫）与事务级咨询锁序列化对立双方立项，命中绝密案时自动执行保密墙脱敏。
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHero
+        eyebrow="案件立项与股权风控"
+        title="利益冲突 3 跳穿透雷达"
+        description="受理立项前由数据库递归遍历 3 跳母子公司股权与关联图谱（内置环路免疫）；命中绝密在办案时自动执行保密墙脱敏拦截。"
+        actions={
+          <Button variant="outline" onClick={loadAll} disabled={loading}>
+            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            刷新图谱
+          </Button>
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <SubTabs
+            value={section}
+            onChange={setSection}
+            items={[
+              { id: 'intake', label: '股权穿透与立项核查', icon: ShieldAlert },
+              {
+                id: 'registry',
+                label: '模糊查重与审查台账',
+                icon: ClipboardList,
+                badge: checks.length,
+              },
+            ]}
+          />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <form onSubmit={handleFuzzySearch} className="flex items-center gap-1.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#94A3B8]" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (!e.target.value.trim()) setSearchResults(null);
-                }}
-                placeholder="pg_trgm 模糊查重（如 星河）"
-                className="w-52 pl-8"
-              />
-            </div>
-            <Button type="submit" variant="outline">
-              查重
-            </Button>
-          </form>
-          <Button variant="outline" onClick={() => setClientModalOpen(true)}>
-            <Plus className="h-3.5 w-3.5" />
-            登记主体
-          </Button>
-          <Button variant="outline" onClick={() => setRelModalOpen(true)}>
-            <GitBranch className="h-3.5 w-3.5" />
-            新增股权关系
-          </Button>
-          <Button variant="ghost" onClick={loadAll} disabled={loading}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-          </Button>
+          <div className="hidden md:flex items-center gap-4 text-xs text-[#697386]">
+            <span>
+              已加载主体 <strong className="font-data text-[#0A2540]">{clients.length}</strong>
+            </span>
+            <span className="h-3.5 w-px bg-[#E3E8EE]" />
+            <span>
+              股权关联边 <strong className="font-data text-[#0A2540]">{relations.length}</strong>
+            </span>
+          </div>
         </div>
-      </div>
+      </PageHero>
+
+      <DefenseGuideStrip
+        summary={guide.summary}
+        steps={guide.steps}
+        nextStepLabel={guide.nextModule?.label}
+        onNextStep={guide.nextModule ? () => onNavigate(guide.nextModule!.key) : undefined}
+      />
 
       {bannerError && (
-        <div className="flex items-center justify-between rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C]">
+        <div className="flex items-center justify-between rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-5 py-3.5 text-sm text-[#C81E1E]">
           <span>{bannerError}</span>
           <button
             type="button"
             onClick={() => setBannerError(null)}
-            className="text-[11px] underline cursor-pointer"
+            className="text-xs font-medium underline cursor-pointer"
           >
             关闭
           </button>
         </div>
       )}
 
-      {/* Main Split: Left Equity Graph (7 cols) + Right Intake & Concurrency Lab (5 cols) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* Equity & Affiliate Graph via React Flow */}
-        <Card className="xl:col-span-7 flex flex-col overflow-hidden">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[#0F1D32]" />
-              <CardTitle>全所客户股权与关联方冲突穿透图谱</CardTitle>
-              <Badge variant="outline">{clients.length} 主体 · {relations.length} 关系边</Badge>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
-                冲突穿透路径
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#B58428]" />
-                当前拟立项双方
-              </span>
-            </div>
-          </CardHeader>
-          <div className="h-[440px] w-full bg-[#F8FAFC]">
-            <ReactFlow
-              nodes={rfNodes}
-              edges={rfEdges}
-              fitView
-              fitViewOptions={{ padding: 0.16 }}
-              nodesConnectable={false}
-            >
-              <Background color="#CBD5E1" gap={20} size={1} />
-              <Controls showInteractive={false} />
-            </ReactFlow>
-          </div>
-        </Card>
-
-        {/* Right Column: Conflict-Safe Case Intake + Concurrent Race Demo */}
-        <div className="xl:col-span-5 space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#B58428]" />
-                利益冲突核查与原子立项
-              </CardTitle>
-              <span className="font-data text-[10px] text-[#64748B]">
-                sp_check_and_create_case_conflict_safe()
-              </span>
+      {section === 'intake' ? (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <Card className="xl:col-span-7 overflow-hidden">
+            <CardHeader className="flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <Building2 className="h-4.5 w-4.5 text-[#635BFF]" />
+                <CardTitle>全所客户股权与关联方穿透图谱</CardTitle>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-[#697386]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#DF1B41]" />
+                  冲突穿透路径
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#635BFF]" />
+                  当前拟立项双方
+                </span>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {/* Quick defense presets */}
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="subtle"
-                  onClick={() => applyPreset('2hop')}
+            <div className="h-[540px] w-full bg-[#F9FBFD]">
+              <ReactFlow
+                nodes={rfNodes}
+                edges={rfEdges}
+                fitView
+                fitViewOptions={{ padding: 0.16 }}
+                nodesConnectable={false}
+              >
+                <Background color="#CBD5E1" gap={22} size={1} />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </div>
+          </Card>
+
+          <Card className="xl:col-span-5">
+            <CardHeader className="flex-wrap">
+              <CardTitle className="flex items-center gap-2">
+                <ShieldAlert className="h-4.5 w-4.5 text-[#F59E0B]" />
+                利益冲突核查与立项申请
+              </CardTitle>
+              <Badge variant="outline">WITH RECURSIVE</Badge>
+            </CardHeader>
+
+            <CardContent className="space-y-5">
+              <div className="rounded-xl border border-[#E3E8EE] bg-[#F9FBFD] p-3.5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#425466]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#635BFF]" />
+                    典型演练场景快捷填入
+                  </span>
+                  <span className="text-[11px] text-[#8792A2]">一键切换</span>
+                </div>
+                <Select
+                  value={selectedPreset}
+                  onChange={(e) => {
+                    const v = e.target.value as '2hop' | 'confidential' | 'clear';
+                    if (v) applyPreset(v);
+                  }}
+                  className="h-9 text-xs"
                 >
-                  演练1：2跳母子公司拦截
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="subtle"
-                  onClick={() => applyPreset('confidential')}
-                >
-                  演练2：绝密案脱敏拦截
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="subtle"
-                  onClick={() => applyPreset('clear')}
-                >
-                  演练3：正常无冲突立项
-                </Button>
+                  <option value="2hop">场景 1：2 跳母子公司股权穿透拦截（宏远精密 vs 星河机器人）</option>
+                  <option value="confidential">场景 2：命中绝密并购案保密墙脱敏拦截（云巅半导体 vs 蓝鲸资本）</option>
+                  <option value="clear">场景 3：无利益冲突正常受理立项（晨曦新能源 vs 鼎盛物流）</option>
+                </Select>
               </div>
 
-              <form onSubmit={handleIntakeSubmit} className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2.5">
+              <form onSubmit={handleIntakeSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#334863]">
+                    <label className="mb-1.5 block text-xs font-medium text-[#425466]">
                       拟委托方 (Client)
                     </label>
                     <Select
@@ -611,7 +505,7 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
                     </Select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#334863]">
+                    <label className="mb-1.5 block text-xs font-medium text-[#425466]">
                       拟相对方 (Opponent)
                     </label>
                     <Select
@@ -627,14 +521,14 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#334863]">案号</label>
+                    <label className="mb-1.5 block text-xs font-medium text-[#425466]">案号</label>
                     <Input value={caseNo} onChange={(e) => setCaseNo(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-[#334863]">
-                      案件类型
+                    <label className="mb-1.5 block text-xs font-medium text-[#425466]">
+                      业务类型
                     </label>
                     <Select value={caseType} onChange={(e) => setCaseType(e.target.value)}>
                       <option value="COMMERCIAL_LITIGATION">商事诉讼</option>
@@ -647,50 +541,53 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#334863]">
+                  <label className="mb-1.5 block text-xs font-medium text-[#425466]">
                     案件名称
                   </label>
                   <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
                 </div>
 
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 text-xs text-[#334863] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isConfidential}
-                      onChange={(e) => setIsConfidential(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-[#CBD5E1] accent-[#0F1D32]"
-                    />
-                    <Lock className="h-3.5 w-3.5 text-[#B58428]" />
-                    启用绝密案件保密墙（Chinese Wall）
-                  </label>
+                <label className="flex items-center gap-2.5 rounded-xl border border-[#E3E8EE] bg-[#F9FBFD] px-3.5 py-2.5 text-xs text-[#425466] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isConfidential}
+                    onChange={(e) => setIsConfidential(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#CBD5E1] accent-[#635BFF]"
+                  />
+                  <Lock className="h-3.5 w-3.5 text-[#F59E0B] shrink-0" />
+                  <span>启用绝密案件保密墙（仅授权白名单内律师可见）</span>
+                </label>
 
-                  <Button type="submit" disabled={submittingIntake}>
-                    {submittingIntake ? '正在递归穿透核查...' : '执行冲突核查并立项'}
-                  </Button>
-                </div>
+                <Button
+                  type="submit"
+                  variant="brand"
+                  size="lg"
+                  className="w-full bg-[#635BFF] hover:bg-[#4F46E5]"
+                  disabled={submittingIntake}
+                >
+                  {submittingIntake ? '正在递归穿透核查...' : '执行利益冲突核查并立项'}
+                </Button>
               </form>
 
-              {/* Intake Verdict Banner */}
               {intakeResult && (
                 <div
                   className={cn(
-                    'rounded-lg border p-3 text-xs',
+                    'rounded-xl border p-4 text-xs space-y-3',
                     intakeResult.resultStatus === 'CLEAR'
-                      ? 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]'
+                      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#0E7C66]'
                       : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]',
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-semibold">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-semibold text-[13px]">
                       {intakeResult.resultStatus === 'CLEAR' ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#0F766E]" />
+                        <CheckCircle2 className="h-4.5 w-4.5 text-[#0E7C66]" />
                       ) : (
-                        <AlertTriangle className="h-4 w-4 text-[#B91C1C]" />
+                        <AlertTriangle className="h-4.5 w-4.5 text-[#DF1B41]" />
                       )}
                       {intakeResult.resultStatus === 'CLEAR'
-                        ? '核查通过 (CLEAR) · 案件已原子落库并自动授主办权限'
-                        : '利益冲突拦截 (CONFLICT_BLOCKED) · 已阻断立项'}
+                        ? '核查通过 · 案件已正式立项并授予主办权限'
+                        : '利益冲突拦截 · 已阻断立项'}
                     </div>
                     {intakeResult.createdCaseId && (
                       <Button
@@ -698,20 +595,20 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
                         variant="emerald"
                         onClick={() => onOpenCaseWorkspace(intakeResult.createdCaseId!)}
                       >
-                        进入 AI 审理台
-                        <ArrowRight className="h-3 w-3" />
+                        进入时态审理
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </Button>
                     )}
                   </div>
 
                   {conflictHits.length > 0 && (
-                    <div className="mt-2 space-y-1.5">
+                    <div className="space-y-2">
                       {conflictHits.map((hit, i) => (
                         <div
                           key={i}
-                          className="rounded border border-[#FECACA] bg-white/80 p-2 font-data text-[11px] text-[#7F1D1D]"
+                          className="rounded-lg border border-[#FECACA] bg-white p-3 text-xs text-[#7F1D1D] space-y-1"
                         >
-                          <div className="flex flex-wrap items-center gap-1.5 font-sans font-semibold">
+                          <div className="flex flex-wrap items-center gap-2 font-semibold">
                             <span>冲突在办案：{hit.existing_case_no || '关联案件'}</span>
                             <span>·</span>
                             <span>{hit.existing_case_title || JSON.stringify(hit)}</span>
@@ -720,8 +617,8 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
                             )}
                           </div>
                           {Array.isArray(hit.path_names) && hit.path_names.length > 0 && (
-                            <div className="mt-1 text-[11px] text-[#991B1B]">
-                              穿透路径：{hit.path_names.join(' → ')}
+                            <div className="text-[#991B1B]">
+                              股权穿透路径：{hit.path_names.join(' → ')}
                             </div>
                           )}
                         </div>
@@ -732,374 +629,194 @@ export function CasesConflictPage({ onOpenCaseWorkspace }: CasesConflictPageProp
               )}
             </CardContent>
           </Card>
-
-          {/* Live Concurrency Race Demo */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[#B58428]" />
-                并发抢单压测（pg_advisory_xact_lock 验证）
-              </CardTitle>
-              <Badge variant="brass">CyclicBarrier 双线程</Badge>
-            </CardHeader>
-            <CardContent className="space-y-2.5">
-              <p className="text-[11px] text-[#52657E]">
-                后端同时释放两个线程分别代理 A 诉 B 与 B 诉 A，由 PostgreSQL 规范化实体对咨询锁串行仲裁，保证严格「1 放行 + 1 拦截」。
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Select value={raceEntityA} onChange={(e) => setRaceEntityA(e.target.value)}>
-                  {clients.map((c) => (
-                    <option key={c.entityId} value={c.entityId}>
-                      A: {c.legalName}
-                    </option>
-                  ))}
-                </Select>
-                <Select value={raceEntityB} onChange={(e) => setRaceEntityB(e.target.value)}>
-                  {clients.map((c) => (
-                    <option key={c.entityId} value={c.entityId}>
-                      B: {c.legalName}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button
-                variant="brass"
-                className="w-full"
-                onClick={handleRunConcurrentRace}
-                disabled={runningRace || raceEntityA === raceEntityB}
-              >
-                <Zap className="h-3.5 w-3.5" />
-                {runningRace ? '双线程并发起跑中...' : '触发双线程并发对立立项压测'}
-              </Button>
-
-              {raceResult && (
-                <div className="space-y-2 rounded-lg border border-[#DCE2EA] bg-[#F8FAFC] p-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#0F1D32]">
-                      放行 {raceResult.clearCount} · 拦截 {raceResult.blockedCount}
-                    </span>
-                    <Badge variant={raceResult.advisoryLockVerified ? 'jade' : 'crimson'}>
-                      {raceResult.advisoryLockVerified
-                        ? '咨询锁防穿透验证通过'
-                        : '双方已存在历史在办冲突（全拦截）'}
-                    </Badge>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {raceResult.outcomes.map((o) => (
-                      <div
-                        key={o.caseNo}
-                        className={cn(
-                          'rounded border p-2 text-[11px]',
-                          o.resultStatus === 'CLEAR'
-                            ? 'border-[#99F6E4] bg-[#F0FDFA]'
-                            : 'border-[#FECACA] bg-[#FEF2F2]',
-                        )}
-                      >
-                        <div className="flex items-center justify-between font-semibold">
-                          <span className="truncate">{o.branchName}</span>
-                          <Badge variant={o.resultStatus === 'CLEAR' ? 'jade' : 'crimson'}>
-                            {o.resultStatus}
-                          </Badge>
-                        </div>
-                        <div className="mt-1 font-data text-[10px] text-[#52657E]">
-                          {o.caseNo} · {o.elapsedMs} ms
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
-      </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-wrap gap-4">
+            <SubTabs
+              value={activeRegistryTab}
+              onChange={setActiveRegistryTab}
+              items={[
+                { id: 'checks', label: '利益冲突审查记录', badge: checks.length },
+                { id: 'clients', label: '客户主体名录', badge: displayedClients.length },
+                { id: 'relations', label: '股权关联关系', badge: relations.length },
+              ]}
+            />
 
-      {/* Bottom Tabbed Audit & Registry Tables */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            {(
-              [
-                ['checks', `利益冲突审查记录 (${checks.length})`],
-                ['clients', `客户主体名录 (${displayedClients.length})`],
-                ['relations', `股权关联边 (${relations.length})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveBottomTab(key)}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-                  activeBottomTab === key
-                    ? 'bg-[#0F1D32] text-white'
-                    : 'text-[#52657E] hover:bg-[#EEF2F7] hover:text-[#0F1D32]',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {searchResults && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setSearchQuery('');
-                setSearchResults(null);
-              }}
-            >
-              清除查重过滤
-            </Button>
-          )}
-        </CardHeader>
+            <form onSubmit={handleFuzzySearch} className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#8792A2]" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (!e.target.value.trim()) setSearchResults(null);
+                  }}
+                  placeholder="pg_trgm 模糊查重（如：星河）"
+                  className="h-9 w-60 pl-9 text-xs"
+                />
+              </div>
+              <Button type="submit" size="sm" variant="outline" className="h-9">
+                模糊查重
+              </Button>
+              {searchResults && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchResults(null);
+                  }}
+                >
+                  清除
+                </Button>
+              )}
+            </form>
+          </CardHeader>
 
-        <div className="overflow-x-auto">
-          {activeBottomTab === 'checks' && (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] text-[11px] text-[#52657E] border-b border-[#E8EDF3]">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">核查时间</th>
-                  <th className="px-4 py-2.5 font-medium">申请律师</th>
-                  <th className="px-4 py-2.5 font-medium">拟委托方 vs 相对方</th>
-                  <th className="px-4 py-2.5 font-medium">裁决结果</th>
-                  <th className="px-4 py-2.5 font-medium">穿透路径 / 案件入口</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEF2F7]">
-                {checks.map((chk) => {
-                  const paths = parseConflictPaths(chk.hitPaths);
-                  return (
-                    <tr key={chk.checkId} className="hover:bg-[#F8FAFC]">
-                      <td className="px-4 py-2.5 font-data text-[11px] text-[#52657E]">
-                        {formatDateTime(chk.checkedAt)}
+          <div className="overflow-x-auto">
+            {activeRegistryTab === 'checks' && (
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-[#F9FBFD] text-xs text-[#697386] border-b border-[#EEF2F6]">
+                  <tr>
+                    <th className="px-6 py-3.5 font-medium">核查时间</th>
+                    <th className="px-6 py-3.5 font-medium">申请律师</th>
+                    <th className="px-6 py-3.5 font-medium">拟委托方 vs 相对方</th>
+                    <th className="px-6 py-3.5 font-medium">裁决结果</th>
+                    <th className="px-6 py-3.5 font-medium">穿透路径 / 案件入口</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F6]">
+                  {checks.map((chk) => {
+                    const paths = parseConflictPaths(chk.hitPaths);
+                    return (
+                      <tr key={chk.checkId} className="hover:bg-[#F9FBFD]">
+                        <td className="px-6 py-4 font-data text-xs text-[#697386] whitespace-nowrap">
+                          {formatDateTime(chk.checkedAt)}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-[#0A2540]">
+                          {chk.applicantLawyerName}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="font-medium text-[#0A2540]">{chk.clientEntityName}</span>
+                          <span className="mx-2 text-[#8792A2]">vs</span>
+                          <span className="text-[#425466]">{chk.opponentEntityName}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge variant={chk.resultStatus === 'CLEAR' ? 'jade' : 'crimson'}>
+                            {chk.resultStatus === 'CLEAR' ? '通过 CLEAR' : '拦截 BLOCKED'}
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4 text-xs">
+                          {chk.caseId ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onOpenCaseWorkspace(chk.caseId!)}
+                            >
+                              打开卷宗审理
+                            </Button>
+                          ) : paths.length > 0 ? (
+                            <span className="text-[#C81E1E]">
+                              {paths[0].existing_case_title || JSON.stringify(paths[0])}
+                            </span>
+                          ) : (
+                            <span className="text-[#8792A2]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {checks.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-10 text-center text-sm text-[#697386]">
+                        暂无审查记录，请在「股权穿透与立项核查」执行一次冲突核查。
                       </td>
-                      <td className="px-4 py-2.5 font-medium">{chk.applicantLawyerName}</td>
-                      <td className="px-4 py-2.5">
-                        <span className="font-medium text-[#0F1D32]">{chk.clientEntityName}</span>
-                        <span className="mx-1.5 text-[#94A3B8]">vs</span>
-                        <span className="text-[#334863]">{chk.opponentEntityName}</span>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {activeRegistryTab === 'clients' && (
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-[#F9FBFD] text-xs text-[#697386] border-b border-[#EEF2F6]">
+                  <tr>
+                    <th className="px-6 py-3.5 font-medium">主体法定名称</th>
+                    <th className="px-6 py-3.5 font-medium">类型</th>
+                    <th className="px-6 py-3.5 font-medium">所属行业</th>
+                    <th className="px-6 py-3.5 font-medium">统一社会信用代码</th>
+                    <th className="px-6 py-3.5 font-medium text-right">相似度</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F6]">
+                  {displayedClients.map((c, idx) => (
+                    <tr key={c.entityId} className="hover:bg-[#F9FBFD]">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={cn(
+                              'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                              AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
+                            )}
+                          >
+                            {c.legalName.slice(0, 1)}
+                          </span>
+                          <span className="font-medium text-[#0A2540]">{c.legalName}</span>
+                        </div>
                       </td>
-                      <td className="px-4 py-2.5">
-                        <Badge variant={chk.resultStatus === 'CLEAR' ? 'jade' : 'crimson'}>
-                          {chk.resultStatus}
+                      <td className="px-6 py-4">
+                        <Badge variant="outline">
+                          {c.entityType === 'COMPANY' ? '企业法人' : '自然人'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-2.5 text-[11px]">
-                        {chk.caseId ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onOpenCaseWorkspace(chk.caseId!)}
-                          >
-                            打开案件审理台
-                          </Button>
-                        ) : paths.length > 0 ? (
-                          <span className="text-[#991B1B]">
-                            {paths[0].existing_case_title || JSON.stringify(paths[0])}
-                          </span>
+                      <td className="px-6 py-4 text-[#425466]">{c.industry || '—'}</td>
+                      <td className="px-6 py-4 font-data text-xs text-[#697386]">
+                        {c.creditCode || '—'}
+                      </td>
+                      <td className="px-6 py-4 text-right font-data text-xs">
+                        {c.similarityScore != null ? (
+                          <Badge variant="brass">{(c.similarityScore * 100).toFixed(1)}%</Badge>
                         ) : (
-                          <span className="text-[#94A3B8]">—</span>
+                          <span className="text-[#8792A2]">—</span>
                         )}
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+                  ))}
+                </tbody>
+              </table>
+            )}
 
-          {activeBottomTab === 'clients' && (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] text-[11px] text-[#52657E] border-b border-[#E8EDF3]">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">主体法定名称</th>
-                  <th className="px-4 py-2.5 font-medium">类型</th>
-                  <th className="px-4 py-2.5 font-medium">行业</th>
-                  <th className="px-4 py-2.5 font-medium">统一社会信用代码</th>
-                  <th className="px-4 py-2.5 font-medium">pg_trgm 相似度</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEF2F7]">
-                {displayedClients.map((c) => (
-                  <tr key={c.entityId} className="hover:bg-[#F8FAFC]">
-                    <td className="px-4 py-2.5 font-medium text-[#0F1D32]">{c.legalName}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge variant="outline">{c.entityType}</Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-[#52657E]">{c.industry || '—'}</td>
-                    <td className="px-4 py-2.5 font-data text-[11px] text-[#52657E]">
-                      {c.creditCode || '—'}
-                    </td>
-                    <td className="px-4 py-2.5 font-data text-[11px]">
-                      {c.similarityScore != null ? (
-                        <Badge variant="brass">{(c.similarityScore * 100).toFixed(1)}%</Badge>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
+            {activeRegistryTab === 'relations' && (
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-[#F9FBFD] text-xs text-[#697386] border-b border-[#EEF2F6]">
+                  <tr>
+                    <th className="px-6 py-3.5 font-medium">控制 / 发起主体</th>
+                    <th className="px-6 py-3.5 font-medium">关联类型</th>
+                    <th className="px-6 py-3.5 font-medium">目标主体</th>
+                    <th className="px-6 py-3.5 font-medium text-right">持股比例</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          {activeBottomTab === 'relations' && (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] text-[11px] text-[#52657E] border-b border-[#E8EDF3]">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">源主体 (From)</th>
-                  <th className="px-4 py-2.5 font-medium">关系类型</th>
-                  <th className="px-4 py-2.5 font-medium">目标主体 (To)</th>
-                  <th className="px-4 py-2.5 font-medium">持股比例</th>
-                  <th className="px-4 py-2.5 font-medium text-right">操作</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEF2F7]">
-                {relations.map((r) => (
-                  <tr key={r.relationId} className="hover:bg-[#F8FAFC]">
-                    <td className="px-4 py-2.5 font-medium">{r.fromEntityName}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge variant="brass">{relationTypeLabel(r.relationType)}</Badge>
-                    </td>
-                    <td className="px-4 py-2.5 font-medium">{r.toEntityName}</td>
-                    <td className="px-4 py-2.5 font-data">
-                      {r.equityRatio != null ? `${r.equityRatio}%` : '—'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDeleteRelation(r.relationId)}
-                        className="text-[#B91C1C] hover:bg-[#FEF2F2]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        移除
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </Card>
-
-      {/* Create Client Modal */}
-      <Modal
-        open={clientModalOpen}
-        onClose={() => setClientModalOpen(false)}
-        title="登记客户 / 相对方主体"
-        subtitle="入库时自动归一化名称并维护 PostgreSQL pg_trgm GIN 查重索引"
-      >
-        <form onSubmit={handleCreateClient} className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#334863]">主体法定全称</label>
-            <Input
-              value={newClientName}
-              onChange={(e) => setNewClientName(e.target.value)}
-              placeholder="如：星河人工智能研究院有限公司"
-              required
-            />
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F6]">
+                  {relations.map((r) => (
+                    <tr key={r.relationId} className="hover:bg-[#F9FBFD]">
+                      <td className="px-6 py-4 font-medium text-[#0A2540]">{r.fromEntityName}</td>
+                      <td className="px-6 py-4">
+                        <Badge variant="brass">{relationTypeLabel(r.relationType)}</Badge>
+                      </td>
+                      <td className="px-6 py-4 font-medium text-[#0A2540]">{r.toEntityName}</td>
+                      <td className="px-6 py-4 text-right font-data text-xs text-[#425466]">
+                        {r.equityRatio != null ? `${r.equityRatio}%` : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#334863]">主体类型</label>
-              <Select
-                value={newClientType}
-                onChange={(e) => setNewClientType(e.target.value as 'COMPANY' | 'INDIVIDUAL')}
-              >
-                <option value="COMPANY">企业法人 (COMPANY)</option>
-                <option value="INDIVIDUAL">自然人 (INDIVIDUAL)</option>
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#334863]">所属行业</label>
-              <Input
-                value={newClientIndustry}
-                onChange={(e) => setNewClientIndustry(e.target.value)}
-                placeholder="如：半导体 / 医药"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#334863]">统一社会信用代码</label>
-            <Input
-              value={newClientCreditCode}
-              onChange={(e) => setNewClientCreditCode(e.target.value)}
-              placeholder="可选"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setClientModalOpen(false)}>
-              取消
-            </Button>
-            <Button type="submit">保存主体</Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Create Relation Modal */}
-      <Modal
-        open={relModalOpen}
-        onClose={() => setRelModalOpen(false)}
-        title="新增股权 / 关联方关系边"
-        subtitle="写入 entity_relations 表，即时参与 WITH RECURSIVE 3 跳冲突穿透"
-      >
-        <form onSubmit={handleCreateRelation} className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#334863]">控制 / 关联发起方</label>
-            <Select value={relFromId} onChange={(e) => setRelFromId(e.target.value)}>
-              {clients.map((c) => (
-                <option key={c.entityId} value={c.entityId}>
-                  {c.legalName}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#334863]">被控制 / 目标方</label>
-            <Select value={relToId} onChange={(e) => setRelToId(e.target.value)}>
-              {clients.map((c) => (
-                <option key={c.entityId} value={c.entityId}>
-                  {c.legalName}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#334863]">关系类型</label>
-              <Select value={relType} onChange={(e) => setRelType(e.target.value)}>
-                <option value="PARENT_SUBSIDIARY">母子控股</option>
-                <option value="ACTUAL_CONTROLLER">实际控制</option>
-                <option value="AFFILIATE">关联参股</option>
-                <option value="GUARANTOR">连带担保</option>
-                <option value="SPOUSE">近亲属</option>
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#334863]">持股比例 (%)</label>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
-                value={relEquity}
-                onChange={(e) => setRelEquity(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setRelModalOpen(false)}>
-              取消
-            </Button>
-            <Button type="submit" disabled={!relFromId || !relToId || relFromId === relToId}>
-              写入关系边
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        </Card>
+      )}
     </div>
   );
 }

@@ -10,7 +10,7 @@
 # 1. 启动 PostgreSQL 17 (pgvector 0.8.7, 5432, shm_size: 2gb) + Redis 7 (16379)
 docker compose -f infra/docker-compose.yml up -d --wait
 
-# 2. 全量迁移（V001~V008）与金标准种子数据（S001，密码 LexVault@2026）；首次执行 cd services/ai-python && uv venv && uv pip install -e '.[dev]'
+# 2. 全量迁移（V001~V009）与金标准种子数据（S001，密码 LexVault@2026）；首次执行 cd services/ai-python && uv venv && uv pip install -e '.[dev]'
 services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
 
 # 2b. （可选）Sprint 5 海量灌库（1万案/8万+财务/20万向量/50万日志）与 4 组实验
@@ -44,13 +44,14 @@ cd frontend && pnpm run dev
 
 ## 4. 不可违背的工程红线
 - `infra/docker-compose.yml`：仅用命名卷（禁配 Windows UNC 路径挂载），PG 保留 `shm_size: 2gb` 支撑并行 HNSW 构建。
-- `database/migrations/V001~V008`：唯一权威 Schema 源；严禁手改库表，变更必须新增 `V00X__*.sql`。
+- `database/migrations/V001~V009`：唯一权威 Schema/函数源（`V009` 含受控演练复原过程 `sp_reset_demo_sandbox()`）；严禁手改库表，变更必须新增 `V00X__*.sql`。
 - **RLS 安全铁律**：业务服务仅连非特权账号 `lexvault_app`（`NOSUPERUSER NOBYPASSRLS`），且必须在事务内 `set_config('app.current_*', val, true)`（等价 `SET LOCAL`），禁止会话级 `SET`。
 - **双服务写边界**：Java 是核心业务表唯一写源；Python AI 仅写 `document_chunks`、`ai_agent_checkpoints`、`ai_action_proposals`、`audit_trace_logs`（及异步 Worker 回写 `document_versions.index_status` / `outbox_events.status` 状态位）。
 - **账务不可变**：`payment_ledger` 禁 `UPDATE`/`DELETE`（权限 + 触发器双拦截），错账走 `sp_reverse_payment()` 红冲。
 - **交接纪律**：每个 Sprint 结束落盘 `docs/sprints/Sprint_0X_交付与交接文档.md` 并同步主索引。
 
-## 5. 当前状态与交付基线（截至 2026-12-23 · `v1.0-defense` + 交付同步）
-- **已完成（Sprint 1~6 全绿结项 + 官方模板报告 + 一键答辩包）**：
-  - **Sprint 1~5**：22 表内核与 RLS、Java 核心服务、Python AI/Worker/时态 RAG/HITL、React 五大工作台与 `Engine X-Ray`、84 万满载灌库、`V008` 调优（`hybrid_legal_search` 217x / 50 万审计 228x）及 4 组量化实验均已验收（详见 `docs/sprints/Sprint_01~05_交付与交接文档.md`）。
-  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、根目录 2 份主力零外网离线 HTML（`LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html`、`LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html`，其余 3 份归档于 `docs/delivery/html_guides/`）、已加固的一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`，CRLF + `setsid` + WSL 8080 探测 + 代理绕过 + `127.0.0.1:5173`），以及 Sprint 6 归档套件（14 页 PPT `docs/delivery/LexVault_答辩.pptx`、STAR 简历、1080P 兜底视频、`demo_preflight.py` 与技术说明书归档版 `docs/delivery/LexVault_数据库应用系统课程设计说明书.{md,docx}`）。
+## 5. 当前状态与交付基线（截至 2026-12-23 · `v1.0-defense` + UI/演练体验升级）
+- **已完成（Sprint 1~6 全绿结项 + 官方模板报告 + 3 层品牌前端与可复原演练机制）**：
+  - **内核与后端**：22 表内核与 `FORCE RLS`、Java 核心服务（`GET /api/v1/auth/demo-accounts` 严控仅返回 3 位金标准演练律师，新增 `POST /api/v1/auth/demo-reset` 调 `V009` `sp_reset_demo_sandbox()` 200ms 复原 S001 且完整保留 84 万压测库）、Python AI/Worker/时态 RAG/HITL、`V008` 调优（`hybrid_legal_search` 217x / 50 万审计 228x）及 4 组量化实验均已验收（详见 `docs/sprints/Sprint_01~06_交付与交接文档.md`）。
+  - **前端 3 层体验**：默认进入 7 幕 Stripe 风格品牌门面首页（3D 丝绸彩带、3 张实时数据流卡片、企业级叠加列表、定制峰会摄影大图、互动毛茸茸 1024 维向量放射球、悬浮 SQL 注解剖析图、深色终幕）→ 独立企业规范登录页（底部折叠 3 角色快捷通道）→ 7 页低密度专注工作台（股权穿透 / 并发抢单 / 时态审理 / AI 审批 / 红冲财务 / 保密墙 / 系统评测）+ 白话版 `Engine X-Ray` 解说抽屉 + 浏览器刷新/一键复原数据。
+  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、根目录 2 份离线 HTML 指南、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`）及 Sprint 6 归档套件（`docs/delivery/`）。
