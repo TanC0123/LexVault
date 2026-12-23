@@ -82,7 +82,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.fail("INTERNAL_ERROR", ex.getMessage()));
+                .body(ApiResponse.fail("INTERNAL_ERROR", "Internal server error"));
     }
 
     private PSQLException findPsqlException(Throwable ex) {

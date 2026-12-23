@@ -6,7 +6,6 @@ import com.lexvault.core.mapper.LawyerMapper;
 import com.lexvault.core.model.LawyerEntity;
 import com.lexvault.core.security.AuthenticatedLawyer;
 import com.lexvault.core.security.JwtService;
-import com.lexvault.core.security.RlsContextHolder;
 import com.lexvault.core.xray.EngineTraceContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -36,7 +35,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthDtos.TokenResponse login(AuthDtos.LoginRequest req) {
-        LawyerEntity entity = RlsContextHolder.runWithoutRlsContext(() -> lawyerMapper.findByEmail(req.email().trim()));
+        LawyerEntity entity = lawyerMapper.findByEmail(req.email().trim());
         if (entity == null || !Boolean.TRUE.equals(entity.getIsActive())) {
             throw BizException.unauthorized("INVALID_CREDENTIALS", "Invalid email or password");
         }
@@ -55,15 +54,18 @@ public class AuthService {
         if (req.lawyerId() == null && (req.email() == null || req.email().isBlank())) {
             throw BizException.badRequest("MISSING_TARGET", "Either lawyerId or email must be provided");
         }
-        LawyerEntity entity = RlsContextHolder.runWithoutRlsContext(() ->
-                req.lawyerId() != null
-                        ? lawyerMapper.findById(req.lawyerId())
-                        : lawyerMapper.findByEmail(req.email().trim())
-        );
-        if (entity == null || !Boolean.TRUE.equals(entity.getIsActive())) {
-            throw BizException.notFound("LAWYER_NOT_FOUND", "Target demo lawyer not found");
+        List<LawyerEntity> allowed = lawyerMapper.listGoldenDemoLawyers();
+        LawyerEntity entity = allowed.stream()
+                .filter(l -> Boolean.TRUE.equals(l.getIsActive()))
+                .filter(l -> req.lawyerId() != null
+                        ? req.lawyerId().equals(l.getLawyerId())
+                        : req.email().trim().equalsIgnoreCase(l.getEmail()))
+                .findFirst()
+                .orElse(null);
+        if (entity == null) {
+            throw BizException.notFound("LAWYER_NOT_FOUND", "Target demo lawyer not found in allowed golden demo accounts");
         }
-        EngineTraceContext.record("SELECT ... FROM lawyers WHERE lawyer_id = ? (DEMO SWITCH)", "PK Index (lawyer_id)", 1);
+        EngineTraceContext.record("SELECT ... FROM lawyers WHERE lawyer_id IN (S001_GOLDEN) (DEMO SWITCH)", "PK Index (3 Golden Defense Actors)", 1);
         return issueTokenResponse(entity);
     }
 
@@ -72,10 +74,8 @@ public class AuthService {
         if (!properties.isDemoAuthEnabled()) {
             throw BizException.forbidden("DEMO_AUTH_DISABLED", "Demo account listing is disabled");
         }
-        List<LawyerEntity> list = RlsContextHolder.runWithoutRlsContext(() -> {
-            List<LawyerEntity> golden = lawyerMapper.listGoldenDemoLawyers();
-            return golden.isEmpty() ? lawyerMapper.listActiveLawyers() : golden;
-        });
+        List<LawyerEntity> golden = lawyerMapper.listGoldenDemoLawyers();
+        List<LawyerEntity> list = golden.isEmpty() ? lawyerMapper.listActiveLawyers() : golden;
         EngineTraceContext.record("SELECT ... FROM lawyers WHERE lawyer_id IN (S001_GOLDEN)", "PK Index (3 Golden Defense Actors)", list.size());
         return list.stream()
                 .map(l -> new AuthDtos.DemoAccountSummary(
@@ -89,7 +89,7 @@ public class AuthService {
         if (!properties.isDemoAuthEnabled()) {
             throw BizException.forbidden("DEMO_AUTH_DISABLED", "Demo sandbox reset is disabled in this environment");
         }
-        String detail = RlsContextHolder.runWithoutRlsContext(lawyerMapper::resetDemoSandbox);
+        String detail = lawyerMapper.resetDemoSandbox();
         EngineTraceContext.record(
                 "SELECT sp_reset_demo_sandbox()",
                 "SECURITY DEFINER Surgical Reset (S001 restored · 840k scale preserved)",

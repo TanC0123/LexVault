@@ -86,6 +86,17 @@ public interface CaseMapper {
     int removeCaseMember(@Param("caseId") UUID caseId, @Param("lawyerId") UUID lawyerId);
 
     @Select("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM case_members
+                WHERE case_id = #{caseId}
+                  AND lawyer_id = #{lawyerId}
+                  AND can_view_finance = true
+            )
+            """)
+    boolean hasFinancePermission(@Param("caseId") UUID caseId, @Param("lawyerId") UUID lawyerId);
+
+    @Select("""
             SELECT milestone_id, firm_id, case_id, stage_name, title,
                    due_date, priority, status, source_proposal_id, completed_at, created_at
             FROM case_milestones

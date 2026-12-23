@@ -67,14 +67,14 @@ class Settings(BaseSettings):
     )
     llm_base_url: str = Field(default="https://api.deepseek.com/v1", alias="LLM_BASE_URL")
     llm_api_key: str = Field(default="replace_with_your_api_key", alias="LLM_API_KEY")
-    llm_model: str = Field(default="deepseek-chat", alias="LLM_MODEL")
+    llm_model: str = Field(default="deepseek-flash", alias="LLM_MODEL")
     llm_fallback_ollama_url: str = Field(
         default="http://127.0.0.1:11434/v1", alias="LLM_FALLBACK_OLLAMA_URL"
     )
     llm_fallback_ollama_model: str = Field(
         default="qwen2.5:7b", alias="LLM_FALLBACK_OLLAMA_MODEL"
     )
-    llm_timeout_seconds: float = Field(default=30.0, alias="LLM_TIMEOUT_SECONDS")
+    llm_timeout_seconds: float = Field(default=45.0, alias="LLM_TIMEOUT_SECONDS")
 
     # Semantic cache
     semantic_cache_ttl_seconds: int = Field(default=1800, alias="SEMANTIC_CACHE_TTL_SECONDS")

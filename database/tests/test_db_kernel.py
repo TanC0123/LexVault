@@ -471,3 +471,79 @@ def test_10_partition_routing_pruning_and_concurrent_mv_refresh():
             assert row[0] == "张伟"
             assert row[1] >= 2
             assert float(row[2]) >= 3.50
+
+
+# ------------------------------------------------------------------------------
+# Test 11: V010 Security Hardening & KPI Contract Aggregation Accuracy
+# ------------------------------------------------------------------------------
+def test_11_v010_rls_escalation_blocked_and_kpi_accuracy():
+    # 11a. Unauthorized associate (李敏) CANNOT self-enroll into confidential Case B via case_members
+    with connect_app() as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with conn.transaction(), conn.cursor() as cur:
+                set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
+                cur.execute(
+                    """
+                    INSERT INTO case_members (case_id, lawyer_id, firm_id, member_role, can_view_finance)
+                    VALUES (%s, %s, %s, 'OBSERVER', false)
+                    """,
+                    (CASE_B_SECRET, LAWYER_LI, FIRM_ID),
+                )
+
+    # 11b. Unset RLS context calling SECURITY DEFINER conflict proc as lexvault_app MUST fail closed!
+    with connect_app() as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with conn.transaction(), conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT * FROM sp_check_and_create_case_conflict_safe(
+                        %s, %s, %s, '未注入上下文越权探测', 'COMMERCIAL_LITIGATION', %s, %s, false
+                    )
+                    """,
+                    (FIRM_ID, LAWYER_LI, f"LX-NOCTX-{uuid.uuid4().hex[:6]}", ENTITY_CHENXI, ENTITY_DINGSHENG),
+                )
+
+    # 11c. Unauthorized lawyer (李敏) CANNOT allocate payment to confidential Case B invoice
+    secret_inv_id = str(uuid.uuid4())
+    with connect_migrator() as conn, conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO fee_invoices (invoice_id, firm_id, case_id, invoice_no, total_amount, paid_amount, status, due_date)
+            VALUES (%s, %s, %s, %s, 50000.00, 0.00, 'ISSUED', '2026-12-31')
+            """,
+            (secret_inv_id, FIRM_ID, CASE_B_SECRET, f"INV-SEC-{uuid.uuid4().hex[:8]}"),
+        )
+    try:
+        with connect_app() as conn:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                with conn.transaction(), conn.cursor() as cur:
+                    set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
+                    cur.execute(
+                        "SELECT * FROM sp_allocate_payment(%s, %s, 1000.00, %s, %s, '越权核销测试')",
+                        (FIRM_ID, secret_inv_id, f"IDEM-SEC-{uuid.uuid4().hex}", LAWYER_LI),
+                    )
+    finally:
+        with connect_migrator() as conn, conn.transaction(), conn.cursor() as cur:
+            cur.execute("DELETE FROM fee_invoices WHERE invoice_id = %s", (secret_inv_id,))
+
+    # 11d. mv_firm_kpi_summary sums identical contract amounts without SUM(DISTINCT) collapse
+    with connect_migrator() as conn:
+        conn.autocommit = True
+        with conn.cursor() as cur:
+            cur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_firm_kpi_summary")
+            cur.execute(
+                """
+                SELECT COALESCE(SUM(ba.contract_amount), 0)
+                FROM billing_agreements ba
+                JOIN cases c ON c.case_id = ba.case_id
+                WHERE c.lead_lawyer_id = %s
+                """,
+                (LAWYER_ZHANG,),
+            )
+            exact_sum = float(cur.fetchone()[0])
+            cur.execute(
+                "SELECT total_contract_amount FROM mv_firm_kpi_summary WHERE lawyer_id = %s",
+                (LAWYER_ZHANG,),
+            )
+            mv_sum = float(cur.fetchone()[0])
+            assert abs(mv_sum - exact_sum) < 0.01, f"MV contract mismatch: mv={mv_sum} vs exact={exact_sum}"

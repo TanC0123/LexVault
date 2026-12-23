@@ -33,6 +33,7 @@ OUT_DOCX = ROOT / "数据库应用系统课设报告_谭超_241210400309_LexVaul
 DATA_DICT_MD = ROOT / "docs" / "05_数据库数据字典_自动导出.md"
 FIG_DIR = ROOT / "docs" / "delivery" / "figures"
 EXTRA_FIG_DIR = FIG_DIR / "report_extra"
+UI_LIVE_DIR = FIG_DIR / "ui_live"
 BENCH_DIR = ROOT / "benchmarks" / "results"
 
 BLACK = RGBColor(0x00, 0x00, 0x00)
@@ -250,11 +251,11 @@ def add_code_block(doc: Document, title: str, code_text: str):
     shade_cell(cell, "F7F7F7")
     p = cell.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before = Pt(3)
-    p.paragraph_format.space_after = Pt(3)
-    p.paragraph_format.line_spacing = 1.08
+    p.paragraph_format.space_before = Pt(2.5)
+    p.paragraph_format.space_after = Pt(2.5)
+    p.paragraph_format.line_spacing = 1.04
     r = p.add_run(code_text.strip())
-    set_run_font(r, cn_font="宋体", en_font="Consolas", size_pt=8.5, bold=False)
+    set_run_font(r, cn_font="宋体", en_font="Consolas", size_pt=8.0, bold=False)
 
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)
@@ -285,18 +286,27 @@ def add_field(p, field_instruction: str):
 
 
 def configure_body_footer_page_numbers(doc: Document):
-    # Template has 2 sections (Sec 0: cover+task sheet, Sec 1: main body)
-    sec = doc.sections[-1]
-    sec.footer.is_linked_to_previous = False
-    for p in list(sec.footer.paragraphs):
-        p.text = ""
-    fp = sec.footer.paragraphs[0] if sec.footer.paragraphs else sec.footer.add_paragraph()
-    fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_pre = fp.add_run("")
-    set_run_font(r_pre, cn_font="宋体", en_font="Times New Roman", size_pt=10.5)
-    add_field(fp, "PAGE")
-    for r in fp.runs:
-        set_run_font(r, cn_font="宋体", en_font="Times New Roman", size_pt=10.5)
+    # Template has 2 sections (Sec 0: cover+task sheet, Sec 1: main body).
+    # IMPORTANT: The official 2026 template wraps its default page number inside a
+    # `<w:sdt>` content control in footer1.xml, which `sec.footer.paragraphs` does NOT
+    # clear. Removing ALL child XML nodes of the footer first eliminates duplicate page numbers!
+    for idx, sec in enumerate(doc.sections):
+        sec.footer.is_linked_to_previous = False
+        ftr_el = sec.footer._element
+        for child in list(ftr_el):
+            ftr_el.remove(child)
+        # Only place Arabic page numbers on the main body section (last section)
+        if idx == len(doc.sections) - 1:
+            fp = sec.footer.add_paragraph()
+            fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            fp.paragraph_format.space_before = Pt(0)
+            fp.paragraph_format.space_after = Pt(0)
+            add_field(fp, "PAGE")
+            for r in fp.runs:
+                set_run_font(r, cn_font="宋体", en_font="Times New Roman", size_pt=10.5)
+        else:
+            # Keep an empty valid paragraph on non-body footer so Word never complains
+            sec.footer.add_paragraph()
 
 
 # ------------------------------------------------------------------------------
@@ -381,16 +391,16 @@ def build_report():
                 for r in runs[1:]:
                     r.text = ""
 
-    # 2. Remove all template body elements starting from P025 ("1 需求分析...") while preserving
-    #    Cover (P000..P018), Task Assignment Sheet (P019, Table T0, P020..P024) and final sectPr!
+    # 2. Remove all template body elements starting from the template's placeholder TOC `<w:sdt>`
+    #    (right after the section-break paragraph P22) while preserving Cover, Task Sheet, and sectPr!
     body = doc.element.body
-    cutoff_elem = doc.paragraphs[25]._element
+    keep_until_elem = doc.paragraphs[22]._element
     removing = False
     for child in list(body):
-        if child is cutoff_elem:
-            removing = True
         if removing and child.tag != qn("w:sectPr"):
             body.remove(child)
+        if child is keep_until_elem:
+            removing = True
 
     # Set Arabic footer page numbers on main body section
     configure_body_footer_page_numbers(doc)
@@ -553,22 +563,24 @@ def build_report():
     add_h2(doc, "3.3 设计用户子模式")
     add_body(
         doc,
-        "结合合伙人经营决策分析与多角色数据隔离安全需求，本系统在用户子模式层实现了两类核心设计：（1）合伙人经营 KPI 无锁物化视图子模式 mv_firm_kpi_summary：跨 lawyers、cases、billing_agreements、fee_invoices、time_entries 与 audit_trace_logs 六表聚合各主办律师的案件数、合同总额、开票额、回款额、回款率、可计费工时价值及 AI Token 消耗，并建立唯一索引 uq_mv_firm_kpi_summary (firm_id, lawyer_id) 支持 REFRESH MATERIALIZED VIEW CONCURRENTLY 无锁并发刷新，实测查询延迟从 5 表实时关联的 49.85 ms 降至 0.36 ms（加速 138.5 倍）；（2）基于 FORCE RLS 的动态角色安全子模式：对 9 张敏感业务表启用行级安全策略，使不同执业角色（主管合伙人、协办律师、风控官）在访问同一基表时自动获得严格隔离的逻辑子视图，绝密案件对未授权人员完全不可见。"
+        "结合合伙人经营决策分析与多角色数据隔离安全需求，本系统在用户子模式层实现了两类核心设计：（1）合伙人经营 KPI 无锁物化视图子模式 mv_firm_kpi_summary：跨 lawyers、cases、billing_agreements、fee_invoices、time_entries 与 audit_trace_logs 六表聚合各主办律师的案件数、合同总额（在 V010 中改为按 lead_lawyer_id 预聚合的子查询 ba_agg，避免多案同金额下 SUM(DISTINCT) 误去重）、开票额、回款额、回款率、可计费工时价值及 AI Token 消耗，并建立唯一索引 uq_mv_firm_kpi_summary (firm_id, lawyer_id) 支持 REFRESH MATERIALIZED VIEW CONCURRENTLY 无锁并发刷新，实测查询延迟从 5 表实时关联的 49.85 ms 降至 0.36 ms（加速 138.5 倍）；（2）基于 FORCE RLS 的动态角色安全子模式：对 9 张敏感业务表启用行级安全策略，并在 V010 中引入无递归 SECURITY DEFINER 校验函数 app_can_manage_case_members() 严防非主办律师向 case_members 自我提权，使不同执业角色（主管合伙人、协办律师、风控官）在访问同一基表时自动获得严格隔离的逻辑子视图，绝密案件对未授权人员完全不可见。"
     )
 
     add_h2(doc, "3.4 设计存储过程")
     add_body(
         doc,
-        "结合律师事务所核心合规与强一致性业务规则，本系统使用 PL/pgSQL 设计并实现了 4 个核心存储过程/函数（源码位于 database/migrations/V006 与 V008）："
+        "结合律师事务所核心合规与强一致性业务规则，本系统使用 PL/pgSQL 设计并实现了 5 个核心存储过程/函数（源码沉淀于权威版本化迁移 database/migrations/V006、V008、V009 与 V010）："
     )
     add_bullet(doc, "（1）sp_check_and_create_case_conflict_safe()（利益冲突防并发穿透与绝密脱敏立项）：",
-               "采用 SECURITY DEFINER 权限边界，先校验事务内 RLS 上下文防伪造，再对规范有序主体对 LEAST(a,b)||':'||GREATEST(a,b) 加事务咨询锁 pg_advisory_xact_lock 杜绝双律师并发代理原被告双方；接着通过双向 3 跳 WITH RECURSIVE（附带路径数组去重防循环持股死循环）排查全所活跃案件，若命中绝密案则自动将标题脱敏为“[绝密案件-按保密墙脱敏]”并阻断立项，若无冲突则原子创建案件、主办成员授权与 CLEAR 审查单。")
+               "采用 SECURITY DEFINER 权限边界，V010 强化为对 lexvault_app 强制 Fail-Closed 校验事务内 SET LOCAL 上下文防伪造，再对规范有序主体对 LEAST(a,b)||':'||GREATEST(a,b) 加事务咨询锁 pg_advisory_xact_lock 杜绝双律师并发代理原被告双方；接着通过双向 3 跳 WITH RECURSIVE（附带路径数组去重防循环持股死循环及 valid_from/valid_to 时效窗口校验）排查全所活跃案件，若命中绝密案则自动将标题脱敏为“[绝密案件-按保密墙脱敏]”并阻断立项，若无冲突则原子创建案件、主办成员授权与 CLEAR 审查单。")
     add_bullet(doc, "（2）sp_allocate_payment()（高并发幂等收款核销）：",
-               "先查 payment_ledger.idempotency_key 实现网络重试幂等返回；再对目标 fee_invoices 执行 SELECT ... FOR UPDATE 排他行锁；严格校验 paid_amount + p_amount <= total_amount（超额抛出 OVERPAYMENT_BLOCKED）；最后原子插入收款流水、核销明细并更新账单状态。")
+               "采用 SECURITY INVOKER 权限边界，V010 强化为先对目标 fee_invoices 执行 SELECT ... FOR UPDATE 排他行锁，再通过查询受 RLS 保护的 cases 表继承保密墙权限，接着按 (firm_id, idempotency_key) 实现并发网络重试幂等返回；严格校验 paid_amount + p_amount <= total_amount（超额抛出 OVERPAYMENT_BLOCKED）；最后原子插入收款流水、核销明细并更新账单状态。")
     add_bullet(doc, "（3）sp_reverse_payment()（财务错账红字冲正）：",
-               "锁定原收款流水与关联账单，校验原流水必须为 RECEIPT 类型，生成一条负金额 REVERSAL_RED_INK 流水（由部分唯一索引 uq_payment_ledger_single_reversal 严禁重复红冲）与负向核销记录，并原子回退账单已收金额与状态。")
+               "校验 SET LOCAL 上下文与 cases RLS 可见性，锁定原收款流水与关联账单，校验原流水必须为 RECEIPT 类型且账单非 VOID，优先插入负金额 REVERSAL_RED_INK 流水（由部分唯一索引 uq_payment_ledger_single_reversal 严禁重复红冲）并校验余额不发生下溢，原子写入负向核销记录并回退账单已收金额与状态。")
     add_bullet(doc, "（4）hybrid_legal_search()（单引擎时态混合检索 RRF 函数）：",
                "采用 SECURITY INVOKER 严格继承 RLS；事务内开启 pgvector 0.8.7 的 hnsw.iterative_scan = strict_order 防强过滤过度过滤，并在 V008 中通过 authorized_cases / candidate_chunks MATERIALIZED + FULL OUTER JOIN 融合 GIN 全文与 HNSW 1024 维向量（RRF k=60）及 daterange 时态有效法条。")
+    add_bullet(doc, "（5）sp_reset_demo_sandbox()（受控演练沙箱外科手术复原过程，V009/V010）：",
+               "仅面向开发与答辩演练环境（受 LEXVAULT_DEMO_AUTH_ENABLED 开关管控），利用主键前缀过滤（NOT LIKE 'a000000%'）在单事务约 300 ms 内精准清理演练增量数据并恢复 S001 金标准与保密墙初始白名单，同时 100% 保留 84 万满载压测底库，保障多轮实机演示零污染。")
 
     add_h2(doc, "3.5 设计触发器")
     add_body(
@@ -640,11 +652,12 @@ CREATE INDEX idx_audit_firm_time ON audit_trace_logs (firm_id, created_at DESC);
 
     add_code_block(
         doc,
-        "代码清单 3.2 子模式物化视图与内核级 FORCE RLS 策略 SQL（摘自 V004 / V008）",
-        """-- 1. 合伙人 KPI 无锁刷新物化视图（支持 REFRESH MATERIALIZED VIEW CONCURRENTLY）
+        "代码清单 3.2 子模式物化视图与内核级 FORCE RLS 防提权策略 SQL（摘自 V008 / V010）",
+        """-- 1. 合伙人 KPI 无锁刷新物化视图（V010 修正 ba_agg 预聚合，支持 CONCURRENTLY 无锁刷新）
 CREATE MATERIALIZED VIEW mv_firm_kpi_summary AS
 SELECT l.firm_id, l.lawyer_id, l.full_name AS lawyer_name, l.department,
        COUNT(DISTINCT c.case_id) AS total_cases,
+       COALESCE(ba_agg.total_contract, 0)::NUMERIC(14,2) AS total_contract_amount,
        COALESCE(inv.total_invoiced, 0)::NUMERIC(14,2) AS total_invoiced_amount,
        COALESCE(inv.total_paid, 0)::NUMERIC(14,2) AS total_paid_amount,
        CASE WHEN COALESCE(inv.total_invoiced,0)>0
@@ -653,33 +666,37 @@ SELECT l.firm_id, l.lawyer_id, l.full_name AS lawyer_name, l.department,
 FROM lawyers l
 LEFT JOIN cases c ON c.lead_lawyer_id = l.lawyer_id
 LEFT JOIN (
+    SELECT c3.lead_lawyer_id, SUM(ba.contract_amount) AS total_contract
+    FROM billing_agreements ba JOIN cases c3 ON c3.case_id = ba.case_id
+    GROUP BY c3.lead_lawyer_id
+) ba_agg ON ba_agg.lead_lawyer_id = l.lawyer_id
+LEFT JOIN (
     SELECT c2.lead_lawyer_id,
            SUM(fi.total_amount) FILTER (WHERE fi.status <> 'VOID') AS total_invoiced,
            SUM(fi.paid_amount)  FILTER (WHERE fi.status <> 'VOID') AS total_paid
     FROM fee_invoices fi JOIN cases c2 ON c2.case_id = fi.case_id
     GROUP BY c2.lead_lawyer_id
 ) inv ON inv.lead_lawyer_id = l.lawyer_id
-GROUP BY l.firm_id, l.lawyer_id, l.full_name, l.department, inv.total_invoiced, inv.total_paid;
+GROUP BY l.firm_id, l.lawyer_id, l.full_name, l.department,
+         ba_agg.total_contract, inv.total_invoiced, inv.total_paid;
 CREATE UNIQUE INDEX uq_mv_firm_kpi_summary ON mv_firm_kpi_summary (firm_id, lawyer_id);
 
--- 2. V008 优化后的内联 Semi-Join FORCE RLS 法律防火墙策略
-ALTER TABLE document_chunks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE document_chunks FORCE ROW LEVEL SECURITY;
+-- 2. V008 内联 Semi-Join 与 V010 case_members 防自我提权 FORCE RLS 策略
 CREATE POLICY rls_document_chunks_wall ON document_chunks FOR ALL
 USING (
-    firm_id = NULLIF(current_setting('app.current_firm_id', true), '')::uuid
-    AND EXISTS (
-        SELECT 1 FROM case_members cm
-        WHERE cm.case_id = document_chunks.case_id
-          AND cm.firm_id = NULLIF(current_setting('app.current_firm_id', true), '')::uuid
-          AND cm.lawyer_id = NULLIF(current_setting('app.current_lawyer_id', true), '')::uuid
-    )
-);""",
+    firm_id = app_current_firm_id()
+    AND EXISTS (SELECT 1 FROM case_members cm
+                WHERE cm.case_id = document_chunks.case_id
+                  AND cm.firm_id = app_current_firm_id()
+                  AND cm.lawyer_id = app_current_lawyer_id())
+);
+CREATE POLICY rls_case_members_insert ON case_members FOR INSERT
+WITH CHECK (firm_id = app_current_firm_id() AND app_can_manage_case_members(case_id));""",
     )
 
     add_code_block(
         doc,
-        "代码清单 3.3 不可变财务触发器与并发收款核销存储过程核心 SQL（摘自 V006）",
+        "代码清单 3.3 不可变财务触发器与 V010 加固版并发收款核销存储过程核心 SQL（摘自 V006 / V010）",
         """-- 1. 不可变财务流水触发器（禁止任何账号 UPDATE / DELETE）
 CREATE OR REPLACE FUNCTION fn_forbid_payment_ledger_mutation() RETURNS TRIGGER
 LANGUAGE plpgsql AS $$
@@ -692,7 +709,7 @@ CREATE TRIGGER trg_payment_ledger_immutable
 BEFORE UPDATE OR DELETE ON payment_ledger
 FOR EACH ROW EXECUTE FUNCTION fn_forbid_payment_ledger_mutation();
 
--- 2. 并发幂等收款核销存储过程（Idempotency + SELECT ... FOR UPDATE）
+-- 2. V010 加固版并发幂等收款核销（Fail-Closed + FOR UPDATE + cases RLS + Idempotency）
 CREATE OR REPLACE FUNCTION sp_allocate_payment(
     p_firm_id UUID, p_invoice_id UUID, p_amount NUMERIC(14,2),
     p_idempotency_key VARCHAR, p_operator_id UUID, p_remark TEXT DEFAULT NULL
@@ -700,12 +717,18 @@ CREATE OR REPLACE FUNCTION sp_allocate_payment(
 LANGUAGE plpgsql AS $$
 DECLARE v_existing UUID; v_inv RECORD; v_new_id UUID; v_paid NUMERIC(14,2); v_st VARCHAR(20);
 BEGIN
-    SELECT pl.ledger_id INTO v_existing FROM payment_ledger pl WHERE pl.idempotency_key = p_idempotency_key;
-    IF v_existing IS NOT NULL THEN
-        SELECT fi.status, fi.paid_amount INTO v_inv FROM fee_invoices fi WHERE fi.invoice_id = p_invoice_id;
-        RETURN QUERY SELECT v_existing, v_inv.status, v_inv.paid_amount, true; RETURN;
+    IF session_user = 'lexvault_app' AND (app_current_firm_id() IS NULL OR app_current_lawyer_id() IS NULL) THEN
+        RAISE EXCEPTION 'SECURITY_VIOLATION: Transaction-scoped SET LOCAL context required.' USING ERRCODE = '42501';
     END IF;
     SELECT * INTO v_inv FROM fee_invoices WHERE invoice_id = p_invoice_id AND firm_id = p_firm_id FOR UPDATE;
+    IF NOT EXISTS (SELECT 1 FROM cases c WHERE c.case_id = v_inv.case_id) THEN
+        RAISE EXCEPTION 'CASE_ACCESS_DENIED: Hidden by PostgreSQL RLS Chinese Wall.' USING ERRCODE = '42501';
+    END IF;
+    SELECT pl.ledger_id INTO v_existing FROM payment_ledger pl
+    WHERE pl.firm_id = p_firm_id AND pl.idempotency_key = p_idempotency_key;
+    IF v_existing IS NOT NULL THEN
+        RETURN QUERY SELECT v_existing, v_inv.status, v_inv.paid_amount, true; RETURN;
+    END IF;
     IF v_inv.paid_amount + p_amount > v_inv.total_amount THEN
         RAISE EXCEPTION 'OVERPAYMENT_BLOCKED: Remaining balance exceeded.' USING ERRCODE = 'P0001';
     END IF;
@@ -729,7 +752,7 @@ $$;""",
     add_h2(doc, "4.1 系统功能模块划分与总体架构")
     add_body(
         doc,
-        "系统采用前后端分离与双微服务协同架构，在业务上划分为 5 大高内聚核心工作台以及 1 个全局可折叠的数据库遥测组件（Engine X-Ray）：（1）模块 1 立项与利益冲突雷达：实现客户/关联方建档、`pg_trgm` 模糊查重、`@xyflow/react` 股权穿透可视化、3 跳递归冲突阻断与双线程咨询锁并发抢单演示；（2）模块 2 AI 案件协作与卷宗溯源审理台：采用三栏布局整合不可变文书升版、适用法律基准日切换、原文段落荧光脉冲高亮与 4 步 HITL 办案审查 Agent；（3）模块 3 工时计费与不可变红冲账务台账：覆盖费率快照工时、分阶段账单、防超核收款、错账负向红冲与双 ECharts 合伙人 KPI 看板；（4）模块 4 RLS 法律防火墙红蓝演练舱：支持一键切换越权视角实测漏写 WHERE 全表扫描、8 表 IDOR 直攻与跨案 Prompt 注入并实时展示分区审计流；（5）模块 5 量化实验与压测实验室：全景呈现 84 万满载库 4 组实测 ECharts 图表。系统功能模块结构如图 4.1 所示，总体技术架构与双服务严格写边界如图 4.2 所示。"
+        "系统采用前后端分离与双微服务协同架构，前端以“品牌门面首页 → 企业级独立登录页 → 7 页低密度专注工作台”三层结构呈现，并配备全局可折叠的数据库遥测抽屉（Engine X-Ray）及右上角可控演练复原开关。7 大专注工作台分别对应：（1）股权穿透：客户/关联方建档、pg_trgm 模糊查重、@xyflow/react 股权穿透图谱与 3 跳递归冲突立项；（2）并发抢单：Java CyclicBarrier 双线程真实并发对立立项，验证 pg_advisory_xact_lock 咨询锁仲裁；（3）时态审理：不可变文书上传升版（Outbox → Redis Stream）、原文段落荧光定位与接入 DeepSeek-V4（deepseek-flash）的时态混合法律 RAG 流式对话；（4）AI 审批：4 步 PostgreSQL Checkpoint 办案审查 Agent 与 HITL 人工审批原子落库；（5）红冲财务：费率快照工时、应收账单防超核收款、不可变流水负向红冲与无锁物化视图 KPI 看板；（6）保密墙：一键切换三位核心律师发起 SQL/IDOR/Prompt 注入攻防验证、新增“承办律师授权管理（case_members 白名单动态增删）”子页以及按月分区审计流水；（7）系统评测：全景呈现 84 万满载库 4 组量化实验 ECharts 图表。系统功能模块结构如图 4.1 所示，总体技术架构与双服务严格写边界如图 4.2 所示。"
     )
     add_figure(doc, EXTRA_FIG_DIR / "sys_modules.png", "图4.1 律师事务所案件与收费台账管理系统功能模块结构图", width_cm=15.0)
     add_figure(doc, FIG_DIR / "fig1_system_architecture.png", "图4.2 LexVault 总体技术架构与 Java/Python 双服务写边界图", width_cm=15.2)
@@ -754,9 +777,9 @@ $$;""",
         [
             ["DBMS 引擎", "PostgreSQL 17.12 (pgvector 0.8.7 / pg_trgm 1.6 / btree_gist 1.7)", "22表强事务、9表 FORCE RLS、1024维 HNSW、按月Range分区、PL/pgSQL、无锁MV"],
             ["缓存与队列", "Redis 7 (redis:7-alpine, 宿主机端口 16379, AOF持久化)", "Redis Stream (lexvault:doc_events) 异步消费组 + 两级 RLS 隔离语义缓存"],
-            ["核心业务后端", "Java 21 + Spring Boot 3.4.3 + MyBatis 3 + HikariCP (端口 8080)", "JWT鉴权、RlsDataSourceTransactionManager、利益冲突、不可变财务、Outbox Relay、HITL审批"],
-            ["AI与评测服务", "Python 3.12 + FastAPI + psycopg3 + jieba + PyMuPDF/python-docx (端口 8000)", "Outbox向量化Worker、时态混合Legal RAG、4步Agent Checkpoint、60题离线评测引擎"],
-            ["前端工作台", "React 19 + TypeScript 5.9 + Vite 6 + Tailwind v4 + React Flow + ECharts 5", "5大专业工作台、SSE流式交互、原文荧光高亮、全局 Engine X-Ray 遥测抽屉"],
+            ["核心业务后端", "Java 21 + Spring Boot 3.4.3 + MyBatis 3 + HikariCP (8080/18080自适应)", "JWT鉴权、RlsDataSourceTransactionManager、利益冲突、不可变财务、Outbox Relay、HITL审批、回滚清理孤儿文件"],
+            ["AI与大模型服务", "Python 3.12 + FastAPI + psycopg3 + jieba + PyMuPDF + DeepSeek-V4 (deepseek-flash, :8000)", "Outbox向量化Worker、时态混合Legal RAG、DeepSeek-V4流式与JSON Mode Agent、引文护栏、60题评测"],
+            ["前端工作台", "React 19 + TypeScript 5.9 + Vite 6 + Tailwind v4 + React Flow + ECharts 5 (:5173)", "3层体验与7页专注工作台（含承办律师授权管理）、SSE流式交互、原文荧光高亮、Engine X-Ray遥测抽屉"],
             ["容器化运维", "Docker Desktop + Docker Compose v5 (PG shm_size: 2gb, 纯命名卷)", "一键编排隔离数据库与缓存，支撑 20 万 1024 维向量并行构建 HNSW 索引"],
         ],
         col_widths_cm=[2.6, 5.8, 6.8],
@@ -766,10 +789,13 @@ $$;""",
     add_h2(doc, "5.2 各子模块实现过程、校验反馈与界面设计")
     add_body(
         doc,
-        "系统在前端与双后端均构建了严格的输入验证、二次操作确认与结构化结果反馈机制：（1）输入校验：前端采用 TypeScript 强类型表单校验（金额必大于 0、工时范围 0.25~24 小时、原被告主体不可相同、文件类型限定 PDF/DOCX/TXT/MD），后端使用 Jakarta Validation 与 Pydantic V2 二次校验并由数据库 CHECK/UNIQUE 约束最终兜底；（2）操作确认与反馈：涉及不可逆红冲冲正、HITL 提案正式写入诉讼日程以及红蓝越权攻击演练时，界面均提供明确的确认提示与红/绿 Toast 状态横幅，同时通过 HTTP 响应头 X-Engine-Trace 与 SSE trace 事件把本次请求的真实 SQL/存储过程名、RLS 会话身份及毫秒级耗时实时推送至右下角 Engine X-Ray 抽屉。核心交互界面布局如图 5.1 与图 5.2 所示。"
+        "系统在前端与双后端均构建了严格的输入验证、二次操作确认与结构化结果反馈机制：（1）输入校验：前端采用 TypeScript 强类型表单校验（金额必大于 0、工时范围 0.25~24 小时、原被告主体不可相同、文件类型限定 PDF/DOCX/TXT/MD），后端使用 Jakarta Validation 与 Pydantic V2 二次校验并由数据库 CHECK/UNIQUE 约束最终兜底；（2）操作确认、实时遥测与可控演练复原：涉及不可逆红冲冲正、HITL 提案落库以及承办律师授权变更时，界面均提供清晰的状态反馈横幅，并通过 HTTP 响应头 X-Engine-Trace 与 SSE trace 事件将本次请求的真实 RLS 会话身份、SQL 路径及毫秒级耗时实时推送至底部 Engine X-Ray 抽屉；同时右上角账号菜单内置可控的“刷新自动复原演练数据”开关（调用 V009/V010 sp_reset_demo_sandbox() 保留 84 万压测库并复位演练基线）。以下图 5.1 至图 5.5 均为 LexVault 真实部署运行态（http://127.0.0.1:5173）的实景网页截图。"
     )
-    add_figure(doc, EXTRA_FIG_DIR / "ui_workbenches_showcase.png", "图5.1 模块 2 三栏 AI 案件协作审理台与 Engine X-Ray 透视抽屉界面图", width_cm=15.0)
-    add_figure(doc, EXTRA_FIG_DIR / "ui_security_finance_showcase.png", "图5.2 模块 4 RLS 红蓝攻防演练舱与模块 3 红冲财务台账界面图", width_cm=15.0)
+    add_figure(doc, UI_LIVE_DIR / "02_conflicts_graph.png", "图5.1 股权穿透与利益冲突雷达真实运行界面（React Flow 股权图谱 + pg_trgm 查重）", width_cm=14.4)
+    add_figure(doc, UI_LIVE_DIR / "03_temporal_rag.png", "图5.2 时态审理台真实运行界面（卷宗原文定位 + DeepSeek-V4 时态混合 Legal RAG）", width_cm=14.4)
+    add_figure(doc, UI_LIVE_DIR / "04_security_members_xray.png", "图5.3 保密墙「承办律师授权管理（case_members）」与底部 Engine X-Ray 遥测栏", width_cm=14.4)
+    add_figure(doc, UI_LIVE_DIR / "05_security_rls_probe.png", "图5.4 保密墙红蓝攻防实测界面（李敏直攻绝密案 Project Falcon 返回 0 行空集）", width_cm=14.4)
+    add_figure(doc, UI_LIVE_DIR / "06_finance_ledger.png", "图5.5 红冲财务台账真实运行界面（应收账单行锁核销、不可变流水与 KPI 看板）", width_cm=14.4)
 
     add_h2(doc, "5.3 核心数据库访问与安全上下文代码实现")
     add_body(
@@ -817,12 +843,12 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
     add_h2(doc, "6.1 数据库内核与双服务功能测试（L1 / L2 测试用例表）")
     add_body(
         doc,
-        "按照企业级测试金字塔规范，在真实 PostgreSQL 17.12 + Redis 7 环境下构建了 22 项自动化功能与集成测试用例（包含 L1 数据库内核 pytest 10 项、L2 Java Spring Boot 集成测试 6 项、L2 Python FastAPI 测试 6 项）及前端 TypeScript 严格构建校验。全部 22 项测试用例均 100% 通过，具体测试数据与结果如表 6.1 所示。"
+        "按照企业级测试金字塔规范，在真实 PostgreSQL 17.12 + Redis 7 环境下构建了 23 项自动化功能与安全回归测试用例（包含 L1 数据库内核 pytest 11 项、L2 Java Spring Boot 集成测试 6 项、L2 Python FastAPI 测试 6 项）及前端 TypeScript 严格构建校验与 12 项上线预检（demo_preflight.py）。全部测试用例与实机预检均 100% 通过，具体测试数据与结果如表 6.1 所示。"
     )
 
     add_table(
         doc,
-        "表6.1 系统核心功能与数据库内核自动化测试用例及实测结果表（22/22 全绿）",
+        "表6.1 系统核心功能与数据库内核自动化测试用例及实测结果表（23/23 全绿）",
         ["用例编号", "测试模块", "测试输入数据与场景", "预期结果", "实测结果"],
         [
             ["L1-T01", "模式与最小权限", "核验 22 表、4 扩展及 lexvault_app 角色属性", "22 表完整；rolsuper=f, rolbypassrls=f", "PASS (通过)"],
@@ -835,9 +861,10 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
             ["L1-T08", "核销与红冲不变", "10万账单并发两笔7万核销+幂等重放+删改+二次红冲", "1成功1超核拦截；删改报错；二次红冲唯一拦截", "PASS (通过)"],
             ["L1-T09", "时态混合检索", "基准日切 2023-05-01 vs 2025-05-01 + 李敏越权查", "精准切换2018/2023公司法；李敏查绝密返[]", "PASS (通过)"],
             ["L1-T10", "分区与无锁MV", "EXPLAIN单月审计日志 + REFRESH MV CONCURRENTLY", "仅扫 audit_trace_logs_2026_12；MV刷新成功", "PASS (通过)"],
-            ["L2-J01~J06", "Java 核心服务", "JWT鉴权、HikariCP并发RLS、冲突抢单、Outbox上传、财务红冲、HITL审批落库", "6/6 SpringBootTest 全绿，X-Engine-Trace透传完整", "PASS (6/6, 11.9s)"],
-            ["L2-P01~P06", "Python AI 服务", "健康检查、连接池RLS压测、Stream幂等解析PDF/DOCX、时态SSE+Guardrail、语义缓存、Agent", "6/6 pytest-asyncio 全绿，缓存与RLS零串号", "PASS (6/6, 4.3s)"],
-            ["L2-FE01", "前端工程构建", "执行 tsc -b && vite build (2,225 模块)", "0 TypeScript 报错，生产静态包构建成功", "PASS (3.16s)"],
+            ["L1-T11", "V010 安全加固", "李敏自插 case_members / 无上下文调过程 / 越权核销绝密账单 / MV合同额核对", "三类越权均抛 42501 拦截；MV合同总额精确吻合", "PASS (全拦/零误差)"],
+            ["L2-J01~J06", "Java 核心服务", "JWT鉴权、HikariCP并发RLS、冲突抢单、Outbox上传、财务红冲、HITL审批落库", "6/6 SpringBootTest 全绿，X-Engine-Trace透传完整", "PASS (6/6, 9.1s)"],
+            ["L2-P01~P06", "Python AI 服务", "健康检查、连接池RLS压测、Stream幂等解析PDF/DOCX、时态SSE+Guardrail、语义缓存、Agent", "6/6 pytest-asyncio 全绿，DeepSeek-V4流式与JSON畅通", "PASS (6/6, 2.2s)"],
+            ["L2-FE01", "前端与全栈预检", "执行 tsc --noEmit && vite build (2,239 模块) + demo_preflight.py 12项体检", "0 TypeScript 报错，12/12 实机预检全绿", "PASS (12/12)"],
         ],
         col_widths_cm=[1.7, 2.5, 4.5, 4.1, 2.4],
         font_pt=8.8,
@@ -911,7 +938,7 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
         "表6.4 实验 3 & 实验 4：高并发一致性压测与 RLS 红蓝安全攻防汇总表",
         ["实验场景", "并发/探针规模", "对照组（无锁/无RLS）", "本系统保护机制", "本系统实测结果"],
         [
-            ["冲突立项并发压测", "50 / 100 并发", "25 对立脏案（穿透率100%）", "有序对 pg_advisory_xact_lock", "放行1·拦截99 · 0脏案"],
+            ["冲突立项并发压测", "50 / 100 并发", "25 对立脏案（穿透率100%）", "有序对 pg_advisory_xact_lock", "同侧放行50·对立侧拦截50 · 0对立脏案"],
             ["收款核销并发压测", "50 / 100 并发 + 10幂等", "超核差额 ¥1,225,000", "FOR UPDATE + 幂等键 + 触发器", "精确成功4笔 · 15,001账单 ¥0差额"],
             ["RLS 越权红蓝回放", "95 次跨表/Prompt探针", "全表/绝密案 3.85亿元暴露", "lexvault_app + 9表 FORCE RLS", "0行泄露 · 100%内核拦截"],
             ["连接池极限复用", "100并发挤压5物理连接", "会话级SET存在串号风险", "事务级 SET LOCAL 自动销毁", "0串号 · 0合法误杀 (278.18ms)"],
@@ -933,7 +960,7 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
     add_bullet(
         doc,
         "（1）工程中遇到的核心技术难题与解决收获：",
-        "在从几百条演示数据迈向 84 万满载基准库的过程中，遇到了 4 个极具真实工业价值的底层难题并逐一攻克：① 连接池复用下的 RLS 串号风险——通过重写 Spring RlsDataSourceTransactionManager.doBegin() 并在事务内强制执行 set_config(..., true)（SET LOCAL），在 100 并发挤压 5 条连接池的极限测试中实现 0 串号；② Docker 默认 64MB 共享内存导致 20 万 1024 维 HNSW 并行建索引触发 DiskFull——通过配置 shm_size: 2gb 在 41.25 秒内平稳建成 1,563 MB 索引；③ psycopg3 自动切换 PostgreSQL Generic Plan 导致向量检索从 6.67 ms 退化为 400 ms+ 顺序扫描——通过显式禁用自动 Generic Plan（prepare=False）锁死索引扫描；④ 满载压测中混合检索飙升至 844.70 ms——借助 EXPLAIN (ANALYZE, BUFFERS) 定位不透明 RLS 封装函数阻断 Semi-Join 的根因，落盘 V008 迁移脚本将延迟压降至 3.89 ms（217 倍提速）。"
+        "在从几百条演示数据迈向 84 万满载基准库并完成交付前深度安全审计的过程中，遇到了 5 个极具真实工业价值的底层难题并逐一攻克：① 连接池复用下的 RLS 串号风险——通过重写 Spring RlsDataSourceTransactionManager.doBegin() 并在事务内强制执行 set_config(..., true)（SET LOCAL），在 100 并发挤压 5 条连接池的极限测试中实现 0 串号；② Docker 默认 64MB 共享内存导致 20 万 1024 维 HNSW 并行建索引触发 DiskFull——通过配置 shm_size: 2gb 在 41.25 秒内平稳建成 1,563 MB 索引；③ psycopg3 自动切换 PostgreSQL Generic Plan 导致向量检索从 6.67 ms 退化为 400 ms+ 顺序扫描——通过显式禁用自动 Generic Plan（prepare=False）锁死索引扫描；④ 满载压测中混合检索飙升至 844.70 ms——借助 EXPLAIN (ANALYZE, BUFFERS) 定位不透明 RLS 封装函数阻断 Semi-Join 的根因，落盘 V008 迁移脚本将延迟压降至 3.89 ms（217 倍提速）；⑤ 交付前红队代码审计发现 case_members 写策略可能被自我提权以及物化视图 SUM(DISTINCT) 误去重相同合同额——落盘 V010 安全加固迁移彻底封堵漏洞，同时成功接通 DeepSeek-V4（deepseek-flash）流式 RAG 与 JSON Mode 办案审查 Agent。"
     )
     add_bullet(
         doc,

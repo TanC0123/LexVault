@@ -91,13 +91,27 @@ function buildTraceNarration(entry: EngineTraceEntry): TraceNarration {
     };
   }
 
-  if (path.includes('case-review') || path.includes('/agent/')) {
+  if (path.includes('case-review') || path.includes('/ai/agents/') || path.includes('/agent/')) {
     return {
       title: '办案审查 Agent 与检查点持久化',
       category: 'AI 协作代理',
       narrative:
         'AI 审查代理按 4 个步骤依次分析卷宗、核查风险并抽取法定时效，每一步均持久化至 PostgreSQL 检查点表（支持断线恢复）；AI 仅写入待审提案表，严禁直接修改核心业务表。',
       guardrailNote: '严格遵循双服务写边界与 HITL 人工把关机制，确保 AI 建议须经律师批准后方可生效。',
+    };
+  }
+
+  if (path.includes('/cases/') && path.includes('/members')) {
+    return {
+      title:
+        entry.method === 'GET'
+          ? '查询案件承办律师与保密墙白名单'
+          : entry.method === 'DELETE'
+            ? '撤销案件承办律师保密墙授权'
+            : '授予案件承办律师保密墙白名单权限',
+      category: '保密墙权限管理',
+      narrative: `当前以「${roleName}」身份操作 case_members 授权表。PostgreSQL V010 行级安全策略仅放行主办律师或同案合伙人修改成员名单，彻底杜绝无权律师自我提权。`,
+      guardrailNote: '授权或撤销立即在 PostgreSQL FORCE RLS 内核生效，影响 8 张案件与 AI 表。',
     };
   }
 

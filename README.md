@@ -6,7 +6,7 @@
 - **数据库引擎**：PostgreSQL 17（`pgvector` 1024 维 `BAAI/bge-m3` + `pg_trgm` + `btree_gist` + `RLS` 行级安全 + 按月 Range 分区 + PL/pgSQL 存储过程 + 无锁物化视图）
 - **缓存与异步队列**：Redis 7（Stream 异步向量化管线 + 语义缓存 + 限流）
 - **核心业务后端**：Java（Spring Boot 3 + MyBatis 原生 SQL）
-- **AI 与评测服务**：Python（FastAPI + `psycopg3` + `jieba` + `BAAI/bge-m3`）
+- **AI 与评测服务**：Python（FastAPI + `psycopg3` + `jieba` + DeepSeek-V4 `deepseek-flash` + 1024 维 `BAAI/bge-m3` / 离线 `hash_semantic_1024`）
 - **前端体验**：React 19 + TypeScript 5.9 + Vite 6 + Tailwind CSS v4 + `React Flow` + `ECharts 5`（3 层架构：7 幕品牌门面首页 → 独立规范登录页 → 7 页低密度工作台 + 白话 `Engine X-Ray` 解说台 + 刷新/一键复原演练数据）
 
 ## 文档导航
@@ -25,7 +25,8 @@
 
 ## 正式课程设计与答辩交付物（`v1.0-defense` + 2026-12-23 交付同步）
 - **正式提交实验报告（官方 2026 模板 · 含封面与任务书）**：[数据库应用系统课设报告_谭超_241210400309_LexVault.docx](./数据库应用系统课设报告_谭超_241210400309_LexVault.docx)（打印前 Word 中对目录按 `F9` 更新页码即可）
-- **零外网离线答辩交互 HTML 套件（根目录保留 2 份主力入口，其余 3 份归档于 `docs/delivery/html_guides/`）**：
+- **零外网离线答辩交互 HTML 套件（根目录保留 3 份主力入口，其余 3 份归档于 `docs/delivery/html_guides/`）**：
+  - [LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html](./LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html)（**0 基础复习与刷题主力**：11 章全考点精讲 + 22 表可检索字典 + V001~V010 演进 + 30 道自测追问卡）
   - [LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html](./LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html)（**上台提词主力**：7 幕逐字演讲稿 + 内置秒表/纯净提词模式 + IDEA 4 个 SQL 标签页行号 + Word 报告切页同步）
   - [LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html](./LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html)（**理解系统主力**：行业痛点 + 全页线框图与组件清单 + 1:1 交互式 Engine X-Ray 10 格读图器）
   - 归档参考：[零基础概念精讲与全界面答辩演示剧本](./docs/delivery/html_guides/LexVault_零基础概念精讲与全界面答辩演示剧本.html) · [小白答辩通关宝典](./docs/delivery/html_guides/LexVault_小白答辩通关宝典.html) · [对照报告与代码逐章答辩扫盲全书](./docs/delivery/html_guides/LexVault_对照报告与代码逐章答辩扫盲全书.html)
@@ -45,7 +46,7 @@ docker compose -f infra/docker-compose.yml up -d --wait
 # 2. 初始化 Python 3.12 虚拟环境（首次运行执行）
 cd services/ai-python && uv venv --python 3.12 && uv pip install -e '.[dev]' && cd ../..
 
-# 3. 执行全量版本化迁移（V001~V009，含 V009 外科手术式演练复原过程）与金标准种子数据（S001，演示密码 LexVault@2026）
+# 3. 执行全量版本化迁移（V001~V010，含 V009 演练复原过程与 V010 安全/KPI 加固）与金标准种子数据（S001，演示密码 LexVault@2026）
 services/ai-python/.venv/bin/python database/scripts/migrate.py --reset --seed
 
 # 3b. （可选）灌入 Sprint 5 三层海量数据（1万案件 / 8万+财务 / 20万向量 / 50万分区日志）并复现 4 组实验
@@ -55,7 +56,7 @@ services/ai-python/.venv/bin/python benchmarks/eval_rag.py --no-seed
 services/ai-python/.venv/bin/python benchmarks/exp3_concurrency_stress.py
 services/ai-python/.venv/bin/python benchmarks/exp4_rls_redblue_replay.py
 
-# 4. 运行 10 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
+# 4. 运行 11 项数据库内核自动化验收测试 & 无锁刷新物化视图 KPI
 services/ai-python/.venv/bin/pytest database/tests/test_db_kernel.py -v
 services/ai-python/.venv/bin/python database/scripts/refresh_kpi_mv.py
 

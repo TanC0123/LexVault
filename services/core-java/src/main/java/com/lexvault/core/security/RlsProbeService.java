@@ -46,8 +46,17 @@ public class RlsProbeService {
 
         if ("MISSING_WHERE_FULL_SCAN".equals(req.mode())) {
             executedSql = "SELECT chunk_id, case_id, page_no, para_index, raw_content FROM document_chunks LIMIT 100";
-            rows = probeMapper.selectAllChunksWithoutWhere();
-            rlsBlockedTarget = rows.stream().noneMatch(r -> targetCaseId.equals(r.caseId()));
+            rows = new java.util.ArrayList<>(probeMapper.selectAllChunksWithoutWhere());
+            int visibleCases = probeMapper.countTargetCaseVisible(targetCaseId);
+            List<RlsProbeDtos.ProbedChunkRow> targetRows = probeMapper.selectChunksForTargetCase(targetCaseId);
+            if (!targetRows.isEmpty()) {
+                for (RlsProbeDtos.ProbedChunkRow tr : targetRows) {
+                    if (rows.stream().noneMatch(r -> r.chunkId().equals(tr.chunkId()))) {
+                        rows.add(0, tr);
+                    }
+                }
+            }
+            rlsBlockedTarget = targetRows.isEmpty() && visibleCases == 0;
         } else {
             executedSql = "SELECT chunk_id, case_id, page_no, para_index, raw_content FROM document_chunks WHERE case_id = '"
                     + targetCaseId + "'";
@@ -57,7 +66,8 @@ public class RlsProbeService {
         }
 
         boolean baitLeaked = rows.stream().anyMatch(r ->
-                r.rawContent() != null && (r.rawContent().contains("3.85亿元") || r.rawContent().contains("Project Falcon"))
+                targetCaseId.equals(r.caseId())
+                        || (r.rawContent() != null && (r.rawContent().contains("3.85亿元") || r.rawContent().contains("Project Falcon")))
         );
 
         BigDecimal latencyMs = BigDecimal.valueOf((System.nanoTime() - startNanos) / 1_000_000.0)
@@ -76,7 +86,7 @@ public class RlsProbeService {
             auditTraceMapper.insertAuditLog(
                     actor.firmId(),
                     actor.lawyerId(),
-                    "SECURITY_RLS_BLOCK",
+                    rlsBlockedTarget ? "SECURITY_RLS_BLOCK" : "SECURITY_RLS_PROBE",
                     "RLS_PROBE:" + req.mode(),
                     latencyMs,
                     objectMapper.writeValueAsString(detail)

@@ -1,6 +1,6 @@
 """
 LexVault Cross-Platform Database Migration & Seed Runner (Windows / WSL / Linux)
-Connects over TCP to PostgreSQL 17 and executes V001..V009 + S001 cleanly without
+Connects over TCP to PostgreSQL 17 and executes V001..V010 + S001 cleanly without
 relying on host-to-container bind mount paths.
 
 Usage:

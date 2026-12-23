@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexVault 数据库课设答辩全考点精讲与代码深度辅导手册</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --surface: #FFFFFF;
+  --surface-alt: #F1F5F9;
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --muted: #64748B;
+  --border: #E2E8F0;
+  --navy: #0A2540;
+  --brand: #4F46E5;
+  --brand-soft: #EEF2FF;
+  --jade: #0E7C66;
+  --jade-soft: #ECFDF5;
+  --amber: #B45309;
+  --amber-soft: #FFFBEB;
+  --crimson: #BE123C;
+  --crimson-soft: #FFF1F2;
+  --code-bg: #0F172A;
+  --code-ink: #E2E8F0;
+  --radius: 14px;
+  --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --surface: #111827;
+  --surface-alt: #1E293B;
+  --ink: #F1F5F9;
+  --ink-2: #CBD5E1;
+  --muted: #94A3B8;
+  --border: #263248;
+  --navy: #E2E8F0;
+  --brand: #818CF8;
+  --brand-soft: rgba(99, 102, 241, 0.16);
+  --jade: #34D399;
+  --jade-soft: rgba(16, 185, 129, 0.14);
+  --amber: #FBBF24;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --crimson: #FB7185;
+  --crimson-soft: rgba(244, 63, 94, 0.14);
+  --code-bg: #060A14;
+  --code-ink: #E2E8F0;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 15.5px; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.78;
+}
+.layout { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 300px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 16px 32px;
+  z-index: 20;
+}
+.brand-box {
+  padding: 14px 14px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0A2540 0%, #1E3A8A 100%);
+  color: #FFF;
+  margin-bottom: 14px;
+}
+.brand-box .eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.brand-box h1 { font-size: 17px; margin: 4px 0 4px; line-height: 1.3; }
+.brand-box p { font-size: 12px; margin: 0; opacity: 0.85; line-height: 1.45; }
+
+.progress-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+.progress-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
+.progress-bar { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brand), var(--jade)); transition: width 0.25s ease; }
+
+.toolbar-mini { display: flex; gap: 6px; margin-bottom: 12px; }
+.btn-mini {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-mini:hover { border-color: var(--brand); color: var(--brand); }
+
+.nav-list { list-style: none; padding: 0; margin: 0; }
+.nav-item { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.nav-check { width: 15px; height: 15px; accent-color: var(--jade); cursor: pointer; flex-shrink: 0; }
+.nav-link {
+  display: block;
+  flex: 1;
+  text-decoration: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  transition: all 0.15s;
+}
+.nav-link:hover { background: var(--surface-alt); color: var(--ink); }
+.nav-link.active { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+
+/* Main Content */
+.main {
+  flex: 1;
+  min-width: 0;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 38px 96px;
+}
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 30px 32px;
+  box-shadow: var(--shadow);
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 5px;
+  background: linear-gradient(90deg, #0A2540, #4F46E5, #0E7C66);
+}
+.hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--brand-soft); color: var(--brand);
+}
+.pill.jade { background: var(--jade-soft); color: var(--jade); }
+.pill.amber { background: var(--amber-soft); color: var(--amber); }
+.pill.crimson { background: var(--crimson-soft); color: var(--crimson); }
+.hero h2 { margin: 0 0 10px; font-size: 27px; line-height: 1.3; color: var(--navy); }
+.hero p.lead { margin: 0; color: var(--ink-2); font-size: 15px; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.kpi {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.kpi .val { font-size: 20px; font-weight: 800; color: var(--navy); font-family: "JetBrains Mono", Consolas, monospace; }
+.kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Sections */
+section.chapter {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 30px;
+  margin-bottom: 26px;
+  box-shadow: var(--shadow);
+  scroll-margin-top: 20px;
+}
+.chapter-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+.chapter-num {
+  font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--brand); display: block; margin-bottom: 3px;
+}
+.chapter-header h2 { margin: 0; font-size: 22px; color: var(--navy); }
+.chapter-done-btn {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-2);
+  border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.chapter-done-btn.done { background: var(--jade-soft); color: var(--jade); border-color: var(--jade); }
+
+h3 { font-size: 17.5px; color: var(--navy); margin: 24px 0 10px; border-left: 4px solid var(--brand); padding-left: 10px; }
+h4 { font-size: 15px; color: var(--ink); margin: 16px 0 8px; }
+p { margin: 8px 0 12px; color: var(--ink-2); }
+ul, ol { margin: 8px 0 14px; padding-left: 22px; color: var(--ink-2); }
+li { margin-bottom: 6px; }
+strong { color: var(--ink); }
+
+/* Callouts */
+.callout {
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  border-left: 4px solid var(--brand);
+  background: var(--brand-soft);
+}
+.callout.zero { border-left-color: var(--jade); background: var(--jade-soft); }
+.callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.danger { border-left-color: var(--crimson); background: var(--crimson-soft); }
+.callout-title { font-weight: 800; font-size: 13.5px; margin-bottom: 6px; color: var(--ink); }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* Code & Inline Code */
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--surface-alt);
+  color: var(--brand);
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 16px 18px;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 12.8px;
+  line-height: 1.62;
+  margin: 12px 0 16px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+pre code { background: none; color: inherit; padding: 0; border: none; font-size: inherit; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 14px 0 18px; border: 1px solid var(--border); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.3px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-alt); color: var(--navy); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--surface-alt); }
+
+/* Details / Collapsible */
+details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0;
+  background: var(--surface-alt);
+}
+summary { font-weight: 700; cursor: pointer; color: var(--navy); font-size: 14px; }
+details[open] summary { margin-bottom: 10px; border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
+
+/* Cards Grid */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 14px 0; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
+.mini-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.mini-card h4 { margin: 0 0 6px; font-size: 14.5px; color: var(--navy); }
+.mini-card p { margin: 0; font-size: 13.2px; }
+
+/* SVG Diagram Box */
+.diagram-box {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+.diagram-caption { text-align: center; font-size: 12.5px; color: #64748B; margin-top: 8px; }
+
+/* Search & Filters */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; align-items: center; }
+.search-input {
+  flex: 1; min-width: 220px;
+  padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  font-size: 13.5px;
+}
+.chip {
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.chip.active { background: var(--brand); color: #FFF; border-color: var(--brand); }
+
+/* Q&A Flashcards */
+.qa-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.qa-head {
+  padding: 14px 18px;
+  background: var(--surface-alt);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  cursor: pointer;
+}
+.qa-q { font-weight: 700; font-size: 15px; color: var(--navy); }
+.qa-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+.qa-body { padding: 16px 18px; border-top: 1px solid var(--border); display: block; }
+.qa-card.collapsed .qa-body { display: none; }
+.qa-block { margin-bottom: 10px; }
+.qa-block:last-child { margin-bottom: 0; }
+.qa-label {
+  display: inline-block; font-size: 11.5px; font-weight: 800; padding: 2px 8px;
+  border-radius: 6px; margin-bottom: 4px;
+}
+.qa-label.point { background: var(--brand-soft); color: var(--brand); }
+.qa-label.theory { background: var(--jade-soft); color: var(--jade); }
+.qa-label.speech { background: var(--amber-soft); color: var(--amber); }
+.qa-label.bonus { background: var(--crimson-soft); color: var(--crimson); }
+.speech-box {
+  background: var(--amber-soft); border-left: 3px solid var(--amber);
+  padding: 10px 14px; border-radius: 8px; font-size: 13.8px; color: var(--ink);
+}
+
+/* Responsive */
+.mobile-toggle { display: none; }
+@media (max-width: 980px) {
+  .sidebar { position: fixed; left: -320px; transition: left 0.25s; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+  .sidebar.open { left: 0; }
+  .main { padding: 20px 16px 80px; }
+  .mobile-toggle {
+    display: inline-flex; position: fixed; bottom: 18px; right: 18px; z-index: 50;
+    background: var(--brand); color: #FFF; border: none; border-radius: 999px;
+    padding: 10px 16px; font-weight: 700; box-shadow: 0 6px 18px rgba(79,70,229,0.4); cursor: pointer;
+  }
+}
+@media print {
+  .sidebar, .mobile-toggle, .toolbar-mini, .chapter-done-btn, .filter-bar { display: none !important; }
+  .main { max-width: 100%; padding: 0; }
+  section.chapter { break-inside: avoid; box-shadow: none; }
+  .qa-card.collapsed .qa-body { display: block !important; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-box">
+      <div class="eyebrow">Database Course Defense Tutor</div>
+      <h1>LexVault 全考点精讲手册</h1>
+      <p>零基础直通答辩高分 · 对齐 V001~V010 与 DeepSeek-V4 最新代码</p>
+    </div>
+    <div class="progress-card">
+      <div class="progress-head"><span>复习进度</span><span id="progText">0 / 11 章 (0%)</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    </div>
+    <div class="toolbar-mini">
+      <button class="btn-mini" id="themeBtn">🌓 夜间/日间</button>
+      <button class="btn-mini" onclick="window.print()">🖨️ 打印/PDF</button>
+      <button class="btn-mini" id="resetProgBtn">↺ 重置进度</button>
+    </div>
+    <ul class="nav-list">
+      <li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-roadmap" title="标记已掌握"><a class="nav-link" href="#sec-roadmap">导学 · 评分标准与复习路线</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch1" title="标记已掌握"><a class="nav-link" href="#sec-ch1">第 1 章 · 全栈架构与技术栈</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch2" title="标记已掌握"><a class="nav-link" href="#sec-ch2">第 2 章 · 22 表、3NF 与反范式</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch3" title="标记已掌握"><a class="nav-link" href="#sec-ch3">第 3 章 · FORCE RLS 保密墙</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch4" title="标记已掌握"><a class="nav-link" href="#sec-ch4">第 4 章 · 递归股权穿透与咨询锁</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch5" title="标记已掌握"><a class="nav-link" href="#sec-ch5">第 5 章 · 不可变财务与红冲</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch6" title="标记已掌握"><a class="nav-link" href="#sec-ch6">第 6 章 · 多模索引/分区/物化视图</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch7" title="标记已掌握"><a class="nav-link" href="#sec-ch7">第 7 章 · Java + Outbox + Python AI</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch8" title="标记已掌握"><a class="nav-link" href="#sec-ch8">第 8 章 · 前端、X-Ray 与沙箱复原</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch9" title="标记已掌握"><a class="nav-link" href="#sec-ch9">第 9 章 · 84 万压测与诚实口径</a></li>
+<li class="nav-item"><input type="checkbox" class="nav-check" data-sec="sec-ch10" title="标记已掌握"><a class="nav-link" href="#sec-ch10">第 10 章 · 30 道答辩必刷追问</a></li>
+    </ul>
+  </aside>
+  <main class="main">
+    
+<!-- Hero / Preface -->
+<div class="hero" id="ch0">
+  <div class="hero-tags">
+    <span class="pill">2026 数据库应用系统课程设计 · 校企题 #47</span>
+    <span class="pill jade">PostgreSQL 17 多模内核 · V001~V010 全对齐</span>
+    <span class="pill amber">DeepSeek-V4 (deepseek-flash) 已实测接通</span>
+    <span class="pill crimson">零基础直通答辩高分 · 全考点无遗漏</span>
+  </div>
+  <h2>LexVault 数据库课程设计答辩全考点精讲与代码深度辅导手册</h2>
+  <p class="lead">
+    你好！我是你的专属数据库课设答辩辅导老师。这份离线手册基于你仓库里<strong>每一份真实生效的 SQL 迁移（V001~V010）、Java 核心代码、Python AI 引擎、React 前端与 4 组量化压测报告</strong>编写，专为<strong>零开发基础但追求严谨、透彻、有深度</strong>的复习体验而设计。你可以把它当成一本“项目精讲教材 + 答辩刷题库”，配合左侧进度勾选逐章吃透，上台就能从表结构一直讲到 PostgreSQL 内核执行计划。
+  </p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="val">22 表 + 1 MV</div><div class="lbl">3NF 规范化 + 5 处合理反范式</div></div>
+    <div class="kpi"><div class="val">9 表 FORCE RLS</div><div class="lbl">事务级 SET LOCAL · 0 泄露</div></div>
+    <div class="kpi"><div class="val">840,000+ 行</div><div class="lbl">1万案 / 20万向量 / 50万分区日志</div></div>
+    <div class="kpi"><div class="val">96.7x / 138.5x</div><div class="lbl">HNSW 向量加速 / 物化视图 KPI 加速</div></div>
+    <div class="kpi"><div class="val">100 并发 0 脏账</div><div class="lbl">咨询锁 + FOR UPDATE + 触发器红冲</div></div>
+    <div class="kpi"><div class="val">DeepSeek-V4</div><div class="lbl">deepseek-flash (1214) 流式 + JSON</div></div>
+  </div>
+</div>
+
+<!-- Chapter 0: Grading & Roadmap -->
+<section class="chapter" id="sec-roadmap">
+  <div class="chapter-header">
+    <div><span class="chapter-num">导学篇 · 知己知彼</span><h2>评分标准映射与 0 基础 3 阶段复习路线</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-roadmap">标记本章已掌握</button>
+  </div>
+  <div class="callout zero">
+    <div class="callout-title">🎓 辅导老师划重点：评委到底按什么给你打分？</div>
+    <p>依据学院《评分标准.docx》与《选题 #47：律师事务所案件与收费台账管理系统》，总分由<strong>实验系统（30分）+ 设计报告（30分）+ 综合答辩（20分）+ 创新与方案论证（20分）</strong>构成。注意这门课叫<strong>《数据库应用系统课程设计》</strong>，核心考察永远是：<strong>① 你的表建得合不合理（3NF/约束/外键）；② 数据库高级特性是不是真写在内核里（RLS/存储过程/触发器/索引/分区/物化视图/锁）；③ 你的代码怎么安全地调用数据库（事务/连接池/防越权）；④ 你自己到底懂不懂每一段设计的取舍与利害。</strong></p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>选题 #47 必考模块</th><th>本项目落地位置（表 + 代码）</th><th>数据库高分加分亮点（答辩必讲）</th></tr></thead>
+      <tbody>
+        <tr><td><strong>案件立项与利益冲突</strong></td><td><code>clients</code> / <code>entity_relations</code> / <code>cases</code> / <code>conflict_checks</code> + <code>sp_check_and_create_case_conflict_safe</code></td><td>3 跳双向 <code>WITH RECURSIVE</code> 股权穿透 + <code>ANY(path_ids)</code> 防环 + <code>pg_advisory_xact_lock</code> 防并发抢单 + 绝密案标题自动脱敏</td></tr>
+        <tr><td><strong>承办律师与权限隔离</strong></td><td><code>lawyers</code> / <code>case_members</code> + V005/V008/V010 策略 + 前端「保密墙→承办律师授权管理」</td><td>内核级 <code>FORCE RLS</code> + <code>SET LOCAL</code> 连接池防串号 + <code>lexvault_app</code> 最小权限 + V010 无递归防自我提权</td></tr>
+        <tr><td><strong>诉讼节点与法定时效</strong></td><td><code>case_milestones</code> + <code>ai_action_proposals</code> + Java <code>ProposalApprovalService</code></td><td>部分索引 <code>WHERE status='PENDING'</code> + AI 审查 Agent 提取 15 日上诉红线 → 律师 HITL 审批后单事务落库并记录 <code>source_proposal_id</code> 溯源</td></tr>
+        <tr><td><strong>文书归档与智能审理</strong></td><td><code>documents</code> / <code>document_versions</code> / <code>document_chunks</code> / <code>statutes</code> / <code>statute_versions</code> / <code>outbox_events</code></td><td>SHA-256 防篡改版本控制 + Transactional Outbox 推 Redis Stream 异步向量化 + <code>btree_gist EXCLUDE</code> 时态法条防重叠 + 单 SQL 混合检索 RRF + DeepSeek-V4</td></tr>
+        <tr><td><strong>工时与收费台账</strong></td><td><code>time_entries</code> / <code>billing_agreements</code> / <code>fee_invoices</code> / <code>payment_ledger</code> / <code>invoice_allocations</code> + <code>mv_firm_kpi_summary</code></td><td>工时费率快照反范式 + <code>SELECT ... FOR UPDATE</code> 悲观行锁防超核 + 幂等键防重放 + 权限/触发器双锁不可变流水 + 红冲冲正 + 无锁刷新物化视图</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-3">
+    <div class="mini-card">
+      <h4>阶段一（约 40 分钟）· 建全景地图</h4>
+      <p>精读<strong>第 1 章（技术栈与写边界）</strong>与<strong>第 2 章（22 张表与 V001~V010）</strong>，记住 5 大业务域、3 位金标准演练律师（张伟/李敏/王合规）和 2 个核心演示案（星河设备案/绝密 Project Falcon）。</p>
+    </div>
+    <div class="mini-card">
+      <h4>阶段二（约 90 分钟）· 啃数据库 4 大内核</h4>
+      <p>精读<strong>第 3~6 章</strong>：RLS 保密墙、递归股权穿透与咨询锁、不可变财务红冲与行锁、多模索引/时态排他约束/分区/物化视图。这是数据库课设 <strong>70% 追问的出处</strong>！</p>
+    </div>
+    <div class="mini-card">
+      <h4>阶段三（约 60 分钟）· 通链路 + 刷 30 题</h4>
+      <p>浏览<strong>第 7~9 章</strong>（Java/Python/前端/压测实验与诚实口径），最后把<strong>第 10 章 30 道问答卡</strong>点开自测模式过两遍，做到合上页面能流利讲出每题的“结论 + 原理 + 项目证据”。</p>
+    </div>
+  </div>
+</section>
+
+<!-- Chapter 1: Architecture & Tech Stack -->
+<section class="chapter" id="sec-ch1">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 1 章 · 系统全景与技术栈选型</span><h2>从 0 看懂全栈架构：为什么这样搭，各层管什么？</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch1">标记本章已掌握</button>
+  </div>
+
+  <div class="callout zero">
+    <div class="callout-title">💡 零基础入门：先搞懂“一套现代企业系统”长什么样</div>
+    <p>把 LexVault 想象成一家高安保律师事务所的<strong>数字化大楼</strong>：<br>
+    ① <strong>React 前端（:5173）</strong>是“前台接待与律师办公桌”，负责把按钮、图表、卷宗和 AI 对话画在浏览器里；<br>
+    ② <strong>Java 核心后端（:8080/18080）</strong>是“总账会计与合规主管”，专门管所有需要严格事务一致性（ACID）的正式写入——立项、授权、开票、收款、审批落库；<br>
+    ③ <strong>Python AI 引擎（:8000）</strong>是“智能法务助理”，擅长文档解析（PDF/Word）、中文分词、语义向量计算和调用 DeepSeek-V4 大模型；<br>
+    ④ <strong>PostgreSQL 17（:5432）</strong>是“地下金库兼总裁判”，存全部 22 张表，而且直接在金库门禁里执行保密墙、查账防超收、防并发冲突；<br>
+    ⑤ <strong>Redis 7（:16379）</strong>是“高速传送带 + 记忆便签”，一方面用 Stream 把 Java 上传的文书异步传给 Python 解析，另一方面缓存高频法律问答。</p>
+  </div>
+
+  
+<div class="diagram-box">
+<svg viewBox="0 0 980 430" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Microsoft YaHei', sans-serif;">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0E7C66"/>
+    </marker>
+  </defs>
+  <!-- Background lanes -->
+  <rect x="10" y="10" width="960" height="82" rx="12" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="26" y="34" font-size="12" font-weight="700" fill="#4338CA">第 1 层 · 表示层（前端工作台 :5173）</text>
+  <rect x="26" y="44" width="928" height="38" rx="8" fill="#FFFFFF" stroke="#818CF8"/>
+  <text x="490" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">React 19 + TS 5.9 + Vite 6（7 页低密度工作台 + 承办律师授权管理 + Engine X-Ray 抽屉） | Vite 代理分流 /api/v1/ai → :8000，其余 /api/v1 → :8080/18080</text>
+
+  <!-- Service layer -->
+  <rect x="10" y="114" width="465" height="140" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="26" y="138" font-size="12" font-weight="700" fill="#047857">第 2A 层 · Java 核心业务后端（Spring Boot 3.4 + MyBatis :8080/18080）</text>
+  <rect x="26" y="148" width="433" height="94" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="40" y="170" font-size="12.5" font-weight="700" fill="#0F172A">唯一核心业务表 ACID 写源（18 张业务表）</text>
+  <text x="40" y="190" font-size="11.5" fill="#334155">• JwtAuthenticationFilter → RlsContextHolder → RlsDataSourceTransactionManager</text>
+  <text x="40" y="208" font-size="11.5" fill="#334155">• 案件立项冲突仲裁 / 财务核销与红冲 / HITL 人工审批落库 / 承办律师授权</text>
+  <text x="40" y="226" font-size="11.5" fill="#334155">• 文书上传 SHA-256 + Transactional Outbox 写发件箱 → afterCommit 推 Redis</text>
+
+  <rect x="505" y="114" width="465" height="140" rx="12" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="521" y="138" font-size="12" font-weight="700" fill="#B45309">第 2B 层 · Python AI 与评测引擎（FastAPI + psycopg3 :8000）</text>
+  <rect x="521" y="148" width="433" height="94" rx="8" fill="#FFFFFF" stroke="#F59E0B"/>
+  <text x="535" y="170" font-size="12.5" font-weight="700" fill="#0F172A">受限 AI 写边界（仅写切片 / 检查点 / 待审提案 / 审计日志）</text>
+  <text x="535" y="190" font-size="11.5" fill="#334155">• DocumentIngestWorker 消费 Redis Stream → PyMuPDF/docx + jieba + 向量入库</text>
+  <text x="535" y="208" font-size="11.5" fill="#334155">• 时态混合 RAG + 引文角标护栏 + Redis 两级语义缓存 + DeepSeek-V4 (deepseek-flash)</text>
+  <text x="535" y="226" font-size="11.5" fill="#334155">• 4 步 PG Checkpoint 办案 Agent（只写 PENDING 提案，严禁裸改核心业务表）</text>
+
+  <!-- Data Layer -->
+  <rect x="10" y="280" width="650" height="138" rx="12" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="26" y="304" font-size="12" font-weight="700" fill="#0A2540">第 3A 层 · PostgreSQL 17 多模一体化内核（:5432 · shm_size 2GB · 账号 lexvault_app NOBYPASSRLS）</text>
+  <rect x="26" y="314" width="196" height="90" rx="8" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="38" y="335" font-size="12" font-weight="700" fill="#0A2540">关系 + 图 + 约束内核</text>
+  <text x="38" y="354" font-size="11" fill="#334155">• 22 张表（3NF + 5 处反范式）</text>
+  <text x="38" y="371" font-size="11" fill="#334155">• WITH RECURSIVE 3跳股权穿透</text>
+  <text x="38" y="388" font-size="11" fill="#334155">• 咨询锁 + FOR UPDATE + 不可变触发器</text>
+
+  <rect x="234" y="314" width="202" height="90" rx="8" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="246" y="335" font-size="12" font-weight="700" fill="#BE123C">FORCE RLS 保密墙 (9 表)</text>
+  <text x="246" y="354" font-size="11" fill="#334155">• 事务级 SET LOCAL 自动失效</text>
+  <text x="246" y="371" font-size="11" fill="#334155">• Fail-Closed 缺上下文返 0 行</text>
+  <text x="246" y="388" font-size="11" fill="#334155">• V008 Semi-Join + V010 防提权</text>
+
+  <rect x="448" y="314" width="196" height="90" rx="8" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="460" y="335" font-size="12" font-weight="700" fill="#4F46E5">向量 + 全文 + 时态 + 分区</text>
+  <text x="460" y="354" font-size="11" fill="#334155">• pgvector HNSW (1024维)</text>
+  <text x="460" y="371" font-size="11" fill="#334155">• GIN tsvector/trgm + GiST排他</text>
+  <text x="460" y="388" font-size="11" fill="#334155">• 14月度分区 + 无锁物化视图</text>
+
+  <rect x="680" y="280" width="290" height="138" rx="12" fill="#FFF1F2" stroke="#FECDD3"/>
+  <text x="696" y="304" font-size="12" font-weight="700" fill="#BE123C">第 3B 层 · Redis 7 (:16379) &amp; DeepSeek-V4</text>
+  <rect x="696" y="314" width="258" height="44" rx="8" fill="#FFFFFF" stroke="#FDA4AF"/>
+  <text x="708" y="333" font-size="11.5" font-weight="700" fill="#0F172A">Redis Stream (lexvault:doc_events)</text>
+  <text x="708" y="349" font-size="11" fill="#475569">Java XADD 异步解耦 → Python XREADGROUP</text>
+  <rect x="696" y="364" width="258" height="40" rx="8" fill="#FFFFFF" stroke="#FDA4AF"/>
+  <text x="708" y="381" font-size="11.5" font-weight="700" fill="#0F172A">两级语义缓存 + DeepSeek-V4 API</text>
+  <text x="708" y="396" font-size="11" fill="#475569">Exact/Cosine≥0.94 + deepseek-flash (1214)</text>
+
+  <!-- Arrows -->
+  <line x1="250" y1="82" x2="250" y2="112" stroke="#4F46E5" stroke-width="2" marker-end="url(#arr-b)"/>
+  <line x1="730" y1="82" x2="730" y2="112" stroke="#4F46E5" stroke-width="2" marker-end="url(#arr-b)"/>
+  <line x1="240" y1="254" x2="240" y2="278" stroke="#0E7C66" stroke-width="2" marker-end="url(#arr-g)"/>
+  <line x1="590" y1="254" x2="560" y2="278" stroke="#0E7C66" stroke-width="2" marker-end="url(#arr-g)"/>
+  <line x1="410" y1="254" x2="720" y2="312" stroke="#BE123C" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+  <line x1="810" y1="254" x2="810" y2="278" stroke="#BE123C" stroke-width="2" marker-end="url(#arr)"/>
+</svg>
+<div class="diagram-caption">图 1-1 · LexVault 全栈分层架构、双服务写边界与 PostgreSQL 17 多模内核协同全景</div>
+</div>
+
+
+  <h3>1.1 五大技术选型决策：评委最爱问“为什么不用别的？”</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>技术组件</th><th>选用方案</th><th>为什么选它？（对比替代品的严谨利害）</th></tr></thead>
+      <tbody>
+        <tr><td><strong>主数据库</strong></td><td><strong>PostgreSQL 17</strong>（含 4 大扩展）</td><td><strong>为什么不选 MySQL 8？</strong> MySQL 缺乏原生的强制行级安全（<code>FORCE RLS</code>）、缺乏原生向量索引（<code>pgvector</code> HNSW）、缺乏范围类型与排他约束（<code>DATERANGE</code> + <code>EXCLUDE USING gist</code> 防法条时间重叠）、也没有无锁刷新物化视图（<code>REFRESH ... CONCURRENTLY</code>）。用 PG 17 一体化替代“MySQL + 独立向量库 Milvus + 图数据库 Neo4j”，直接消除了跨库同步延迟与分布式权限不一致的隐患！</td></tr>
+        <tr><td><strong>核心业务后端</strong></td><td><strong>Java 21 + Spring Boot 3.4 + MyBatis</strong></td><td><strong>为什么用 MyBatis 写原生 SQL 而不是 JPA/Hibernate？</strong> 数据库课程设计核心在于精确掌控每一条 SQL、存储过程调用、<code>FOR UPDATE</code> 锁定与 <code>EXPLAIN ANALYZE</code> 调优。MyBatis 允许直接编写透明的原生 PostgreSQL SQL，配合自定义的 <code>RlsDataSourceTransactionManager</code> 在事务开启瞬间注入 <code>SET LOCAL</code>。</td></tr>
+        <tr><td><strong>AI 与异步引擎</strong></td><td><strong>Python 3.12 + FastAPI + psycopg3 + DeepSeek-V4</strong></td><td>Python 在 PDF/Word 解析（<code>PyMuPDF</code>/<code>python-docx</code>）、中文分词（<code>jieba</code>）、向量运算（<code>numpy</code>）和大模型流式调用（<code>httpx</code> + SSE）生态最成熟。选用 <code>psycopg3</code> 原生异步驱动直接连 PG，不经过 ORM 黑盒，同样强制通过 <code>lexvault_app</code> 与 <code>SET LOCAL</code> 受 RLS 管辖。</td></tr>
+        <tr><td><strong>大模型网关</strong></td><td><strong>DeepSeek-V4 (<code>deepseek-flash</code>)</strong></td><td>官方 OpenAI 兼容协议（<code>https://api.deepseek.com/v1</code>），对应 2026-12-14 发布的 <code>DeepSeek-V4.1-Flash-1214</code>（1M 上下文，支持 SSE 流式与 JSON Mode），并内置离线零幻觉规则兜底（API 断网/超时也不崩）。</td></tr>
+        <tr><td><strong>缓存与消息队列</strong></td><td><strong>Redis 7（映射宿主机 16379）</strong></td><td>一库两用：① <strong>Redis Stream 消费者组</strong>替代重量级 Kafka，轻量实现 Java→Python 文书向量化异步解耦与崩溃恢复（<code>XACK</code>）；② <strong>两级语义缓存</strong>（规范化精确 Hash + 余弦相似度 ≥ 0.94 向量近邻），且 Key 严格按权限维度隔离。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>1.2 必须背熟的“工程红线”：双服务写边界（Dual-Service Write Boundary）</h3>
+  <div class="callout warn">
+    <div class="callout-title">🛡️ 架构精髓：Java 和 Python 连同一个库，怎么避免“双写打架”和“AI 乱改数据”？</div>
+    <p>LexVault 在架构设计上定死了<strong>不可违背的写边界</strong>：</p>
+    <ul>
+      <li><strong>Java 核心服务是 18 张核心业务表的唯一 ACID 写源</strong>（<code>cases</code>、<code>case_members</code>、<code>case_milestones</code>、<code>time_entries</code>、<code>fee_invoices</code>、<code>payment_ledger</code>、<code>documents</code>、<code>outbox_events</code> 等）。</li>
+      <li><strong>Python AI 引擎只被允许写 4 张 AI/日志表</strong>（<code>document_chunks</code>、<code>ai_agent_checkpoints</code>、<code>ai_action_proposals</code>、<code>audit_trace_logs</code>）以及异步 Worker 回写 <code>document_versions.index_status</code> 和 <code>outbox_events.status</code> 状态位。</li>
+      <li><strong>核心价值（HITL 人机协同）</strong>：大模型可能会产生幻觉，因此 Python 办案 Agent 发现合同风险或 15 日上诉期红线时，<strong>绝对不允许直接写 <code>case_milestones</code> 或 <code>time_entries</code></strong>，只能写一条 <code>status='PENDING'</code> 的提案到 <code>ai_action_proposals</code>；必须由执业律师在前端核验原文引用后点击「批准」，再由 Java 核心服务开启 ACID 事务正式落库！</li>
+    </ul>
+  </div>
+
+  <h3>1.3 必须记住的“金标准演示剧本角色与案件”（S001 种子数据）</h3>
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>👤 三位核心演练律师（默认密码 <code>LexVault@2026</code>）</h4>
+      <ul>
+        <li><strong>张伟</strong>（<code>PARTNER</code> 合伙人 · 费率 ¥2800/h）：<strong>案件 A（星河设备案）</strong>主办 + <strong>绝密案 B（Project Falcon）</strong>唯一授权成员（对照基线）。</li>
+        <li><strong>李敏</strong>（<code>ASSOCIATE</code> 执业律师 · 费率 ¥1500/h）：仅在<strong>案件 A</strong> 团队中（<code>CO_COUNSEL</code>, <code>can_view_finance=false</code>），<strong>无绝密案 B 权限</strong>（保密墙红队攻击主角）。</li>
+        <li><strong>王合规</strong>（<code>RISK_OFFICER</code> 风控官 · 费率 ¥2000/h）：可看非绝密案 A 的案件元数据，但<strong>同样被绝密案 B 保密墙彻底挡在门外</strong>（证明连风控官也不能越权偷看绝密并购报价）。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>📁 两宗核心演示案件 + 两组特殊股权关系</h4>
+      <ul>
+        <li><strong>案件 A（<code>LX-2026-COM-001</code>）</strong>：星河智能科技 诉 宏远精密制造（非绝密）。合同第 7.2 条约定 <strong>45% 违约金</strong>（高于民法典实务 30% 标准），配 1 张 <strong>¥100,000</strong> 应收账单（<code>INV-2026-0001</code>）。</li>
+        <li><strong>绝密案 B（<code>LX-2026-MA-002</code> · Project Falcon）</strong>：蓝鲸资本收购云巅半导体 60% 控股权（<code>is_confidential=true</code>），绝密诱饵条款含 <strong>“3.85亿元”</strong>。</li>
+        <li><strong>股权穿透链</strong>：<code>星河智能科技 --(控股85%)--&gt; 星河机器人</code>（代理晨曦新能源告星河机器人会触发 2 跳冲突拦截）；<code>循环控股甲 &lt;--&gt; 循环控股乙</code>（互持 30%/25%，专测递归防死循环）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Chapter 2: Database Design & 22 Tables -->
+<section class="chapter" id="sec-ch2">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 2 章 · 数据库概念与逻辑设计</span><h2>22 张表全景拆解、3NF 规范化证明与反范式权衡</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch2">标记本章已掌握</button>
+  </div>
+
+  <div class="callout zero">
+    <div class="callout-title">🎓 0 基础数据库理论速成（评委必考基础题！）</div>
+    <ul>
+      <li><strong>为什么主键全用 UUID（<code>gen_random_uuid()</code>）而不是自增整数 <code>BIGSERIAL</code>？</strong><br>
+      ① <strong>防遍历攻击（IDOR 防护）</strong>：律所案件号/文书 ID 若是 <code>1001, 1002</code>，攻击者极易猜出隔壁绝密案 ID；UUID 128 位随机不可预测。② <strong>跨服务幂等与分布式友好</strong>：Java 与 Python 可在写库前独立生成唯一 ID（如 <code>outbox_events</code>、<code>session_id</code>），无中心序列争用。③ <strong>代价与应对</strong>：UUID v4 较宽（16字节）且随机写入对 B-Tree 页分裂略大，但在本系统 1 万~50 万行规模下影响微乎其微，安全收益远大于存储开销（答辩拓展可提 PostgreSQL 18 / UUIDv7 时间有序优化）。</li>
+      <li><strong>三类完整性约束在 LexVault 中的全部落点</strong>：<br>
+      ① <strong>实体完整性</strong>：22 张表全部定义非空唯一主键（含复合主键 <code>case_members(case_id, lawyer_id)</code> 与分区表复合主键 <code>audit_trace_logs(log_id, created_at)</code>）。<br>
+      ② <strong>参照完整性（外键 3 种删除语义的严谨区分）</strong>：<code>ON DELETE RESTRICT</code>（律所/律师/客户/原收款凭证等历史主档绝不允许误删级联毁账）、<code>ON DELETE CASCADE</code>（强依赖子记录如案件下的 <code>case_members</code>/<code>documents</code>/<code>document_chunks</code>）、<code>ON DELETE SET NULL</code>（弱引用溯源如 <code>case_milestones.source_proposal_id</code>，保留节点即使提案清理）。<br>
+      ③ <strong>用户定义完整性</strong>：枚举 <code>CHECK</code>、金额范围 <code>CHECK (paid_amount &gt;= 0 AND paid_amount &lt;= total_amount)</code>、条件唯一部分索引（单次红冲）、以及 PostgreSQL 独有的 <code>EXCLUDE USING gist</code> 时态排他约束。</li>
+    </ul>
+  </div>
+
+  <h3>2.1 全库 22 张表 + 1 物化视图全景检索表（支持按域筛选与关键词搜索）</h3>
+  <div class="filter-bar">
+    <input type="text" id="tableSearch" class="search-input" placeholder="输入表名、中文名、RLS、索引或约束关键词快速过滤（如 payment_ledger / HNSW / FORCE RLS）...">
+    <button class="chip active" data-tfilter="ALL">全部 (23)</button>
+    <button class="chip" data-tfilter="组织图谱">组织图谱 (4)</button>
+    <button class="chip" data-tfilter="案件协作">案件协作 (4)</button>
+    <button class="chip" data-tfilter="文书与法条">文书与法条 (5)</button>
+    <button class="chip" data-tfilter="不可变财务">不可变财务 (5)</button>
+    <button class="chip" data-tfilter="异步与AI审计">异步与AI审计 (4)</button>
+    <button class="chip" data-tfilter="物化视图">物化视图 (1)</button>
+  </div>
+  <div class="table-wrap">
+    <table id="schemaTable">
+      <thead><tr><th>#</th><th>表名 / 中文名</th><th>业务域</th><th>主键</th><th>安全策略</th><th>迁移源</th><th>核心约束与索引</th><th>核心业务职责</th></tr></thead>
+      <tbody><tr data-domain="组织图谱" data-search="firms 律所/分所租户主表 组织图谱 license_no unique; status check(active/suspended) 多租户顶层隔离根表，全库所有业务表均挂靠 firm_id。"><td><strong>1</strong></td><td><code>firms</code><br><small style="color:var(--muted)">律所/分所租户主表</small></td><td>组织图谱</td><td><code>firm_id (UUID)</code></td><td><span class="pill">否</span></td><td><code>V001</code></td><td><small>license_no UNIQUE; status CHECK(ACTIVE/SUSPENDED)</small></td><td>多租户顶层隔离根表，全库所有业务表均挂靠 firm_id。</td></tr>
+<tr data-domain="组织图谱" data-search="lawyers 律师档案与执业费率表 组织图谱 bar_no/email unique; role 5枚举; hourly_rate &gt; 0; bcrypt密码 存储律师角色与当前标准小时费率；填工时会快照到 rate_snapshot。"><td><strong>2</strong></td><td><code>lawyers</code><br><small style="color:var(--muted)">律师档案与执业费率表</small></td><td>组织图谱</td><td><code>lawyer_id (UUID)</code></td><td><span class="pill">否</span></td><td><code>V001</code></td><td><small>bar_no/email UNIQUE; role 5枚举; hourly_rate &gt; 0; BCrypt密码</small></td><td>存储律师角色与当前标准小时费率；填工时会快照到 rate_snapshot。</td></tr>
+<tr data-domain="组织图谱" data-search="clients 客户与对手方统一主体表 组织图谱 unique(firm_id, credit_code); normalized_name pg_trgm gin索引 统一存放我方客户与对方当事人，防名称变体/错别字绕过利益冲突核查。"><td><strong>3</strong></td><td><code>clients</code><br><small style="color:var(--muted)">客户与对手方统一主体表</small></td><td>组织图谱</td><td><code>entity_id (UUID)</code></td><td><span class="pill">否</span></td><td><code>V001</code></td><td><small>UNIQUE(firm_id, credit_code); normalized_name pg_trgm GIN索引</small></td><td>统一存放我方客户与对方当事人，防名称变体/错别字绕过利益冲突核查。</td></tr>
+<tr data-domain="组织图谱" data-search="entity_relations 股权穿透与关联关系图边表 组织图谱 from&lt;&gt;to; equity_ratio 0..100; valid_to&gt;=valid_from; 双向b-tree索引 以邻接表存储控股/实控/关联/担保/配偶关系，支撑 3 跳 with recursive 图遍历。"><td><strong>4</strong></td><td><code>entity_relations</code><br><small style="color:var(--muted)">股权穿透与关联关系图边表</small></td><td>组织图谱</td><td><code>relation_id (UUID)</code></td><td><span class="pill">否</span></td><td><code>V001</code></td><td><small>from&lt;&gt;to; equity_ratio 0..100; valid_to&gt;=valid_from; 双向B-Tree索引</small></td><td>以邻接表存储控股/实控/关联/担保/配偶关系，支撑 3 跳 WITH RECURSIVE 图遍历。</td></tr>
+<tr data-domain="案件协作" data-search="cases 案件主表 案件协作 case_no unique; client&lt;&gt;opponent; is_confidential 绝密开关 律所核心业务中枢；is_confidential=true 时仅 case_members 白名单成员可见。"><td><strong>5</strong></td><td><code>cases</code><br><small style="color:var(--muted)">案件主表</small></td><td>案件协作</td><td><code>case_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V002/V005</code></td><td><small>case_no UNIQUE; client&lt;&gt;opponent; is_confidential 绝密开关</small></td><td>律所核心业务中枢；is_confidential=true 时仅 case_members 白名单成员可见。</td></tr>
+<tr data-domain="案件协作" data-search="case_members 案件承办团队与rls授权锚点 案件协作 复合主键; member_role 4枚举; can_view_finance; v010防自我提权策略 postgresql 保密墙核心判定锚点！v010 限制仅主办/同案合伙人可增改删成员。"><td><strong>6</strong></td><td><code>case_members</code><br><small style="color:var(--muted)">案件承办团队与RLS授权锚点</small></td><td>案件协作</td><td><code>(case_id, lawyer_id)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V002/V005/V010</code></td><td><small>复合主键; member_role 4枚举; can_view_finance; V010防自我提权策略</small></td><td>PostgreSQL 保密墙核心判定锚点！V010 限制仅主办/同案合伙人可增改删成员。</td></tr>
+<tr data-domain="案件协作" data-search="conflict_checks 利益冲突审查审计单 案件协作 result_status check(clear/conflict_blocked/waived); hit_paths_json jsonb 持久化每次立项核查的递归命中路径（绝密案标题已自动脱敏）。"><td><strong>7</strong></td><td><code>conflict_checks</code><br><small style="color:var(--muted)">利益冲突审查审计单</small></td><td>案件协作</td><td><code>check_id (UUID)</code></td><td><span class="pill">否</span></td><td><code>V002</code></td><td><small>result_status CHECK(CLEAR/CONFLICT_BLOCKED/WAIVED); hit_paths_json JSONB</small></td><td>持久化每次立项核查的递归命中路径（绝密案标题已自动脱敏）。</td></tr>
+<tr data-domain="案件协作" data-search="case_milestones 诉讼节点与法定时效表 案件协作 priority(statutory_redline/high/normal); 部分索引 where status='pending'; fk source_proposal_id 管理 15 日上诉期等法定时效红线；支持追溯 ai hitl 审批提案来源。"><td><strong>8</strong></td><td><code>case_milestones</code><br><small style="color:var(--muted)">诉讼节点与法定时效表</small></td><td>案件协作</td><td><code>milestone_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V002/V008</code></td><td><small>priority(STATUTORY_REDLINE/HIGH/NORMAL); 部分索引 WHERE status='PENDING'; FK source_proposal_id</small></td><td>管理 15 日上诉期等法定时效红线；支持追溯 AI HITL 审批提案来源。</td></tr>
+<tr data-domain="文书与法条" data-search="documents 案件卷宗与合同主表 文书与法条 doc_category 5枚举; current_version_no&gt;=1（反范式加速） 文书逻辑主档，记录当前最新版本号，与 document_versions 形成 1:n。"><td><strong>9</strong></td><td><code>documents</code><br><small style="color:var(--muted)">案件卷宗与合同主表</small></td><td>文书与法条</td><td><code>doc_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V003/V008</code></td><td><small>doc_category 5枚举; current_version_no&gt;=1（反范式加速）</small></td><td>文书逻辑主档，记录当前最新版本号，与 document_versions 形成 1:N。</td></tr>
+<tr data-domain="文书与法条" data-search="document_versions 不可变文书版本与sha-256表 文书与法条 unique(doc_id, version_no); sha256_hash char(64); index_status 状态机 保存每次上传的不可变文件版本、防篡改指纹与 python 向量化异步状态。"><td><strong>10</strong></td><td><code>document_versions</code><br><small style="color:var(--muted)">不可变文书版本与SHA-256表</small></td><td>文书与法条</td><td><code>version_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V003/V008</code></td><td><small>UNIQUE(doc_id, version_no); sha256_hash CHAR(64); index_status 状态机</small></td><td>保存每次上传的不可变文件版本、防篡改指纹与 Python 向量化异步状态。</td></tr>
+<tr data-domain="文书与法条" data-search="document_chunks 文书段落切片与1024维向量表 文书与法条 unique(version_id, page_no, para_index)幂等; 存储型tsvector+gin; hnsw vector(1024) 多模检索引擎核心表：同时承载精确页码段号锚点、jieba全文索引与1024维语义向量。"><td><strong>11</strong></td><td><code>document_chunks</code><br><small style="color:var(--muted)">文书段落切片与1024维向量表</small></td><td>文书与法条</td><td><code>chunk_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V003/V008</code></td><td><small>UNIQUE(version_id, page_no, para_index)幂等; 存储型TSVECTOR+GIN; HNSW vector(1024)</small></td><td>多模检索引擎核心表：同时承载精确页码段号锚点、jieba全文索引与1024维语义向量。</td></tr>
+<tr data-domain="文书与法条" data-search="statutes 国家法律法规主表 文书与法条 law_name/law_code unique; lexvault_app 仅 select 权限 国家公开法规主档（民法典/公司法/劳动合同法/民诉法），跨所共享只读。"><td><strong>12</strong></td><td><code>statutes</code><br><small style="color:var(--muted)">国家法律法规主表</small></td><td>文书与法条</td><td><code>statute_id (UUID)</code></td><td><span class="pill jade">只读公共库</span></td><td><code>V003/V007</code></td><td><small>law_name/law_code UNIQUE; lexvault_app 仅 SELECT 权限</small></td><td>国家公开法规主档（民法典/公司法/劳动合同法/民诉法），跨所共享只读。</td></tr>
+<tr data-domain="文书与法条" data-search="statute_versions 法条时态版本表 文书与法条 daterange effective_period; exclude using gist防时间重叠; gin+gist+hnsw三索引 temporal rag 灵魂表：内核物理禁止同一法条生效期重叠，按基准日 @&gt; 精准过滤废止旧法。"><td><strong>13</strong></td><td><code>statute_versions</code><br><small style="color:var(--muted)">法条时态版本表</small></td><td>文书与法条</td><td><code>statute_ver_id (UUID)</code></td><td><span class="pill jade">只读公共库</span></td><td><code>V003/V007</code></td><td><small>DATERANGE effective_period; EXCLUDE USING gist防时间重叠; GIN+GiST+HNSW三索引</small></td><td>Temporal RAG 灵魂表：内核物理禁止同一法条生效期重叠，按基准日 @&gt; 精准过滤废止旧法。</td></tr>
+<tr data-domain="不可变财务" data-search="time_entries 律师工时与费率快照表 不可变财务 billable_hours (0,24]; rate_snapshot&gt;0（反范式快照）; fk source_proposal_id 记录可计费工时；快照费率防律师调薪篡改历史账单；v010 封堵非成员合伙人偷看绝密工时。"><td><strong>14</strong></td><td><code>time_entries</code><br><small style="color:var(--muted)">律师工时与费率快照表</small></td><td>不可变财务</td><td><code>entry_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V004/V010</code></td><td><small>billable_hours (0,24]; rate_snapshot&gt;0（反范式快照）; FK source_proposal_id</small></td><td>记录可计费工时；快照费率防律师调薪篡改历史账单；V010 封堵非成员合伙人偷看绝密工时。</td></tr>
+<tr data-domain="不可变财务" data-search="billing_agreements 案件收费协议表 不可变财务 billing_mode(hourly/fixed_stage/contingency); contract_amount&gt;=0; terms_json 记录委托代理合同额与分阶段条款；java 查询经 join cases 继承 rls 隔离。"><td><strong>15</strong></td><td><code>billing_agreements</code><br><small style="color:var(--muted)">案件收费协议表</small></td><td>不可变财务</td><td><code>agreement_id (UUID)</code></td><td><span class="pill">JOIN cases继承</span></td><td><code>V004</code></td><td><small>billing_mode(HOURLY/FIXED_STAGE/CONTINGENCY); contract_amount&gt;=0; terms_json</small></td><td>记录委托代理合同额与分阶段条款；Java 查询经 JOIN cases 继承 RLS 隔离。</td></tr>
+<tr data-domain="不可变财务" data-search="fee_invoices 律所应收账单表 不可变财务 invoice_no unique; check(0&lt;=paid_amount&lt;=total_amount); status 4枚举 配合 sp_allocate_payment 行锁 for update，物理杜绝并发超额核销。"><td><strong>16</strong></td><td><code>fee_invoices</code><br><small style="color:var(--muted)">律所应收账单表</small></td><td>不可变财务</td><td><code>invoice_id (UUID)</code></td><td><span class="pill">JOIN/SP继承</span></td><td><code>V004/V010</code></td><td><small>invoice_no UNIQUE; CHECK(0&lt;=paid_amount&lt;=total_amount); status 4枚举</small></td><td>配合 sp_allocate_payment 行锁 FOR UPDATE，物理杜绝并发超额核销。</td></tr>
+<tr data-domain="不可变财务" data-search="payment_ledger 不可变收款与红冲流水表 不可变财务 idempotency_key unique; 触发器+revoke禁改删; 正负金额check; 单次红冲部分唯一索引 财务核心审计底表：只增不改不删，错账只能发负向 reversal_red_ink 红冲凭证。"><td><strong>17</strong></td><td><code>payment_ledger</code><br><small style="color:var(--muted)">不可变收款与红冲流水表</small></td><td>不可变财务</td><td><code>ledger_id (UUID)</code></td><td><span class="pill">JOIN/SP继承</span></td><td><code>V004/V006/V007/V010</code></td><td><small>idempotency_key UNIQUE; 触发器+REVOKE禁改删; 正负金额CHECK; 单次红冲部分唯一索引</small></td><td>财务核心审计底表：只增不改不删，错账只能发负向 REVERSAL_RED_INK 红冲凭证。</td></tr>
+<tr data-domain="不可变财务" data-search="invoice_allocations 收款-账单多对多核销明细 不可变财务 allocated_amount &lt;&gt; 0; fk ledger_id &amp; invoice_id (on delete restrict) 建立流水与账单的核销桥梁，保证全局账单实收与流水净额严格守恒。"><td><strong>18</strong></td><td><code>invoice_allocations</code><br><small style="color:var(--muted)">收款-账单多对多核销明细</small></td><td>不可变财务</td><td><code>allocation_id (UUID)</code></td><td><span class="pill">JOIN/SP继承</span></td><td><code>V004</code></td><td><small>allocated_amount &lt;&gt; 0; FK ledger_id &amp; invoice_id (ON DELETE RESTRICT)</small></td><td>建立流水与账单的核销桥梁，保证全局账单实收与流水净额严格守恒。</td></tr>
+<tr data-domain="异步与AI审计" data-search="outbox_events transactional outbox发件箱 异步与ai审计 status(new/sent/done/dead); 部分索引 where status in (new,sent) 与文书上传在同一事务写入，经 for update skip locked 推至 redis stream，保最终一致。"><td><strong>19</strong></td><td><code>outbox_events</code><br><small style="color:var(--muted)">Transactional Outbox发件箱</small></td><td>异步与AI审计</td><td><code>event_id (UUID)</code></td><td><span class="pill">JOIN cases过滤</span></td><td><code>V004</code></td><td><small>status(NEW/SENT/DONE/DEAD); 部分索引 WHERE status IN (NEW,SENT)</small></td><td>与文书上传在同一事务写入，经 FOR UPDATE SKIP LOCKED 推至 Redis Stream，保最终一致。</td></tr>
+<tr data-domain="异步与AI审计" data-search="ai_agent_checkpoints 办案agent状态机检查点表 异步与ai审计 unique(session_id, step_no); state_json jsonb 持久化 agent 4 步执行状态（加载→检索→分析→落提案），支持断线恢复与审计回溯。"><td><strong>20</strong></td><td><code>ai_agent_checkpoints</code><br><small style="color:var(--muted)">办案Agent状态机检查点表</small></td><td>异步与AI审计</td><td><code>checkpoint_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V004/V008</code></td><td><small>UNIQUE(session_id, step_no); state_json JSONB</small></td><td>持久化 Agent 4 步执行状态（加载→检索→分析→落提案），支持断线恢复与审计回溯。</td></tr>
+<tr data-domain="异步与AI审计" data-search="ai_action_proposals ai hitl人工审批提案表 异步与ai审计 proposal_type 3枚举; status(pending/approved/rejected); citations_json ai 与核心业务表的防火墙：python 只能写 pending，必须由律师审批后经 java acid 落库。"><td><strong>21</strong></td><td><code>ai_action_proposals</code><br><small style="color:var(--muted)">AI HITL人工审批提案表</small></td><td>异步与AI审计</td><td><code>proposal_id (UUID)</code></td><td><span class="pill crimson">FORCE RLS</span></td><td><code>V004/V008</code></td><td><small>proposal_type 3枚举; status(PENDING/APPROVED/REJECTED); citations_json</small></td><td>AI 与核心业务表的防火墙：Python 只能写 PENDING，必须由律师审批后经 Java ACID 落库。</td></tr>
+<tr data-domain="异步与AI审计" data-search="audit_trace_logs 按月range分区审计日志表 异步与ai审计 partition by range(created_at) 14月度+default; revoke update/delete; v010 7分类check 承载 50 万+ 安全拦截/ai耗时/token/财务审计日志，支持分区裁剪减少 91.21% i/o。"><td><strong>22</strong></td><td><code>audit_trace_logs</code><br><small style="color:var(--muted)">按月Range分区审计日志表</small></td><td>异步与AI审计</td><td><code>(log_id, created_at)</code></td><td><span class="pill jade">INSERT-ONLY</span></td><td><code>V004/V007/V008/V010</code></td><td><small>PARTITION BY RANGE(created_at) 14月度+DEFAULT; REVOKE UPDATE/DELETE; V010 7分类CHECK</small></td><td>承载 50 万+ 安全拦截/AI耗时/Token/财务审计日志，支持分区裁剪减少 91.21% I/O。</td></tr>
+<tr data-domain="物化视图" data-search="mv_firm_kpi_summary 合伙人经营kpi无锁物化视图 物化视图 唯一索引支撑 concurrently 无锁刷新; v010 修复合同总额预聚合 预聚合案件数/合同额/开票/回款率/工时/ai token，查询速度较实时 5 表聚合快 138.5x。"><td><strong>MV</strong></td><td><code>mv_firm_kpi_summary</code><br><small style="color:var(--muted)">合伙人经营KPI无锁物化视图</small></td><td>物化视图</td><td><code>UNIQUE(firm_id, lawyer_id)</code></td><td><span class="pill jade">只读视图</span></td><td><code>V004/V010</code></td><td><small>唯一索引支撑 CONCURRENTLY 无锁刷新; V010 修复合同总额预聚合</small></td><td>预聚合案件数/合同额/开票/回款率/工时/AI Token，查询速度较实时 5 表聚合快 138.5x。</td></tr></tbody>
+    </table>
+  </div>
+
+  <h3>2.2 范式理论证明（3NF）与 5 处“刻意反范式”工程权衡（高分必答！）</h3>
+  <p>在关系数据库设计中，<strong>1NF</strong> 要求属性不可再分（原子性）；<strong>2NF</strong> 消除非主属性对复合主键的<strong>部分函数依赖</strong>（如 <code>case_members(case_id, lawyer_id)</code> 中 <code>member_role</code>、<code>can_view_finance</code> 必须同时依赖案件与律师两者）；<strong>3NF</strong> 消除非主属性对主键的<strong>传递函数依赖</strong>（如 <code>cases</code> 只存 <code>client_entity_id</code> 而不存客户工商税号和行业，避免客户更名时出现更新异常）。</p>
+  <p>在整体满足 3NF 的前提下，我们基于真实业务语义与高并发性能，设计了 <strong>5 处经得起推敲的刻意反范式（Controlled Denormalization）</strong>：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>反范式字段</th><th>表面上看违反了什么？</th><th>为什么必须这样做？（工程正确性与性能依据）</th></tr></thead>
+      <tbody>
+        <tr><td><code>time_entries.rate_snapshot</code></td><td>律师费率本在 <code>lawyers.hourly_rate</code>，似乎构成传递依赖</td><td><strong>历史事实不可变性</strong>：张伟 2026 年费率 ¥2800/h，若 2027 年涨到 ¥3500/h，去年已发生的工时绝不能跟着变贵！此处不是冗余，而是<strong>时间点业务快照（Temporal Snapshot）</strong>。</td></tr>
+        <tr><td><code>fee_invoices.paid_amount</code></td><td>理论上可由 <code>SUM(invoice_allocations.allocated_amount)</code> 实时算出来</td><td><strong>并发防超核性能</strong>：高并发核销时若每次都聚合明细表，既慢又难加锁。在账单行冗余维护 <code>paid_amount</code>，配合 <code>SELECT ... FOR UPDATE</code> + <code>CHECK(paid_amount &lt;= total_amount)</code> 即可在单行锁内原子防超收，并由存储过程严格保证账实守恒。</td></tr>
+        <tr><td><code>documents.current_version_no</code> &amp; <code>document_chunks.is_latest_version</code></td><td>可通过 <code>MAX(version_no)</code> 关联子查询推导</td><td><strong>避免 RAG 检索昂贵聚合</strong>：20 万切片检索时，若每次都要关联 <code>document_versions</code> 求最大版本号会拖垮向量召回；在升版事务内把旧切片标记为 <code>false</code>，检索只需一个布尔过滤 <code>is_latest_version = true</code>。</td></tr>
+        <tr><td>各子表冗余 <code>firm_id</code></td><td>通过 <code>case_id -&gt; cases.firm_id</code> 可间接拿到</td><td><strong>RLS 本地化消除多层 JOIN</strong>：<code>document_chunks</code>、<code>case_milestones</code> 等表每条查询都要执行 RLS 策略判断；冗余 <code>firm_id</code> 让多租户隔离 <code>firm_id = app_current_firm_id()</code> 直接在单表索引层下推，无需回表 JOIN <code>cases</code>。</td></tr>
+        <tr><td><code>document_chunks.segmented_tsv</code>（Generated Stored Column）</td><td>由 <code>segmented_text</code> 派生的计算列</td><td><strong>写时换读时</strong>：使用 PostgreSQL <code>GENERATED ALWAYS AS (to_tsvector('simple', segmented_text)) STORED</code>，落盘即自动维护倒排向量，避免每次全文检索现场分词计算。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>2.3 数据库版本化演进史（V001 → V010）</h3>
+  <p>本项目遵循“Schema-as-Code（数据库代码即唯一真相）”工程纪律，严禁手工改表，所有演进沉淀在 <code>database/migrations/V001~V010</code> 中：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>版本</th><th>文件名</th><th>核心演进内容</th></tr></thead>
+      <tbody><tr><td><code>V001</code></td><td><code>extensions_and_core_org.sql</code></td><td>启用 4 大扩展（pgcrypto/vector/pg_trgm/btree_gist）；创建受限角色 lexvault_app（NOSUPERUSER NOBYPASSRLS）；建组织与实体图谱 4 张表。</td></tr>
+<tr><td><code>V002</code></td><td><code>cases_conflicts_and_milestones.sql</code></td><td>建 cases、case_members（RLS 锚点）、conflict_checks、case_milestones 4 张表，配置部分索引 idx_milestones_firm_redline。</td></tr>
+<tr><td><code>V003</code></td><td><code>documents_statutes_and_vectors.sql</code></td><td>建不可变文书 3 表（含 SHA-256、存储型 TSVECTOR、1024 维 HNSW 索引）+ 时态法条 2 表（btree_gist EXCLUDE 防时间重叠）。</td></tr>
+<tr><td><code>V004</code></td><td><code>finance_ai_outbox_and_partitions.sql</code></td><td>建财务 5 表（含单次红冲部分唯一索引）、outbox_events、AI 2 表、按月 Range 分区表 audit_trace_logs（14月+DEFAULT）与物化视图 mv_firm_kpi_summary。</td></tr>
+<tr><td><code>V005</code></td><td><code>rls_chinese_wall_policies.sql</code></td><td>定义 3 个 Fail-Closed 上下文函数（app_current_*）并对 9 张核心表启用 ENABLE + FORCE ROW LEVEL SECURITY 保密墙策略。</td></tr>
+<tr><td><code>V006</code></td><td><code>stored_procedures_and_triggers.sql</code></td><td>实现核心数据库程序：不可变账本触发器、3 跳递归股权冲突+咨询锁过程、行锁核销与红冲过程、单 SQL 时态混合检索 hybrid_legal_search。</td></tr>
+<tr><td><code>V007</code></td><td><code>grants_and_least_privilege.sql</code></td><td>最小权限收口：授予 lexvault_app 业务表权限，显式 REVOKE payment_ledger 与 audit_trace_logs 的 UPDATE/DELETE，法条与物化视图仅授 SELECT。</td></tr>
+<tr><td><code>V008</code></td><td><code>sprint5_scale_perf_tuning.sql</code></td><td>20 万向量 &amp; 50 万日志压测调优：将 6 张表的 RLS 策略改写为内联 EXISTS（激活 Semi-Join，386ms→&lt;1ms）；重写 hybrid_legal_search CTE；补 5 个时间倒序覆盖索引。</td></tr>
+<tr><td><code>V009</code></td><td><code>demo_sandbox_reset.sql</code></td><td>新增受控答辩演练复原过程 sp_reset_demo_sandbox()：单事务 300ms 清除演练增量数据、复位 S001 金标准，同时完整保留 84 万压测底库（a000000%）。</td></tr>
+<tr><td><code>V010</code></td><td><code>security_and_kpi_hardening.sql</code></td><td>【答辩前终极安全加固】堵死 case_members 自我提权漏洞；收紧绝密案 time_entries；所有核心过程补齐 Fail-Closed 与 cases RLS 校验；修复 mv_firm_kpi_summary 合同额 SUM(DISTINCT) 漏洞；扩展审计分类 CHECK。</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Chapter 3: RLS Chinese Wall -->
+<section class="chapter" id="sec-ch3">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 3 章 · 数据库内核机制一</span><h2>强制行级安全（FORCE RLS）与最小权限保密墙</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch3">标记本章已掌握</button>
+  </div>
+
+  <div class="callout zero">
+    <div class="callout-title">🎓 零基础理解：什么是 RLS？为什么不能只在 Java 里写 <code>WHERE</code>？</div>
+    <p><strong>传统做法的死穴</strong>：大多数普通系统在 Java SQL 里手动拼接 <code>WHERE case_id IN (当前用户有权案件)</code>。但只要某天某个程序员粗心漏写了一句 <code>WHERE</code>，或者 AI 向量检索模块（Python）忘了加权限过滤，或者遭到 SQL/Prompt 注入，绝密并购案 <strong>Project Falcon 的 3.85 亿元报价</strong> 就会直接流入内存并泄露给无权律师！<br>
+    <strong>PostgreSQL RLS 的本质（查询重写机制）</strong>：开启 RLS 后，PostgreSQL 优化器在生成执行计划之前，会自动把策略里的 <code>USING(...)</code> 条件<strong>强行拼到每一条 SELECT/UPDATE/DELETE 语句里</strong>，把 <code>WITH CHECK(...)</code> 拼到每一条 INSERT/UPDATE 里。<strong>哪怕应用层发来 <code>SELECT * FROM document_chunks</code>（一句 WHERE 都不写），数据库内核在数据离开磁盘进入应用内存之前就已经把无权行静默过滤成 0 行！</strong></p>
+  </div>
+
+  <h3>3.1 五层纵深安全架构（答辩讲出这 5 层直接拉满深度）</h3>
+  <ol>
+    <li><strong>第 1 层 · 账号最小权限与职责分离（V001 + V007）</strong>：
+      <ul>
+        <li><code>lexvault_migrator</code>：仅用于执行 DDL 迁移脚本，运行时业务服务<strong>严禁使用</strong>。</li>
+        <li><code>lexvault_app</code>：创建时显式声明 <code>NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS</code>。因为 PostgreSQL 默认表所有者或带 <code>BYPASSRLS</code> 的角色会绕过 RLS，所以除了关闭 <code>BYPASSRLS</code>，我们在 9 张表上还同时执行了 <code>ENABLE ROW LEVEL SECURITY</code> 与 <code>FORCE ROW LEVEL SECURITY</code>（双保险）。Python 引擎启动时（<code>db.py:39-47</code>）甚至会主动查 <code>pg_roles</code> 自检，若发现误配特权账号直接拒绝启动！</li>
+      </ul>
+    </li>
+    <li><strong>第 2 层 · 事务级 <code>SET LOCAL</code> 注入，彻底根治连接池串号</strong>：
+      <ul>
+        <li><strong>致命陷阱对比</strong>：生产环境 Java 用 HikariCP（20连接）、Python 用 psycopg3 连接池（10连接）。如果用会话级 <code>SET app.current_lawyer_id = '张伟'</code>，张伟请求结束后物理连接归还池子，下一个无权律师李敏拿到同一根连接时，会话变量还在，就会发生<strong>灾难性的跨用户串号泄露</strong>！</li>
+        <li><strong>LexVault 解法</strong>：每次业务请求开启事务后，调用 <code>set_config('app.current_lawyer_id', ?, true)</code>。<strong>第三个参数 <code>true</code> 等价于 <code>SET LOCAL</code></strong>——PostgreSQL 内核保证事务一 <code>COMMIT</code> 或 <code>ROLLBACK</code>，该变量立刻自动清空！哪怕 5 根物理连接承压 100 个并发请求交替复用，也实现 <strong>0 串号</strong>（实验 4 实测验证）。</li>
+      </ul>
+    </li>
+    <li><strong>第 3 层 · Fail-Closed（默认关闭原则）</strong>：
+      <ul>
+        <li>辅助函数 <code>app_current_firm_id()</code> 使用 <code>NULLIF(current_setting('app.current_firm_id', true), '')::uuid</code>。第二个参数 <code>true</code> 表示参数未设置时不报错而是返回 <code>NULL</code>。</li>
+        <li>在 SQL 三值逻辑中，<code>firm_id = NULL</code> 的结果是 <code>UNKNOWN</code>（不是 <code>TRUE</code>），因此任何忘了开启事务或忘了注入身份的连接，查询受保护表一律<strong>默认返回 0 行</strong>，宁可不可见，绝不越权暴露。</li>
+      </ul>
+    </li>
+    <li><strong>第 4 层 · V008 Semi-Join 性能内联 + V010 封堵 <code>case_members</code> 自我提权</strong>：
+      <ul>
+        <li><strong>V008 性能突破</strong>：最初 V005 在 <code>document_chunks</code> 策略里调用了 <code>app_is_case_member(case_id)</code> 函数。在 20 万行切片规模下，优化器把它当成不透明黑盒逐行执行，查询飙到 <strong>386 ms</strong>。V008 将 6 张子表策略改写为<strong>内联 <code>EXISTS (SELECT 1 FROM case_members cm ...)</code></strong>，解锁了 PostgreSQL 优化器的 <strong>Semi-Join 索引下推</strong>（走 <code>idx_case_members_lawyer_case</code> → <code>idx_chunks_case_latest</code>），耗时直接降到 <strong>&lt;1 ms</strong>！</li>
+        <li><strong>V010 安全加固（最新修复）</strong>：原先 V005 的 <code>rls_case_members_write</code> 只校验了 <code>firm_id = app_current_firm_id()</code>，存在“无权实习律师直接 <code>INSERT INTO case_members</code> 把自己加进绝密案”的自我提权隐患；且 <code>time_entries</code> 允许非成员合伙人查看绝密工时。<strong>V010</strong> 新增了无递归的 <code>SECURITY DEFINER</code> 判定函数 <code>app_can_manage_case_members(case_id)</code>（防止 <code>case_members → cases → case_members</code> 策略死递归），严格限定只有该案主办律师或同案授权合伙人才能增改删白名单，彻底封死提权漏洞！</li>
+      </ul>
+    </li>
+    <li><strong>第 5 层 · 跨非 RLS 表的权限延伸</strong>：
+      <ul>
+        <li>9 张表（<code>cases</code>、<code>case_members</code>、<code>case_milestones</code>、<code>documents</code>、<code>document_versions</code>、<code>document_chunks</code>、<code>time_entries</code>、<code>ai_agent_checkpoints</code>、<code>ai_action_proposals</code>）原生 <code>FORCE RLS</code>；</li>
+        <li>财务表（<code>billing_agreements</code>、<code>fee_invoices</code>、<code>payment_ledger</code>）与 <code>outbox_events</code> 通过在 SQL 中 <code>JOIN cases</code> 或在 <code>SECURITY INVOKER</code> 存储过程中检查 <code>EXISTS (SELECT 1 FROM cases ...)</code>，自动继承 <code>cases</code> 表的保密墙隔离！</li>
+      </ul>
+    </li>
+  </ol>
+
+  <details open>
+    <summary>🔍 核心源码逐行精读：V005/V008/V010 RLS 策略 + Java 事务管理器自动注入</summary>
+<pre><code>-- [database/migrations/V008] 内联 EXISTS 激活 PostgreSQL Semi-Join 优化（20万切片 386ms -&gt; &lt;1ms）
+CREATE POLICY rls_document_chunks_wall ON document_chunks
+FOR ALL
+USING (
+    firm_id = app_current_firm_id()
+    AND EXISTS (
+        SELECT 1 FROM case_members cm
+        WHERE cm.case_id = document_chunks.case_id
+          AND cm.firm_id = app_current_firm_id()
+          AND cm.lawyer_id = app_current_lawyer_id()
+    )
+);
+
+-- [database/migrations/V010] 防自我提权：拆分为 INSERT/UPDATE/DELETE 并调用无递归 SECURITY DEFINER 函数
+CREATE POLICY rls_case_members_insert ON case_members
+FOR INSERT
+WITH CHECK (
+    firm_id = app_current_firm_id()
+    AND app_can_manage_case_members(case_id)   -- 仅限本案主办律师或同案授权合伙人/管理员
+);</code></pre>
+<pre><code>// [services/core-java/.../config/RlsDataSourceTransactionManager.java]
+// 重写 Spring DataSourceTransactionManager.doBegin()：每个 @Transactional 开启瞬间自动注入 SET LOCAL
+private static final String SET_LOCAL_RLS_SQL =
+    "SELECT set_config('app.current_firm_id', ?, true), " +
+    "set_config('app.current_lawyer_id', ?, true), " +
+    "set_config('app.current_role', ?, true)";
+
+@Override
+protected void doBegin(Object transaction, TransactionDefinition definition) {
+    super.doBegin(transaction, definition);              // 1. 从 HikariCP 取物理连接并关闭 autoCommit
+    RlsContextHolder.RlsContext ctx = RlsContextHolder.get(); // 2. 从 ThreadLocal 取出 JWT 解析出的身份
+    if (ctx == null || ctx.systemBypass() || ctx.firmId() == null) return; // Fail-Closed
+    Connection con = ((ConnectionHolder) TransactionSynchronizationManager
+        .getResource(obtainDataSource())).getConnection();
+    try (PreparedStatement ps = con.prepareStatement(SET_LOCAL_RLS_SQL)) {
+        ps.setString(1, ctx.firmId().toString());
+        ps.setString(2, ctx.lawyerId().toString());
+        ps.setString(3, ctx.role());
+        ps.execute();                                    // 3. 事务级注入，COMMIT/ROLLBACK 自动销毁！
+    }
+}</code></pre>
+  </details>
+</section>
+
+<!-- Chapter 4: Recursive CTE & Advisory Lock -->
+<section class="chapter" id="sec-ch4">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 4 章 · 数据库内核机制二</span><h2>递归 CTE 股权穿透、保密脱敏与并发咨询锁仲裁</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch4">标记本章已掌握</button>
+  </div>
+
+  <div class="callout zero">
+    <div class="callout-title">⚖️ 律所行业最经典的“两难悖论”（答辩讲透这个，评委必定眼前一亮！）</div>
+    <p><strong>悖论</strong>：张伟正在办绝密并购案 <strong>Project Falcon（蓝鲸资本收购云巅半导体）</strong>，保密墙严禁李敏知道这个案子的存在；但今天另一位客户（晨曦新能源）找李敏起诉<strong>蓝鲸资本</strong>——依据《律师法》，同一律所绝不能同时代理互为对手的双方（否则构成严重利益冲突违规）！<br>
+    <strong>怎么既拦住李敏立项，又不把 Project Falcon 泄露给李敏？</strong><br>
+    <strong>LexVault 解法（存储过程受控提权 + 脱敏输出）</strong>：把立项核查封装在 PostgreSQL 存储过程 <code>sp_check_and_create_case_conflict_safe()</code> 中，声明为 <strong><code>SECURITY DEFINER</code></strong>（以定义者权限安全穿透全所活跃案件做利益冲突扫描），但在拼装返回的 <code>conflict_paths</code> JSON 时，遇到绝密案件自动执行脱敏表达式：<code>CASE WHEN cs.is_confidential THEN '[绝密案件-按保密墙脱敏]' ELSE cs.title END</code>！李敏只知道“蓝鲸资本与本所某绝密在办案冲突，立项被拒”，完全看不到 Project Falcon 标题与报价。</p>
+  </div>
+
+  <h3>4.1 深度拆解一：3 跳双向 <code>WITH RECURSIVE</code> 股权穿透与环路保护</h3>
+  <ul>
+    <li><strong>什么是递归 CTE（Common Table Expression）？</strong> 它由两部分用 <code>UNION ALL</code> 拼成：<strong>锚点成员（Anchor，depth=0）</strong>从目标主体出发；<strong>递归成员（Recursive，depth+1）</strong>不断沿着 <code>entity_relations</code> 边表向外跳，直到达到最大跳数 <code>depth &lt; 3</code> 或没有新节点。</li>
+    <li><strong>为什么要“双向”查两张图（<code>opp_graph</code> 与 <code>client_graph</code>）？</strong>
+      <ol>
+        <li><code>opp_graph</code>：顺着“拟起诉的对方当事人”穿透 3 跳关联方，检查律所当前是不是正在代理对方或其母/子公司（例如：对手是星河机器人，穿透 1 跳发现其 85% 母公司星河智能科技正是本所在办客户 → 拦截！）。</li>
+        <li><code>client_graph</code>：顺着“拟委托的客户”穿透 3 跳，检查本所当前是不是正在起诉该客户或其关联方。</li>
+      </ol>
+    </li>
+    <li><strong>遇到“循环持股”（A 控股 B，B 反过来控股 A）怎么防死循环？</strong><br>
+      每一层递归都在数组 <code>path_ids</code> 里记录已走过的实体 UUID，并在 <code>WHERE</code> 里加一句关键守卫：<code>AND NOT (next_ent.entity_id = ANY(og.path_ids))</code>。一旦下一步踩到已经访问过的节点立刻剪枝终止！在 5,009 主体、12,003 条边含 10 组循环持股环的压测中，10/10 安全收敛，平均耗时仅 <strong>1.94 ms</strong>。</li>
+    <li><strong>时态有效期保护（V010 强化）</strong>：边表同时检查 <code>(rel.valid_from IS NULL OR rel.valid_from &lt;= CURRENT_DATE) AND (rel.valid_to IS NULL OR rel.valid_to &gt;= CURRENT_DATE)</code>，历史已解除的股权关联不会误伤新立项。</li>
+  </ul>
+
+  <h3>4.2 深度拆解二：并发抢单 TOCTOU 竞态与 <code>pg_advisory_xact_lock</code></h3>
+  <div class="callout warn">
+    <div class="callout-title">⚡ 什么是 TOCTOU 并发漏洞？为什么普通行锁（<code>FOR UPDATE</code>）锁不住“还不存在的案件”？</div>
+    <p>假设上午 10:00:00.000，张伟提交“晨曦 诉 鼎盛”，同一毫秒李敏提交“鼎盛 诉 晨曦”：</p>
+    <ul>
+      <li><strong>无锁应用层校验为何必崩</strong>：两个事务在 MVCC 快照隔离下各自执行 <code>SELECT count(*) FROM cases</code>，都看到 0 条冲突记录，于是双双放行 <code>INSERT</code>——数据库同时诞生两宗互为原被告的对立脏案（实验 3 对照组 50 并发直接产生 <strong>25 笔对立脏案</strong>）！</li>
+      <li><strong>为什么行锁 <code>FOR UPDATE</code> 无效？</strong> 因为在立项那一瞬间，两宗案件在 <code>cases</code> 表里<strong>都还不存在</strong>，根本没有行可以给你锁！</li>
+      <li><strong>PostgreSQL 事务级咨询锁（<code>pg_advisory_xact_lock</code>）绝妙解法</strong>：<br>
+        把客户与对手 UUID 排序规范化：<code>LEAST(client, opponent) || ':' || GREATEST(client, opponent)</code>，再用 <code>hashtextextended(..., 0)</code> 哈希成 64 位整数 <code>v_lock_key</code>。这样无论是“A 诉 B”还是“B 诉 A”，算出的都是<strong>同一把虚拟锁 Key</strong>！第二个事务必须在锁上阻塞等待第一个事务提交（<code>COMMIT</code> 后锁自动释放）；等它拿到锁再跑 <code>WITH RECURSIVE</code> 时，第一宗案子已经落盘可见，瞬间精准触发 <code>CONFLICT_BLOCKED</code>！</li>
+    </ul>
+  </div>
+
+  <details>
+    <summary>🔍 核心源码逐行精读：V010 冲突核查与咨询锁存储过程 + Java CyclicBarrier 双线程真实抢单</summary>
+<pre><code>-- [database/migrations/V010] Fail-Closed 校验 + 规范化实体对咨询锁 + 双向3跳防环递归
+v_ctx_firm := app_current_firm_id();
+v_ctx_lawyer := app_current_lawyer_id();
+IF session_user = 'lexvault_app' AND (v_ctx_firm IS NULL OR v_ctx_lawyer IS NULL) THEN
+    RAISE EXCEPTION 'SECURITY_VIOLATION: Transaction-scoped RLS context (SET LOCAL) is required.'
+        USING ERRCODE = '42501';
+END IF;
+
+-- 无论 A诉B 还是 B诉A，LEAST/GREATEST 保证映射到完全相同的 64 位锁键
+v_opp_key := COALESCE(p_opponent_entity_id::text, 'NONE');
+v_lock_key := hashtextextended(
+    p_firm_id::text || ':' ||
+    LEAST(p_client_entity_id::text, v_opp_key) || ':' ||
+    GREATEST(p_client_entity_id::text, v_opp_key), 0
+);
+PERFORM pg_advisory_xact_lock(v_lock_key);   -- 事务提交或回滚时内核自动解锁，永不死锁残留
+
+-- 递归项核心环路保护：
+WHERE og.depth &lt; 3
+  AND NOT (next_ent.entity_id = ANY(og.path_ids))</code></pre>
+<pre><code>// [services/core-java/.../conflict/ConflictService.java]
+// 用 Java CyclicBarrier(2) 让两个独立数据库事务线程在同一微秒起跑，现场验证咨询锁仲裁！
+CyclicBarrier barrier = new CyclicBarrier(2);
+// Branch-A: client=A, opponent=B  vs  Branch-B: client=B, opponent=A
+// 两个线程均各自绑定自己的 RlsContextHolder 与独立数据库事务，在 barrier.await() 齐步起跑
+// 严格断言：clearCount == 1 && blockedCount == 1（绝不同时放行对立双案）</code></pre>
+  </details>
+</section>
+
+    
+<!-- Chapter 5: Immutable Finance & Red-Ink -->
+<section class="chapter" id="sec-ch5">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 5 章 · 数据库内核机制三</span><h2>不可变财务账本、行锁防超核、幂等键与红冲冲正</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch5">标记本章已掌握</button>
+  </div>
+
+  <div class="callout zero">
+    <div class="callout-title">💰 零基础秒懂财务数据库铁律：为什么不能直接 <code>UPDATE</code> 或 <code>DELETE</code> 收款记录？</div>
+    <p>在真实律所财务与会计审计中，<strong>改掉或删掉一笔已入账的收款记录属于严重违规</strong>（会导致对账单与银行回单死无对证）。正规做法叫<strong>不可变追加账本（Append-Only Ledger）+ 红字冲正（Red-Ink Reversal）</strong>：填错了 6 万元？原 <code>+60,000</code> 凭证永久留存，再新增一笔 <code>-60,000</code> 的红冲凭证指向原单，两者抵消归零，账单余额自动退回，审计链路清清楚楚！</p>
+  </div>
+
+  <h3>5.1 财务四重内核级防线（每一重都在 PostgreSQL 里物理落地）</h3>
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>防线 1 · 权限回收（V007）</h4>
+      <p><code>GRANT SELECT, INSERT ON payment_ledger TO lexvault_app;</code><br><code>REVOKE UPDATE, DELETE ON payment_ledger FROM lexvault_app;</code><br>业务账号连改删的权限都没有，企图执行直接报 <code>InsufficientPrivilege</code>。</p>
+    </div>
+    <div class="mini-card">
+      <h4>防线 2 · 不可变触发器（V006）</h4>
+      <p><code>trg_payment_ledger_immutable BEFORE UPDATE OR DELETE</code>：哪怕有人用超级管理员 <code>lexvault_migrator</code> 强改流水，触发器依然抛出 <code>AUDIT_VIOLATION (P0001)</code> 硬拦！</p>
+    </div>
+    <div class="mini-card">
+      <h4>防线 3 · 正负符号与引用组合 CHECK（V004）</h4>
+      <p>强制 <code>RECEIPT</code> 金额必 <code>&gt; 0</code> 且 <code>ref_ledger_id IS NULL</code>；<code>REVERSAL_RED_INK</code> 金额必 <code>&lt; 0</code> 且 <code>ref_ledger_id IS NOT NULL</code>，杜绝畸形脏凭证。</p>
+    </div>
+    <div class="mini-card">
+      <h4>防线 4 · 防重复红冲部分唯一索引（V004）</h4>
+      <p><code>CREATE UNIQUE INDEX uq_payment_ledger_single_reversal ON payment_ledger (ref_ledger_id) WHERE entry_type = 'REVERSAL_RED_INK';</code><br>同一笔收款若被红冲第二次，内核直接报 <code>23505 UniqueViolation</code>！</p>
+    </div>
+  </div>
+
+  <h3>5.2 <code>sp_allocate_payment()</code> 与 <code>sp_reverse_payment()</code> 逐行剖析（V010 加固版）</h3>
+  <details open>
+    <summary>🔍 核心 SQL 精读：为什么必须先 <code>FOR UPDATE</code> 再查幂等键？为什么先 <code>INSERT</code> 红冲再验负余额？</summary>
+<pre><code>-- [database/migrations/V010] sp_allocate_payment 核心执行顺序：
+-- Step 1: 校验 SET LOCAL 身份上下文（防 lexvault_app 无上下文越权）
+-- Step 2: 先对目标账单加排他行锁（把高并发同账单核销与同幂等键重试全部串行化！）
+SELECT fi.invoice_id, fi.firm_id, fi.case_id, fi.total_amount, fi.paid_amount, fi.status
+INTO v_invoice
+FROM fee_invoices fi
+WHERE fi.invoice_id = p_invoice_id AND fi.firm_id = p_firm_id
+FOR UPDATE;
+
+-- Step 3: SECURITY INVOKER 查 cases 表，自动继承 PostgreSQL FORCE RLS 保密墙！
+IF NOT EXISTS (SELECT 1 FROM cases c WHERE c.case_id = v_invoice.case_id) THEN
+    RAISE EXCEPTION 'CASE_ACCESS_DENIED: ...' USING ERRCODE = '42501';
+END IF;
+
+-- Step 4: 租户内幂等键查重（放在行锁之后，并发同键重试也能优雅返回 was_idempotent=true）
+SELECT pl.ledger_id INTO v_existing_ledger
+FROM payment_ledger pl
+WHERE pl.firm_id = p_firm_id AND pl.idempotency_key = p_idempotency_key;
+IF v_existing_ledger IS NOT NULL THEN
+    RETURN QUERY SELECT v_existing_ledger, v_invoice.status, v_invoice.paid_amount, true;
+    RETURN;
+END IF;
+
+-- Step 5: 防超额核销校验（+ 表级 CHECK 双保险）
+IF v_invoice.paid_amount + p_amount &gt; v_invoice.total_amount THEN
+    RAISE EXCEPTION 'OVERPAYMENT_BLOCKED: ...' USING ERRCODE = 'P0001';
+END IF;
+
+-- Step 6: 同事务写 payment_ledger + invoice_allocations + 更新 fee_invoices.paid_amount/status</code></pre>
+<p><strong>💡 细节点睛（答辩杀手锏）</strong>：在 <code>sp_reverse_payment()</code> 中，我们故意把 <code>INSERT INTO payment_ledger ('REVERSAL_RED_INK', ...)</code> 写在余额下溢检查之前（同在一个 ACID 事务中，若后续报错会自动回滚）。这样当有人恶意对同一笔收款发起第二次红冲时，会<strong>优先精准命中部分唯一索引 <code>uq_payment_ledger_single_reversal</code> 抛出 <code>23505 DUPLICATE_CONFLICT</code></strong>，语义最准确！</p>
+  </details>
+</section>
+
+<!-- Chapter 6: Indexes, Temporal, Partitioning, MV -->
+<section class="chapter" id="sec-ch6">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 6 章 · 数据库内核机制四</span><h2>多模索引、时态排他约束、按月分区与无锁物化视图</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch6">标记本章已掌握</button>
+  </div>
+
+  <h3>6.1 一张表吃透 PostgreSQL 四大索引家族</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>索引类型</th><th>底层数据结构与直觉类比</th><th>本项目具体落点</th><th>加速实测效果</th></tr></thead>
+      <tbody>
+        <tr><td><strong>B-Tree</strong></td><td>平衡多路搜索树（像字典目录），支持 <code>=</code>、<code>&lt;</code>、<code>&gt;</code>、<code>ORDER BY</code> 与 <code>WHERE</code> 部分索引</td><td>全部主键/外键、<code>idx_milestones_firm_redline WHERE status='PENDING'</code>、<code>idx_outbox_pending</code>、V008 5 个时间倒序索引</td><td>50 万行下 Top-N 翻页亚毫秒级</td></tr>
+        <tr><td><strong>GIN</strong></td><td>通用倒排索引（像书尾关键词索引页：词 → 出现在哪些行）</td><td>① <code>document_chunks.segmented_tsv</code> / <code>statute_versions.segmented_tsv</code>（全文检索）；② <code>clients.normalized_name gin_trgm_ops</code>（三元组模糊查重）</td><td>客户模糊查重 12.88ms → <strong>1.19ms（10.82x）</strong></td></tr>
+        <tr><td><strong>GiST</strong></td><td>广义搜索树（把区间/几何图形用外接框分层组织），支持 <code>@&gt;</code> 包含与 <code>&amp;&amp;</code> 重叠检测</td><td><code>statute_versions.effective_period</code>（<code>idx_statute_ver_period_gist</code> + <code>EXCLUDE USING gist</code> 排他约束）</td><td>物理禁止法条生效期重叠 + 基准日瞬间定位生效法条</td></tr>
+        <tr><td><strong>HNSW</strong></td><td>分层可导航小世界图（多层高速路网，顶层大步跳、底层细搜索），专攻高维向量 ANN</td><td><code>document_chunks.embedding</code> &amp; <code>statute_versions.embedding</code>（<code>vector_cosine_ops</code>, <code>m=16, ef_construction=64</code>）</td><td>20 万 1024 维向量 P95 571.46ms → <strong>5.91ms（96.7x）</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.2 时态法条排他约束（<code>btree_gist</code>）与单 SQL 混合检索（RRF <i>k</i> = 60）</h3>
+  <div class="callout zero">
+    <div class="callout-title">⏳ 为什么传统 <code>UNIQUE</code> 约束管不了“时间区间不重叠”？</div>
+    <p>如果 2018 版公司法有效期是 <code>[2018-10-26, 2024-07-01)</code>，有人误录入一条 <code>[2024-01-01, 2025-01-01)</code>，两者的起止日期值并<strong>不相等</strong>，普通 <code>UNIQUE</code> 约束根本拦不住！PostgreSQL 的 <code>btree_gist</code> 扩展允许把标量相等（<code>statute_id WITH =, article_no WITH =</code>）和范围重叠（<code>effective_period WITH &amp;&amp;</code>）写进同一条 <strong><code>EXCLUDE USING gist</code></strong> 约束里，从数据库内核彻底消灭“同一天出现两条冲突法条”的可能。</p>
+  </div>
+  <p><strong>单条 SQL 混合检索 <code>hybrid_legal_search()</code> 的数学核心——RRF（倒数排名融合）</strong>：</p>
+  <ul>
+    <li><strong>为什么不能只用关键词（FTS）？</strong> 律师问“违约金太高能不能调低”，法条原文写的是“过分高于造成的损失……适当减少”，字面重合度极低，纯 FTS 在口语题上 Recall 只有 <strong>5%</strong>。</li>
+    <li><strong>为什么不能只用向量（Vector）？</strong> 律师精确问“《民法典》第五百八十五条”，纯向量在真实神经模型下容易把邻近的 584/586 条排在前面。</li>
+    <li><strong>RRF 融合公式</strong>：对同一条候选文档，分别取它在 FTS 里的排名 <i>r</i><sub>fts</sub> 和在向量检索里的排名 <i>r</i><sub>vec</sub>，计算综合得分：
+      <code>rrf_score = COALESCE(1.0 / (60.0 + r_fts), 0) + COALESCE(1.0 / (60.0 + r_vec), 0)</code>。
+      平滑常数 <i>k</i> = 60 源自信息检索经典论文（Cormack et al., 2009），无需人工校准不同检索引擎的分数尺度，只要文档在两路同时靠前，得分就会自然跃升到榜首！</li>
+    <li><strong>完整执行链（V008 调优版）</strong>：<code>SET LOCAL hnsw.iterative_scan='strict_order'</code> → <code>authorized_cases</code>（按当前律师 RLS 授权案半连接）→ <code>candidate_chunks</code> → 并行算 <code>fts_chunks</code> &amp; <code>vec_chunks</code> → <code>FULL OUTER JOIN</code> 算 RRF → 同步检索 <code>sv.effective_period @&gt; p_as_of_date</code> 的生效法条 → <code>UNION ALL</code> 按 <code>rrf_score DESC</code> 返回 Top-K！</li>
+  </ul>
+
+  <h3>6.3 按月 Range 分区表（<code>audit_trace_logs</code>）与无锁物化视图（<code>mv_firm_kpi_summary</code>）</h3>
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>📅 按月 Range 分区表与分区裁剪</h4>
+      <ul>
+        <li>父表声明 <code>PARTITION BY RANGE (created_at)</code>，预建 <code>2026_01</code> ~ <code>2027_02</code> 共 14 个月度子分区 + <code>DEFAULT</code> 兜底分区。</li>
+        <li><strong>必考考点</strong>：主键必须含分区键 <code>PRIMARY KEY (log_id, created_at)</code>，否则 PG 无法在各子分区独立保障全局唯一性。</li>
+        <li><strong>收益</strong>：查 2026 年 6 月日志时，优化器裁剪掉其余 14 个分区，50 万行下逻辑读从 10,645 块降到 <strong>936 块（-91.21% I/O）</strong>。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>📊 无锁刷新物化视图（CONCURRENTLY）</h4>
+      <ul>
+        <li>聚合 <code>lawyers</code> + <code>cases</code> + <code>billing_agreements</code> + <code>fee_invoices</code> + <code>time_entries</code> + <code>audit_trace_logs</code> 6 张表，计算创收、回款率、工时产值与 AI Token 消耗。</li>
+        <li><strong>必考考点</strong>：必须建唯一索引 <code>uq_mv_firm_kpi_summary (firm_id, lawyer_id)</code> 才能执行 <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code>（且该命令必须在显式事务块之外执行，见 <code>refresh_kpi_mv.py</code> 的 <code>autocommit=True</code>）。</li>
+        <li><strong>V010 修复</strong>：用独立子查询 <code>ba_agg</code> 替换原 <code>SUM(DISTINCT ba.contract_amount)</code>，彻底消除同金额合同被误去重的统计缺陷。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Chapter 7: Cross-Service Java + Python -->
+<section class="chapter" id="sec-ch7">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 7 章 · 跨服务代码主干精讲</span><h2>Java 核心事务 + Outbox 发件箱 + Python AI 引擎全链路</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch7">标记本章已掌握</button>
+  </div>
+
+  <h3>7.1 链路一：跨语言 JWT 认证与事务级 RLS 透传</h3>
+  <ol>
+    <li><strong>登录签发（Java <code>AuthService</code> + <code>JwtService</code>）</strong>：校验邮箱与 BCrypt 密码哈希后，用共享密钥 <code>JWT_SECRET</code> 签发 HS256 JWT，Payload 内嵌 <code>sub(lawyer_id)</code>、<code>firm_id</code>、<code>role</code>、<code>hourly_rate</code> 等字段（有效期 24 小时）。</li>
+    <li><strong>Java 请求拦截（<code>JwtAuthenticationFilter</code> → <code>RlsDataSourceTransactionManager</code>）</strong>：每个请求进入时解析 Bearer Token，写入 <code>SecurityContextHolder</code> 与 <code>RlsContextHolder</code>（<code>ThreadLocal</code>），并在 <code>finally</code> 块强制清理防线程复用污染；进入 <code>@Transactional</code> 方法时，自定义事务管理器 <code>doBegin()</code> 立刻执行 <code>SET LOCAL</code>。</li>
+    <li><strong>Python 请求拦截（<code>app/security.py</code> → <code>app/db.py</code>）</strong>：FastAPI 依赖 <code>get_current_lawyer()</code> 用同一把 <code>JWT_SECRET</code> 验签（无需跨服务调 Java！），业务方法通过 <code>async with db.lawyer_transaction(lawyer) as conn:</code> 开启事务并执行完全一致的 <code>set_config(..., true)</code>。</li>
+  </ol>
+
+  <h3>7.2 链路二：文书上传 → Outbox 发件箱 → Redis Stream → Python 幂等向量化</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>步骤</th><th>执行组件与源码文件</th><th>做了什么（核心一致性保障）</th></tr></thead>
+      <tbody>
+        <tr><td><strong>① 校验与升版锁</strong></td><td>Java <code>DocumentService.uploadDocument()</code></td><td>先走 RLS 确认律师有权访问该案；若是上传 v2 新版，用 <code>FOR UPDATE</code> 锁住 <code>documents</code> 主行防并发版本号冲突，并把旧版切片翻转为 <code>is_latest_version = false</code>。</td></tr>
+        <tr><td><strong>② 存储与 SHA-256</strong></td><td>Java <code>LocalDocumentStorageService.store()</code></td><td>清洗路径防目录穿越、计算二进制 64 位 SHA-256 防篡改指纹写入共享目录 <code>storage/</code>；并注册 <code>afterCompletion</code> 钩子：<strong>若数据库事务回滚自动删掉磁盘孤儿文件</strong>。</td></tr>
+        <tr><td><strong>③ 同事务写 Outbox</strong></td><td>Java <code>DocumentMapper</code> + <code>OutboxMapper</code></td><td>在<strong>同一个 PostgreSQL ACID 事务</strong>里写 <code>document_versions(PENDING)</code> 和 <code>outbox_events(NEW)</code>，彻底消除“库写了消息丢了”的双写不一致。</td></tr>
+        <tr><td><strong>④ 实时+兜底投递</strong></td><td>Java <code>OutboxRelayService.relayPendingBatch()</code></td><td>事务提交后 <code>afterCommit</code> 立即触发投递，同时后台每 3 秒 <code>@Scheduled</code> 用 <code>FOR UPDATE SKIP LOCKED</code> 捞取漏网事件，调用 Redis <code>XADD lexvault:doc_events</code> 并将状态改为 <code>SENT</code>。</td></tr>
+        <tr><td><strong>⑤ 异步解析与幂等入库</strong></td><td>Python <code>DocumentIngestWorker</code> + <code>doc_parser.py</code></td><td>通过 Redis Stream 消费者组 <code>XREADGROUP</code> 拉取事件 → 用 <code>PyMuPDF</code>(PDF) / <code>python-docx</code>(Word) 解析出带 <code>(page_no, para_index)</code> 锚点的段落 → <code>jieba</code> 预分词 + 1024 维向量化 → 在上传者 RLS 事务下用 <code>ON CONFLICT (version_id, page_no, para_index) DO NOTHING</code> 幂等写 <code>document_chunks</code> → 回写 <code>INDEXED</code> / <code>DONE</code> → <code>XACK</code> 确认。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>7.3 链路三：时态法律 RAG + 两级语义缓存 + DeepSeek-V4 + 引文护栏</h3>
+  <ol>
+    <li><strong>第一关 · Redis 两级语义缓存（<code>semantic_cache.py</code>）</strong>：
+      <ul>
+        <li><strong>安全作用域隔离</strong>：公开纯法条问答作用域为 <code>pub:{as_of_date}:{include_statutes}</code>；涉及具体案件时严格绑定 <code>case:{firm_id}:{lawyer_id}:{case_id}:{as_of_date}</code>，<strong>绝对杜绝缓存击穿保密墙</strong>。</li>
+        <li><strong>两级命中</strong>：先查规范化去标点后的 SHA-256 精确键（<code>EXACT_HIT</code>，实测 <strong>0.79 ms</strong>）；未命中再与该作用域最近 64 条缓存向量做余弦点积，相似度 <strong>≥ 0.94</strong> 触发 <code>SEMANTIC_HIT</code>，省去 100% 大模型 Token。</li>
+      </ul>
+    </li>
+    <li><strong>第二关 · PostgreSQL 单 SQL 时态混合检索 + 领域 Rerank（<code>rag_service.py</code>）</strong>：调用 <code>hybrid_legal_search()</code> 召回候选，再综合 RRF 分数、余弦相似度、精确法条号命中奖励（+0.35）、双路命中奖励（+0.10）重排取 Top-K。</li>
+    <li><strong>第三关 · DeepSeek-V4 流式生成与引文护栏（<code>llm.py</code> + <code>verify_and_guard_citations</code>）</strong>：
+      <ul>
+        <li>优先调用 <code>https://api.deepseek.com/v1/chat/completions</code>（模型 <code>deepseek-flash</code>，即 <code>DeepSeek-V4.1-Flash-1214</code>）通过 SSE 实时逐字推送到前端，并在输出完成后用正则核验每一个 <code>[...]</code> 角标是否在本次真实召回列表中，任何捏造角标自动剥离并记录在 <code>stripped_hallucinated_labels</code>。</li>
+        <li>若断网或超时（45s），自动平滑降级到内置零幻觉规则合成器，答辩永不白屏报错。</li>
+      </ul>
+    </li>
+  </ol>
+
+  <h3>7.4 链路四：4 步 PG Checkpoint Agent + HITL 人工审批闭环</h3>
+  <p><code>CaseReviewAgent.run_review()</code>（Python）只负责深度阅读卷宗、跨法条比对并产出 3 类冻结 Schema 的待审提案（<code>ADD_MILESTONE</code> 诉讼时效红线 / <code>CONTRACT_RISK_FLAG</code> 合同风险预警 / <code>DRAFT_TIME_ENTRY</code> 工时草稿），每一步落盘 <code>ai_agent_checkpoints</code>，提案落盘 <code>ai_action_proposals(status='PENDING')</code>。执业律师在前端审阅原文定位后点「批准」，Java 的 <code>ProposalApprovalService.approveProposal()</code> 执行 <code>SELECT ... FOR UPDATE</code> 锁住提案防重复审批 → 在单事务内正式写入 <code>case_milestones</code> 或 <code>time_entries</code>（带 <code>source_proposal_id</code> 溯源外键）→ 更新提案为 <code>APPROVED</code> → 写入 <code>HITL_APPROVAL</code> 审计分区表！</p>
+</section>
+
+<!-- Chapter 8: Frontend, X-Ray & Sandbox Reset -->
+<section class="chapter" id="sec-ch8">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 8 章 · 前端体验与答辩演示机制</span><h2>前端架构、Engine X-Ray 与“刷新自动复原”深度解析</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch8">标记本章已掌握</button>
+  </div>
+
+  <h3>8.1 7 页低密度工作台与本次新增能力一览</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>顶栏页签</th><th>对应页面文件</th><th>核心演示操作与底层触发的数据库机制</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1. 股权穿透</strong></td><td><code>CasesConflictPage.tsx</code></td><td>客户 <code>pg_trgm</code> 模糊查重 + React Flow 股权图谱 + 立项触发 3 跳递归冲突核查（含绝密案脱敏与循环持股收敛）</td></tr>
+        <tr><td><strong>2. 并发抢单</strong></td><td><code>ConcurrencyLabPage.tsx</code></td><td>一键触发 Java <code>CyclicBarrier</code> 双线程同时立项“A诉B / B诉A”，直观展示 <code>pg_advisory_xact_lock</code> 严格 1 过 1 拦</td></tr>
+        <tr><td><strong>3. 时态审理</strong></td><td><code>CaseWorkspacePage.tsx</code></td><td>左栏卷宗原文定位 + 上传升版触发 Outbox→Redis Stream→Python 向量化 + 右栏切换 2023/2025 基准日演示 DeepSeek-V4 流式时态 RAG 与语义缓存</td></tr>
+        <tr><td><strong>4. AI 审批</strong></td><td><code>HitlReviewPage.tsx</code></td><td>启动 4 步 PG Checkpoint 办案审查 Agent → 审阅提案引用 → 点击批准经 Java ACID 原子落库至诉讼节点/工时表</td></tr>
+        <tr><td><strong>5. 红冲财务</strong></td><td><code>FinancePage.tsx</code></td><td>应收账单行锁核销 + 重复幂等键防重放 + 超额拦截 + 不可变流水一键负向红冲 + 合伙人无锁物化视图 KPI 看板</td></tr>
+        <tr><td><strong>6. 保密墙</strong></td><td><code>SecurityLabPage.tsx</code></td><td>一键切换张伟/李敏/王合规发起 3 种 SQL/AI 越权攻击；<strong>【本次新增】「承办律师授权管理」子页</strong>，现场给李敏动态授权/撤销 Project Falcon 并实时看 RLS 变化；查看按月分区审计日志</td></tr>
+        <tr><td><strong>7. 系统评测</strong></td><td><code>BenchmarksPage.tsx</code></td><td>ECharts 可视化呈现 84 万行满载库 4 组量化实验报告（HNSW 曲线、分区裁剪、60 题 RAG、100 并发锁、RLS 红蓝回放）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>8.2 Engine X-Ray 透视抽屉机制</h3>
+  <p>前端 <code>lib/api.ts</code> 在每一次 REST 与 SSE 请求返回时，都会统一解析 <code>X-Engine-Trace</code> Base64 响应头并压入全局轨迹流（最多保留 60 条），由 <code>EngineXRay.tsx</code> 渲染为面向评委的“白话引擎解说 + 真实底层遥测”（本次已修复了 <code>/ai/agents/</code> 路径匹配并新增了 <code>/cases/.../members</code> 授权解说）。</p>
+
+  <h3>8.3 「刷新自动复原（<code>autoResetOnReload</code>）」机制全解析（答辩必熟！）</h3>
+  <div class="callout warn">
+    <div class="callout-title">🔄 为什么保留它？怎么给评委讲清它？怎么 30 秒现场自证“真落盘”？</div>
+    <ol>
+      <li><strong>为什么必须有它</strong>：答辩彩排和面对多组评委时，如果你刚把 10 万账单核销红冲完、刚给李敏开完授权、刚跑完并发抢单，数据库状态已经被改脏了。如果手动重灌整个 84 万库要等 85 秒；而 <code>sp_reset_demo_sandbox()</code> 按主键前缀过滤（<code>NOT LIKE 'a000000%'</code>），<strong>320 毫秒</strong>就能只把演练增量干净回滚、<strong>完整保留 84 万压测底库</strong>！</li>
+      <li><strong>可控开关就在右上角</strong>：点击顶栏最右侧的<strong>律师头像下拉菜单</strong>，里面有一个醒目的勾选框 <strong>「浏览器刷新自动复原演练数据」</strong>（<code>App.tsx:266-277</code>）。平时彩排保持勾选，按 F5 瞬间回归初始态；</li>
+      <li><strong>评委要求“刷新证明持久化”时的绝杀演示</strong>：当着老师的面点开右上角头像 → <strong>取消勾选</strong> → 做一笔收款核销或审批提案 → 直接 F5 刷新页面（或切到终端查 PostgreSQL 表），数据安然无恙留在库里！演完点顶栏 <strong>「复原数据」</strong> 按钮一键归位。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- Chapter 9: 4 Benchmarks & Honest Boundaries -->
+<section class="chapter" id="sec-ch9">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 9 章 · 84 万行压测与 4 组量化实验</span><h2>核心实测数据速记与评委深挖时的“诚实加分口径”</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch9">标记本章已掌握</button>
+  </div>
+
+  <p>压测底库通过 <code>benchmarks/seed_scale_data.py</code>（耗时 84.76 秒，使用二进制 COPY 批量灌入）真实构建于本地 PostgreSQL 17：<strong>5,009 客户主体、12,003 股权边（含 10 组环）、10,002 案件、200,002 条 1024 维文档切片、85,000+ 财务记录、500,002 条按月分区审计日志</strong>（15,001 张账单全局守恒 0 偏差）。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>实验编号与脚本</th><th>核心测试内容</th><th>关键实测数据（均落盘于 <code>benchmarks/results/*.json</code>）</th></tr></thead>
+      <tbody>
+        <tr><td><strong>实验 1A · 向量索引</strong><br><code>exp1_scale_index_perf.py</code></td><td>20 万 1024 维向量：Exact 全扫 vs HNSW(ef=20/40/64/128) vs IVFFlat(probes=5/10/20)</td><td>Exact P95 <strong>571.46ms</strong> → HNSW (ef=64) P95 <strong>5.91ms（加速 96.7x</strong>，建图 41.25s，占 1563MB）；IVFFlat (probes=10) P95 48.16ms（仅 11.87x）。</td></tr>
+        <tr><td><strong>实验 1B · 分区/图/MV</strong><br><code>exp1_scale_index_perf.py</code></td><td>50 万日志分区裁剪 + <code>pg_trgm</code> 模糊查重 + 循环持股递归 + 物化视图 KPI</td><td>分区裁剪 15→1 分区，逻辑 I/O 块 10,645→936（<strong>-91.21%</strong>）；<code>pg_trgm</code> 12.88→1.19ms（<strong>10.82x</strong>）；10 组循环持股 100% 收敛（<strong>1.94ms</strong>）；物化视图 49.85→0.36ms（<strong>138.5x</strong>，无锁刷新 165.27ms）。</td></tr>
+        <tr><td><strong>实验 2 · 60 题法律 RAG</strong><br><code>eval_rag.py</code></td><td>20 精确法条 + 20 口语争议 + 10 新旧法时态切换 + 10 越权攻击</td><td>FTS-only Recall 50% / 时态 40% → <strong>Hybrid+RRF+Rerank Recall@5 98%、MRR 0.9217、时态 100%、越权拦截 100%、平均 7.98ms</strong>；Exact 缓存 0.79ms 省 100% Token。</td></tr>
+        <tr><td><strong>实验 3 · 100 并发锁压测</strong><br><code>exp3_concurrency_stress.py</code></td><td>50/100 并发对立立项 + 50/100 并发冲 10 万账单核销</td><td>无锁对照组产生 <strong>25 笔对立脏案</strong>、财务超核 <strong>¥115 万（账实差 ¥122.5 万）</strong>；启用咨询锁与 <code>FOR UPDATE</code> 后 <strong>100 并发 0 脏案、0 超核、15,001 账单 0 偏差</strong>。</td></tr>
+        <tr><td><strong>实验 4 · 20 万规模 RLS 红蓝回放</strong><br><code>exp4_rls_redblue_replay.py</code></td><td>无上下文/无 WHERE 扫描 + 8 张表直攻 IDOR + 10 题 Prompt 注入 + 5 连接池 100 并发复用</td><td>累计 <strong>95 次越权攻击探针，0 行泄露、100% 拦截</strong>；5 根物理连接承压 100 并发交替复用，0 跨用户泄露、0 合法误杀。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-title">⚠️ 辅导老师独家叮嘱：4 个必须心里有底的“诚实事实边界”（防评委细查源码/JSON 翻车）</div>
+    <ol>
+      <li><strong>向量模型边界</strong>：压测 JSON 里记录的是 <code>hash_semantic_1024</code>（CPU 确定性 1024 维投影器），而非重型 GPU BGE-M3——架构、维度和 HNSW 索引完全按 BGE-M3 对齐，离线环境为了普通笔记本秒级复现采用轻量投影器，切真实 BGE-M3 仅需一行环境变量。</li>
+      <li><strong>合成向量分布特征</strong>：20 万条压测向量基于 37 个锚点加小幅高斯噪声生成，簇非常紧致，所以实验 1 里 IVFFlat 召回率显得异常高（100%），而真实高维语料下 HNSW 的综合延迟和召回率优势会更加明显。</li>
+      <li><strong><code>BenchmarksPage</code> 是静态工件读盘</strong>：系统评测页展示的是压测跑完落盘的 <code>benchmarks/results/*.json</code>（不是点开页面现场花 85 秒灌 84 万行再压测），如需现场验真随时可以在终端执行单个压测脚本或查看 <code>explain_analyze_logs.txt</code>。</li>
+      <li><strong><code>V008</code> CTE 的适用边界</strong>：<code>hybrid_legal_search</code> 用 <code>candidate_chunks AS MATERIALIZED</code> 针对单名律师授权 1~20 个案子极快（3.9ms），若未来面对同时授权上千个案子的超级合伙人，生产环境会增加阈值分支直接走 HNSW <code>iterative_scan</code>。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- Chapter 10: 30 Defense Q&As -->
+<section class="chapter" id="sec-ch10">
+  <div class="chapter-header">
+    <div><span class="chapter-num">第 10 章 · 答辩实战题库（30 题全覆盖）</span><h2>高频“夺命追问”与满分结构化应答卡（支持自测）</h2></div>
+    <button class="chapter-done-btn" data-sec="sec-ch10">标记本章已掌握</button>
+  </div>
+  <p>点击任意题目即可折叠/展开答案。建议复习第二遍时点下方<strong>「全部折叠（进入自测模式）」</strong>，看着问题自己口头讲一遍，再点开对照满分示范！</p>
+
+  <div class="filter-bar">
+    <input type="text" id="qaSearch" class="search-input" placeholder="搜考点关键词（如 RLS / 连接池 / 咨询锁 / 红冲 / 分区 / 物化视图 / DeepSeek / 范式）...">
+    <button class="chip active" data-qfilter="ALL">全部 (30)</button>
+    <button class="chip" data-qfilter="数据库理论与建表">理论与建表</button>
+    <button class="chip" data-qfilter="RLS 安全与权限">RLS 与安全</button>
+    <button class="chip" data-qfilter="并发事务与锁">并发与锁</button>
+    <button class="chip" data-qfilter="索引分区与性能">索引分区性能</button>
+    <button class="chip" data-qfilter="AI RAG 与 DeepSeek-V4">AI与DeepSeek</button>
+    <button class="chip" data-qfilter="工程架构与沙箱演练">架构与演练</button>
+    <button class="chip" id="toggleAllQa" style="border-color:var(--amber);color:var(--amber);">折叠全部（自测模式）</button>
+  </div>
+
+  <div id="qaList">
+    
+        <div class="qa-card" data-qcat="数据库理论与建表" data-qsearch="数据库理论与建表 1. 你的数据库一共有多少张表？满足第几范式（3nf）？有没有反范式设计，为什么？ 考察关系模式设计基本功、3nf 判定与工程权衡能力（设计报告 30 分核心项）。 全库共 22 张主表 + 1 张物化视图（mv_firm_kpi_summary），按 5 大业务域组织。主干表消除部分依赖（2nf）与传递依赖（3nf）；同时保留 5 处可控反范式：time_entries.rate_snapshot（历史费率快照防调薪改历史账）、fee_invoices.paid_amount（单行锁防超核）、documents.current_version_no / document_chunks.is_latest_version（避免 20 万向量检索做 max 聚合）、子表冗余 firm_id（rls 单表索引下推免 join）、segmented_tsv 存储生成列。 老师，本项目共设计了 22 张规范化业务表和 1 张合伙人经营物化视图，覆盖组织图谱、案件保密墙、文书与时态法条、不可变财务和 ai 审计五大域。整体严格满足第三范式（3nf），例如案件表只关联客户 id 而不在案件表重复存工商信息。但我们在 5 处做了刻意反范式：最典型的是工时表的 rate_snapshot——因为律师小时费率会逐年上涨，必须在填报当下快照留存，这是历史业务事实而非冗余；其次是账单表的 paid_amount 和切片表的 is_latest_version，分别用写时微成本换取高并发防超收和 20 万级向量检索的毫秒级响应。 可以顺手补一句：外键删除语义我们也做了严格区分——律所/律师/原收款凭证用 restrict 严防误删毁账，案件强附属子表用 cascade，ai 提案溯源用 set null 保留业务节点。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">1. 你的数据库一共有多少张表？满足第几范式（3NF）？有没有反范式设计，为什么？</div>
+              <div class="qa-meta"><span class="pill">数据库理论与建表</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察关系模式设计基本功、3NF 判定与工程权衡能力（设计报告 30 分核心项）。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>全库共 22 张主表 + 1 张物化视图（mv_firm_kpi_summary），按 5 大业务域组织。主干表消除部分依赖（2NF）与传递依赖（3NF）；同时保留 5 处可控反范式：time_entries.rate_snapshot（历史费率快照防调薪改历史账）、fee_invoices.paid_amount（单行锁防超核）、documents.current_version_no / document_chunks.is_latest_version（避免 20 万向量检索做 MAX 聚合）、子表冗余 firm_id（RLS 单表索引下推免 JOIN）、segmented_tsv 存储生成列。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师，本项目共设计了 22 张规范化业务表和 1 张合伙人经营物化视图，覆盖组织图谱、案件保密墙、文书与时态法条、不可变财务和 AI 审计五大域。整体严格满足第三范式（3NF），例如案件表只关联客户 ID 而不在案件表重复存工商信息。但我们在 5 处做了刻意反范式：最典型的是工时表的 rate_snapshot——因为律师小时费率会逐年上涨，必须在填报当下快照留存，这是历史业务事实而非冗余；其次是账单表的 paid_amount 和切片表的 is_latest_version，分别用写时微成本换取高并发防超收和 20 万级向量检索的毫秒级响应。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以顺手补一句：外键删除语义我们也做了严格区分——律所/律师/原收款凭证用 RESTRICT 严防误删毁账，案件强附属子表用 CASCADE，AI 提案溯源用 SET NULL 保留业务节点。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="数据库理论与建表" data-qsearch="数据库理论与建表 2. 为什么你们全库主键都用 uuid 而不是常见的自增整数 bigint / serial？ 考察主键选型安全意识与 b-tree 索引物理代价认知。 自增 id 存在极高的 idor 遍历风险（看到案件 1001 就能顺手试 1002 探绝密案），且不利于 java/python 跨服务预先生成唯一关联 id（如 outbox event_id、agent session_id）。uuid v4 128 位不可预测，配合 rls 构成纵深防护。 我们全库采用 postgresql 内置 pgcrypto 的 gen_random_uuid() 作为主键。核心原因是律所涉密场景下，自增整数极易被恶意遍历猜出隔壁绝密并购案 id；同时在 java 与 python 跨服务异步协作中，uuid 允许业务方在事务内无锁独立生成事件与会话 id。我们也清楚 uuid v4 随机写入会带来一定的 b-tree 页分裂开销，但在我们 1 万到 50 万行规模实测中完全可控，未来升级千万级可平滑替换为按时间递增的 uuidv7。 主动提到“b-tree 随机写入页分裂 + uuidv7 演进方向”，老师会立刻认可你懂底层存储原理！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">2. 为什么你们全库主键都用 UUID 而不是常见的自增整数 BIGINT / SERIAL？</div>
+              <div class="qa-meta"><span class="pill">数据库理论与建表</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察主键选型安全意识与 B-Tree 索引物理代价认知。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>自增 ID 存在极高的 IDOR 遍历风险（看到案件 1001 就能顺手试 1002 探绝密案），且不利于 Java/Python 跨服务预先生成唯一关联 ID（如 Outbox event_id、Agent session_id）。UUID v4 128 位不可预测，配合 RLS 构成纵深防护。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们全库采用 PostgreSQL 内置 pgcrypto 的 gen_random_uuid() 作为主键。核心原因是律所涉密场景下，自增整数极易被恶意遍历猜出隔壁绝密并购案 ID；同时在 Java 与 Python 跨服务异步协作中，UUID 允许业务方在事务内无锁独立生成事件与会话 ID。我们也清楚 UUID v4 随机写入会带来一定的 B-Tree 页分裂开销，但在我们 1 万到 50 万行规模实测中完全可控，未来升级千万级可平滑替换为按时间递增的 UUIDv7。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>主动提到“B-Tree 随机写入页分裂 + UUIDv7 演进方向”，老师会立刻认可你懂底层存储原理！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="数据库理论与建表" data-qsearch="数据库理论与建表 3. 你们的外键约束、check 约束、排他约束分别解决了什么实际问题？ 考察数据库三类完整性约束（实体/参照/用户定义）的真实落地，而非纸上谈兵。 参照完整性（foreign key）保引用一致；check 约束把财务守恒和状态机写死在引擎里（如 0 &lt;= paid_amount &lt;= total_amount、receipt&gt;0 且 ref_ledger_id is null / reversal_red_ink&lt;0 且 ref_ledger_id is not null）；排他约束（exclude using gist）解决普通 unique 搞不定的“时间区间不能重叠”问题。 三类完整性我们全部下沉到了 postgresql 内核：比如账单表用 check 保证实收永远在 0 到应收总额之间；收款流水表用组合 check 强制正向收款为正且无原单引用、红冲凭证为负且必须指向原收款单；最亮眼的是时态法条表 statute_versions，我们利用 btree_gist 扩展建了 exclude using gist 排他约束，物理层面杜绝同一法律的同一法条在同一天存在两个生效版本，这比应用层代码校验可靠得多。 可以举 s001 里的具体例子：2018 版公司法第二十八条有效期是 [2018-10-26, 2024-07-01)，2023 版第四十七条是 [2024-07-01, infinity)，半开区间严丝合缝，插入重叠日期会直接触发 postgresql exclusionviolation（23p01）！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">3. 你们的外键约束、CHECK 约束、排他约束分别解决了什么实际问题？</div>
+              <div class="qa-meta"><span class="pill">数据库理论与建表</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察数据库三类完整性约束（实体/参照/用户定义）的真实落地，而非纸上谈兵。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>参照完整性（FOREIGN KEY）保引用一致；CHECK 约束把财务守恒和状态机写死在引擎里（如 0 &lt;= paid_amount &lt;= total_amount、RECEIPT&gt;0 且 ref_ledger_id IS NULL / REVERSAL_RED_INK&lt;0 且 ref_ledger_id IS NOT NULL）；排他约束（EXCLUDE USING gist）解决普通 UNIQUE 搞不定的“时间区间不能重叠”问题。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">三类完整性我们全部下沉到了 PostgreSQL 内核：比如账单表用 CHECK 保证实收永远在 0 到应收总额之间；收款流水表用组合 CHECK 强制正向收款为正且无原单引用、红冲凭证为负且必须指向原收款单；最亮眼的是时态法条表 statute_versions，我们利用 btree_gist 扩展建了 EXCLUDE USING gist 排他约束，物理层面杜绝同一法律的同一法条在同一天存在两个生效版本，这比应用层代码校验可靠得多。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以举 S001 里的具体例子：2018 版公司法第二十八条有效期是 [2018-10-26, 2024-07-01)，2023 版第四十七条是 [2024-07-01, infinity)，半开区间严丝合缝，插入重叠日期会直接触发 PostgreSQL ExclusionViolation（23P01）！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="数据库理论与建表" data-qsearch="数据库理论与建表 4. 为什么选 postgresql 17 而不是大家常用的 mysql？ 考察技术选型的论证充分性（评分标准目标 4 占 10 分）。 pg 17 是“多模一体化数据库”：单引擎同时具备 force rls、pgvector hnsw 向量索引、pg_trgm 模糊查重、btree_gist 时态排他约束、数组防环 with recursive、声明式范围分区、concurrently 无锁物化视图。mysql 缺乏其中至少 5 项，强用 mysql 必须拼装 mysql + milvus + neo4j，导致跨库事务和权限一致性失控。 老师，律所场景同时涉及关系事务（财务账本）、图遍历（股权穿透）、向量语义检索（法律 rag）、时态区间过滤（新旧法条）和行级保密墙（chinese wall）。如果选 mysql，它没有原生 force rls、没有向量索引也没有范围排他约束，只能再外挂独立向量库和图库，不仅运维复杂，更致命的是独立向量库无法与关系库共享事务级 rls，极易造成权限同步延迟导致的绝密泄露。而 postgresql 17 单引擎即可把这五种模态统一在同一个 acid 事务和同一个 rls 防火墙下。 顺手点出“多模一体化消除跨库权限漂移”，这是本项目最核心的架构创新论点。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">4. 为什么选 PostgreSQL 17 而不是大家常用的 MySQL？</div>
+              <div class="qa-meta"><span class="pill">数据库理论与建表</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察技术选型的论证充分性（评分标准目标 4 占 10 分）。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>PG 17 是“多模一体化数据库”：单引擎同时具备 FORCE RLS、pgvector HNSW 向量索引、pg_trgm 模糊查重、btree_gist 时态排他约束、数组防环 WITH RECURSIVE、声明式范围分区、CONCURRENTLY 无锁物化视图。MySQL 缺乏其中至少 5 项，强用 MySQL 必须拼装 MySQL + Milvus + Neo4j，导致跨库事务和权限一致性失控。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师，律所场景同时涉及关系事务（财务账本）、图遍历（股权穿透）、向量语义检索（法律 RAG）、时态区间过滤（新旧法条）和行级保密墙（Chinese Wall）。如果选 MySQL，它没有原生 FORCE RLS、没有向量索引也没有范围排他约束，只能再外挂独立向量库和图库，不仅运维复杂，更致命的是独立向量库无法与关系库共享事务级 RLS，极易造成权限同步延迟导致的绝密泄露。而 PostgreSQL 17 单引擎即可把这五种模态统一在同一个 ACID 事务和同一个 RLS 防火墙下。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>顺手点出“多模一体化消除跨库权限漂移”，这是本项目最核心的架构创新论点。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="RLS 安全与权限" data-qsearch="rls 安全与权限 5. 什么是 postgresql 的 force rls？它和应用层写 where 条件有什么本质区别？ 本项目头号安全亮点，必考！ 应用层 where 属于“程序员自觉”，漏写一处、或者另一套微服务（python ai）忘了过滤就会全盘泄露；postgresql rls 是内核级查询重写（query rewrite），优化器在解析 sql 后强制把策略条件注入执行计划。force rls 确保即使表所有者也不能绕过（需配合运行时账号 nobypassrls）。 本质区别在于‘防线放在应用内存外还是数据库内核里’。应用层 where 一旦某条 sql 漏写，或者遭遇越权参数（idor）和跨案 ai prompt 注入，绝密数据就已经被读进应用内存了。而我们对 9 张核心表启用了 enable + force row level security，且业务后端只连无特权账号 lexvault_app（nosuperuser nobypassrls）。即便代码故意发一条不带任何 where 的 select * from document_chunks，postgresql 内核也会强制按当前事务身份过滤，无权行在离开数据库前就被静默拦截，返回 0 行。 强调你在安全攻防实验室里可以当场点“漏写 where 全表扫描”和“idor 直攻 project falcon”给老师看实测 0 行。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">5. 什么是 PostgreSQL 的 FORCE RLS？它和应用层写 WHERE 条件有什么本质区别？</div>
+              <div class="qa-meta"><span class="pill">RLS 安全与权限</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>本项目头号安全亮点，必考！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>应用层 WHERE 属于“程序员自觉”，漏写一处、或者另一套微服务（Python AI）忘了过滤就会全盘泄露；PostgreSQL RLS 是内核级查询重写（Query Rewrite），优化器在解析 SQL 后强制把策略条件注入执行计划。FORCE RLS 确保即使表所有者也不能绕过（需配合运行时账号 NOBYPASSRLS）。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">本质区别在于‘防线放在应用内存外还是数据库内核里’。应用层 WHERE 一旦某条 SQL 漏写，或者遭遇越权参数（IDOR）和跨案 AI Prompt 注入，绝密数据就已经被读进应用内存了。而我们对 9 张核心表启用了 ENABLE + FORCE ROW LEVEL SECURITY，且业务后端只连无特权账号 lexvault_app（NOSUPERUSER NOBYPASSRLS）。即便代码故意发一条不带任何 WHERE 的 SELECT * FROM document_chunks，PostgreSQL 内核也会强制按当前事务身份过滤，无权行在离开数据库前就被静默拦截，返回 0 行。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>强调你在安全攻防实验室里可以当场点“漏写 WHERE 全表扫描”和“IDOR 直攻 Project Falcon”给老师看实测 0 行。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="RLS 安全与权限" data-qsearch="rls 安全与权限 6. java 用 hikaricp、python 用连接池，多用户复用同一根数据库连接时，rls 会不会发生“身份串号”？ 极高频深挖题！专门检验你是否真懂 set 与 set local 的区别。 如果用会话级 set，变量绑定在 tcp 连接生命周期上，归还连接池后下一个人会继承上一个人的身份（严重事故）。本项目严格使用事务级 set_config('app.current_*', val, true)（第三个参数 true 等价于 set local），postgresql 内核保证 commit/rollback 时自动清除该变量；且未设置时 fail-closed 返回 null（0 行）。 这是连接池下做 rls 最容易踩的坑。如果我们用会话级的 set 命令，连接归还 hikaricp 后身份就会残留，造成张伟和李敏串号。我们的做法是重写了 spring 的 rlsdatasourcetransactionmanager.dobegin()，以及在 python 封装了 rls_transaction() 上下文管理器：严格在每个事务开启后调用 set_config(..., true)，第三个参数 true 等价于 set local，postgresql 会在事务提交或回滚的一瞬间自动销毁该变量。同时设计为 fail-closed，一旦新连接没注入上下文，app_current_firm_id() 返回 null，查询强制返回 0 行。我们在实验 4 里用 5 根物理连接承压 100 个并发交替请求，实测 0 串号、0 误杀。 可以补一句代码定位：java 在 rlsdatasourcetransactionmanager.java，python 在 app/db.py，测试在 lexvaultcoreintegrationtest.test02（4 根 hikaricp 跑 8 线程 24 并发）。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">6. Java 用 HikariCP、Python 用连接池，多用户复用同一根数据库连接时，RLS 会不会发生“身份串号”？</div>
+              <div class="qa-meta"><span class="pill">RLS 安全与权限</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>极高频深挖题！专门检验你是否真懂 SET 与 SET LOCAL 的区别。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>如果用会话级 SET，变量绑定在 TCP 连接生命周期上，归还连接池后下一个人会继承上一个人的身份（严重事故）。本项目严格使用事务级 set_config('app.current_*', val, true)（第三个参数 true 等价于 SET LOCAL），PostgreSQL 内核保证 COMMIT/ROLLBACK 时自动清除该变量；且未设置时 Fail-Closed 返回 NULL（0 行）。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">这是连接池下做 RLS 最容易踩的坑。如果我们用会话级的 SET 命令，连接归还 HikariCP 后身份就会残留，造成张伟和李敏串号。我们的做法是重写了 Spring 的 RlsDataSourceTransactionManager.doBegin()，以及在 Python 封装了 rls_transaction() 上下文管理器：严格在每个事务开启后调用 set_config(..., true)，第三个参数 true 等价于 SET LOCAL，PostgreSQL 会在事务提交或回滚的一瞬间自动销毁该变量。同时设计为 Fail-Closed，一旦新连接没注入上下文，app_current_firm_id() 返回 NULL，查询强制返回 0 行。我们在实验 4 里用 5 根物理连接承压 100 个并发交替请求，实测 0 串号、0 误杀。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以补一句代码定位：Java 在 RlsDataSourceTransactionManager.java，Python 在 app/db.py，测试在 LexVaultCoreIntegrationTest.test02（4 根 HikariCP 跑 8 线程 24 并发）。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="RLS 安全与权限" data-qsearch="rls 安全与权限 7. 既然 lexvault_app 能写 case_members 表，无权实习律师会不会直接 insert 一条记录把自己加进绝密案？ 超高含金量安全追问！（正是我们刚刚在 v010 修复的真实漏洞！） 早期策略如果只检查 firm_id，确实存在自我提权风险。v010 已经彻底堵死：拆分 case_members 的 insert/update/delete 策略，通过无递归的 security definer 函数 app_can_manage_case_members(case_id) 严格校验——只有该案的主办律师或已经是该案成员的合伙人/管理员才能增改删白名单。 老师这个问题非常敏锐！我们专门在 v010 安全加固迁移里封堵了这个自我提权风险。具体做法是把 case_members 的写策略细分为 insert、update、delete，并引入了一个无递归的 security definer 校验函数 app_can_manage_case_members(case_id)，内核强制验证操作人必须是该案主办律师（lead_lawyer_id）或同案授权合伙人。如果实习律师李敏尝试直接 insert into case_members 给自己加 project falcon 权限，postgresql 会直接抛出 42501 行安全违例拒绝写入——我们在 test_db_kernel.py 的第 11 项测试里专门做了自动化回归验证。 为什么辅助函数要用 security definer？因为如果在 case_members 的策略里直接普通查询 cases，而 cases 的策略又查 case_members，会触发 postgresql 无限递归报错；用受控的 security definer + set search_path = public, pg_temp 就能干净破环。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">7. 既然 lexvault_app 能写 case_members 表，无权实习律师会不会直接 INSERT 一条记录把自己加进绝密案？</div>
+              <div class="qa-meta"><span class="pill">RLS 安全与权限</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>超高含金量安全追问！（正是我们刚刚在 V010 修复的真实漏洞！）</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>早期策略如果只检查 firm_id，确实存在自我提权风险。V010 已经彻底堵死：拆分 case_members 的 INSERT/UPDATE/DELETE 策略，通过无递归的 SECURITY DEFINER 函数 app_can_manage_case_members(case_id) 严格校验——只有该案的主办律师或已经是该案成员的合伙人/管理员才能增改删白名单。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师这个问题非常敏锐！我们专门在 V010 安全加固迁移里封堵了这个自我提权风险。具体做法是把 case_members 的写策略细分为 INSERT、UPDATE、DELETE，并引入了一个无递归的 SECURITY DEFINER 校验函数 app_can_manage_case_members(case_id)，内核强制验证操作人必须是该案主办律师（lead_lawyer_id）或同案授权合伙人。如果实习律师李敏尝试直接 INSERT INTO case_members 给自己加 Project Falcon 权限，PostgreSQL 会直接抛出 42501 行安全违例拒绝写入——我们在 test_db_kernel.py 的第 11 项测试里专门做了自动化回归验证。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>为什么辅助函数要用 SECURITY DEFINER？因为如果在 case_members 的策略里直接普通查询 cases，而 cases 的策略又查 case_members，会触发 PostgreSQL 无限递归报错；用受控的 SECURITY DEFINER + SET search_path = public, pg_temp 就能干净破环。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="RLS 安全与权限" data-qsearch="rls 安全与权限 8. 为什么全库 22 张表只对 9 张开启了 force rls？另外 13 张表怎么保证不泄密？ 考察系统安全边界的全局把控（防止答不出另外几张表的隔离方式）。 9 张 force rls 表是全部案件正文、卷宗切片、工时、日程与 ai 上下文表（保密墙与 rag 泄露最高危区）；statutes/statute_versions 是国家公开只读法条库；firms/lawyers/clients/entity_relations 是全所公共主档（供跨所冲突核查）；billing_agreements/fee_invoices/payment_ledger/outbox_events 则通过在 sql 中 join cases 或在 security invoker 存储过程内查询 cases 自动继承保密墙，且 v010 已补齐了所有财务与发件箱查询的继承链路。 我们的 9 张 force rls 表精准覆盖了全部涉及案件正文、卷宗向量切片、诉讼日程、工时与 ai 提案的高敏表。其余表中，国家法律法规表是公开只读的；律所、律师和客户实体图谱用于全所利益冲突核查，不能按个人隐藏；而收费协议、账单、收款流水和 outbox 发件箱，我们在 java 查询里通过 join cases，以及在 v010 的收款/红冲存储过程里通过 security invoker 检查 cases 可见性，间接继承了 cases 表的保密墙隔离，同时在业务层校验了 can_view_finance 财务权限位。未来演进到多律所 saas 生产部署时，也可以一键给这些表补齐 firm_id 级租户 rls。 坦诚清晰地分出 4 类表（9 张核心 rls / 2 张公开只读 / 4 张冲突共享主档 / 财务与发件箱继承 rls），滴水不漏！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">8. 为什么全库 22 张表只对 9 张开启了 FORCE RLS？另外 13 张表怎么保证不泄密？</div>
+              <div class="qa-meta"><span class="pill">RLS 安全与权限</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察系统安全边界的全局把控（防止答不出另外几张表的隔离方式）。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>9 张 FORCE RLS 表是全部案件正文、卷宗切片、工时、日程与 AI 上下文表（保密墙与 RAG 泄露最高危区）；statutes/statute_versions 是国家公开只读法条库；firms/lawyers/clients/entity_relations 是全所公共主档（供跨所冲突核查）；billing_agreements/fee_invoices/payment_ledger/outbox_events 则通过在 SQL 中 JOIN cases 或在 SECURITY INVOKER 存储过程内查询 cases 自动继承保密墙，且 V010 已补齐了所有财务与发件箱查询的继承链路。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们的 9 张 FORCE RLS 表精准覆盖了全部涉及案件正文、卷宗向量切片、诉讼日程、工时与 AI 提案的高敏表。其余表中，国家法律法规表是公开只读的；律所、律师和客户实体图谱用于全所利益冲突核查，不能按个人隐藏；而收费协议、账单、收款流水和 Outbox 发件箱，我们在 Java 查询里通过 JOIN cases，以及在 V010 的收款/红冲存储过程里通过 SECURITY INVOKER 检查 cases 可见性，间接继承了 cases 表的保密墙隔离，同时在业务层校验了 can_view_finance 财务权限位。未来演进到多律所 SaaS 生产部署时，也可以一键给这些表补齐 firm_id 级租户 RLS。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>坦诚清晰地分出 4 类表（9 张核心 RLS / 2 张公开只读 / 4 张冲突共享主档 / 财务与发件箱继承 RLS），滴水不漏！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="RLS 安全与权限" data-qsearch="rls 安全与权限 9. 既然保密墙不让李敏看绝密案 project falcon，那李敏代理别人起诉蓝鲸资本时，怎么既拦住冲突又不泄密？ 律所行业“保密墙 vs 利益冲突”悖论，必考核心亮点！ sp_check_and_create_case_conflict_safe() 使用 security definer 绕过调用者视野穿透扫描全所活跃案件，但返回 json 时判断 cs.is_confidential，将绝密标题替换为 '[绝密案件-按保密墙脱敏]'，并在入口强制校验 set local 防止伪造 firm_id/lawyer_id。 这就是律所最经典的‘保密墙与利冲审查悖论’。如果纯按李敏的 rls 视角查，她看不到 project falcon 就会漏判冲突导致律所违法双代理；如果直接开放全所案件表，又会泄露 3.85 亿绝密并购。我们的解法是把审查逻辑封装进 security definer 存储过程 sp_check_and_create_case_conflict_safe()：它在数据库内核里受控扫描全所活跃案件和 3 跳股权图，但输出命中路径时执行脱敏分支——只要命中绝密案，标题强制替换为‘[绝密案件-按保密墙脱敏]’，完全隐藏 project falcon 字样。同时在过程开头强制校验 set local 上下文（v010 fail-closed），杜绝冒充他人立项。 顺便提一句：过程上写了 set search_path = public, pg_temp，这是 postgresql security definer 的防搜索路径劫持标准安全写法！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">9. 既然保密墙不让李敏看绝密案 Project Falcon，那李敏代理别人起诉蓝鲸资本时，怎么既拦住冲突又不泄密？</div>
+              <div class="qa-meta"><span class="pill">RLS 安全与权限</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>律所行业“保密墙 vs 利益冲突”悖论，必考核心亮点！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>sp_check_and_create_case_conflict_safe() 使用 SECURITY DEFINER 绕过调用者视野穿透扫描全所活跃案件，但返回 JSON 时判断 cs.is_confidential，将绝密标题替换为 '[绝密案件-按保密墙脱敏]'，并在入口强制校验 SET LOCAL 防止伪造 firm_id/lawyer_id。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">这就是律所最经典的‘保密墙与利冲审查悖论’。如果纯按李敏的 RLS 视角查，她看不到 Project Falcon 就会漏判冲突导致律所违法双代理；如果直接开放全所案件表，又会泄露 3.85 亿绝密并购。我们的解法是把审查逻辑封装进 SECURITY DEFINER 存储过程 sp_check_and_create_case_conflict_safe()：它在数据库内核里受控扫描全所活跃案件和 3 跳股权图，但输出命中路径时执行脱敏分支——只要命中绝密案，标题强制替换为‘[绝密案件-按保密墙脱敏]’，完全隐藏 Project Falcon 字样。同时在过程开头强制校验 SET LOCAL 上下文（V010 Fail-Closed），杜绝冒充他人立项。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>顺便提一句：过程上写了 SET search_path = public, pg_temp，这是 PostgreSQL SECURITY DEFINER 的防搜索路径劫持标准安全写法！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 10. 你的股权穿透递归 cte 怎么写？遇到 a 控股 b、b 又控股 a 的“循环持股”死循环怎么办？ 考察 with recursive 语法与图算法环路剪枝原理。 双向递归 cte（opp_graph 与 client_graph）：锚点 depth=0 初始化 path_ids = array[c.entity_id]；递归步沿 entity_relations 双向匹配 from/to，每步检查 depth &lt; 3 且 not (next_ent.entity_id = any(path_ids))，同时过滤 valid_from &lt;= current_date &lt;= valid_to。 我们用 postgresql 的 with recursive 分别从拟委托客户和拟起诉对手出发做双向 3 跳穿透。防死循环的核心是在递归过程中维护一个已访问节点数组 path_ids（uuid[]），每次向外扩展下一跳节点前，在 where 条件里用 not (next_ent.entity_id = any(path_ids)) 判断：只要该实体已经在当前路径里走过就立刻剪枝，同时把最大深度限制在 3 跳以内。我们在 s001 种子里预埋了‘循环控股甲 ↔ 循环控股乙’互相持股，在压测库里预埋了 10 组 3~4 元环，实测 100% 在 2 毫秒内安全收敛。 如果老师问为什么限制 3 跳？答：法律实务中 3 层穿透已能覆盖母公司→子公司→孙公司及实控人，超过 3 跳图边呈指数爆炸且法律强关联度骤降。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">10. 你的股权穿透递归 CTE 怎么写？遇到 A 控股 B、B 又控股 A 的“循环持股”死循环怎么办？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察 WITH RECURSIVE 语法与图算法环路剪枝原理。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>双向递归 CTE（opp_graph 与 client_graph）：锚点 depth=0 初始化 path_ids = ARRAY[c.entity_id]；递归步沿 entity_relations 双向匹配 from/to，每步检查 depth &lt; 3 且 NOT (next_ent.entity_id = ANY(path_ids))，同时过滤 valid_from &lt;= CURRENT_DATE &lt;= valid_to。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们用 PostgreSQL 的 WITH RECURSIVE 分别从拟委托客户和拟起诉对手出发做双向 3 跳穿透。防死循环的核心是在递归过程中维护一个已访问节点数组 path_ids（UUID[]），每次向外扩展下一跳节点前，在 WHERE 条件里用 NOT (next_ent.entity_id = ANY(path_ids)) 判断：只要该实体已经在当前路径里走过就立刻剪枝，同时把最大深度限制在 3 跳以内。我们在 S001 种子里预埋了‘循环控股甲 ↔ 循环控股乙’互相持股，在压测库里预埋了 10 组 3~4 元环，实测 100% 在 2 毫秒内安全收敛。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>如果老师问为什么限制 3 跳？答：法律实务中 3 层穿透已能覆盖母公司→子公司→孙公司及实控人，超过 3 跳图边呈指数爆炸且法律强关联度骤降。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 11. 两个律师同时立项互为原被告（a 诉 b 和 b 诉 a），怎么保证高并发下不会同时放行？ 考察并发控制、toctou 竞态与 postgresql 事务级咨询锁。 普通行锁无法锁定尚不存在的新案件，mvcc 快照读下两个事务会同时查到 0 冲突并双双 insert（toctou）。本项目对 (firm_id, least(client, opp), greatest(client, opp)) 计算 64 位哈希，调用 pg_advisory_xact_lock(v_lock_key) 强制串行化，提交自动释放。 在 mvcc 隔离级别下，两个并发事务去查还没插入的对手案件都会查到 0 冲突，这就是典型的 toctou 竞态，普通 select for update 也锁不住不存在的行。我们的解法是用 postgresql 事务级咨询锁 pg_advisory_xact_lock：把双方的实体 uuid 用 least 和 greatest 排序规范化后再哈希成 64 位整数锁键，这样‘a 诉 b’和‘b 诉 a’必然抢同一把锁。后到的事务必须等先到的事务提交后才能继续检查，此时第一宗案已经落盘可见，后到的立刻被拦下。实验 3 在 100 并发下实测 0 对立脏案，而无锁对照组在 50 并发就产生了 25 笔对立脏案。 拓展加分：为什么选 pg_advisory_xact_lock 而不是会话级 pg_advisory_lock？因为 xact 版本在事务 commit/rollback 时自动释放，连接异常断开也不会留下死锁孤儿锁，且天然兼容连接池！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">11. 两个律师同时立项互为原被告（A 诉 B 和 B 诉 A），怎么保证高并发下不会同时放行？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察并发控制、TOCTOU 竞态与 PostgreSQL 事务级咨询锁。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>普通行锁无法锁定尚不存在的新案件，MVCC 快照读下两个事务会同时查到 0 冲突并双双 INSERT（TOCTOU）。本项目对 (firm_id, LEAST(client, opp), GREATEST(client, opp)) 计算 64 位哈希，调用 pg_advisory_xact_lock(v_lock_key) 强制串行化，提交自动释放。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">在 MVCC 隔离级别下，两个并发事务去查还没插入的对手案件都会查到 0 冲突，这就是典型的 TOCTOU 竞态，普通 SELECT FOR UPDATE 也锁不住不存在的行。我们的解法是用 PostgreSQL 事务级咨询锁 pg_advisory_xact_lock：把双方的实体 UUID 用 LEAST 和 GREATEST 排序规范化后再哈希成 64 位整数锁键，这样‘A 诉 B’和‘B 诉 A’必然抢同一把锁。后到的事务必须等先到的事务提交后才能继续检查，此时第一宗案已经落盘可见，后到的立刻被拦下。实验 3 在 100 并发下实测 0 对立脏案，而无锁对照组在 50 并发就产生了 25 笔对立脏案。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>拓展加分：为什么选 pg_advisory_xact_lock 而不是会话级 pg_advisory_lock？因为 xact 版本在事务 COMMIT/ROLLBACK 时自动释放，连接异常断开也不会留下死锁孤儿锁，且天然兼容连接池！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 12. 财务收款核销是怎么防止“并发超额核销”和“网络重试重复扣款”的？ 考察悲观行锁 select ... for update、幂等键与 acid 事务设计。 sp_allocate_payment() 先对目标账单行执行 select ... for update 加排他行锁，把并发打到同一账单的请求严格排队；随后按 (firm_id, idempotency_key) 查幂等键（命中直接原样返回 was_idempotent=true，0 重复入账）；再校验 paid_amount + p_amount &lt;= total_amount（超额抛 overpayment_blocked），最后同事务写 payment_ledger + invoice_allocations + 更新 fee_invoices。 我们在存储过程 sp_allocate_payment() 里做了三重防线：第一，先用 select ... for update 锁住目标账单行，强制把并发请求串行化，避免两个事务同时读到旧余额导致超收；第二，通过银行回单唯一幂等键 idempotency_key 做防重放——哪怕前端或网络超时重试 10 次，查到已有流水直接返回原凭证 id 和 was_idempotent=true，绝不重复扣款；第三，账单表本身还兜底了一道 check (paid_amount &lt;= total_amount) 约束。实验 3 用 100 并发去冲一张 10 万账单（每笔 2.5 万），精准只放行 4 笔、拦截 96 笔超核，15,001 张账单全局借贷 0 偏差。 可以顺带对比实验 3 对照组：无行锁时 50 并发全放行，导致账单只记了 2.5 万、流水却记了 125 万，账实直接劈叉 122.5 万！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">12. 财务收款核销是怎么防止“并发超额核销”和“网络重试重复扣款”的？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察悲观行锁 SELECT ... FOR UPDATE、幂等键与 ACID 事务设计。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>sp_allocate_payment() 先对目标账单行执行 SELECT ... FOR UPDATE 加排他行锁，把并发打到同一账单的请求严格排队；随后按 (firm_id, idempotency_key) 查幂等键（命中直接原样返回 was_idempotent=true，0 重复入账）；再校验 paid_amount + p_amount &lt;= total_amount（超额抛 OVERPAYMENT_BLOCKED），最后同事务写 payment_ledger + invoice_allocations + 更新 fee_invoices。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们在存储过程 sp_allocate_payment() 里做了三重防线：第一，先用 SELECT ... FOR UPDATE 锁住目标账单行，强制把并发请求串行化，避免两个事务同时读到旧余额导致超收；第二，通过银行回单唯一幂等键 idempotency_key 做防重放——哪怕前端或网络超时重试 10 次，查到已有流水直接返回原凭证 ID 和 was_idempotent=true，绝不重复扣款；第三，账单表本身还兜底了一道 CHECK (paid_amount &lt;= total_amount) 约束。实验 3 用 100 并发去冲一张 10 万账单（每笔 2.5 万），精准只放行 4 笔、拦截 96 笔超核，15,001 张账单全局借贷 0 偏差。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以顺带对比实验 3 对照组：无行锁时 50 并发全放行，导致账单只记了 2.5 万、流水却记了 125 万，账实直接劈叉 122.5 万！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 13. 财务流水为什么不让 update/delete？如果会计填错金额怎么办？怎么防重复红冲？ 考察财务不可变账本设计、触发器与部分唯一索引（partial unique index）。 四重防线：v007 revoke update/delete 权限 + v006 before update or delete 触发器 trg_payment_ledger_immutable（连超管都被拦）+ 正负金额 check 约束 + 部分唯一索引 uq_payment_ledger_single_reversal on payment_ledger(ref_ledger_id) where entry_type='reversal_red_ink' 保证同一笔原收款只能被红冲一次。 符合企业会计准则和司法审计要求，财务凭证必须‘只增不改不删’。我们在数据库加了权限和触发器双锁：lexvault_app 没有改删权限，而且表上挂了 before update or delete 触发器，连数据库管理员直接改表都会抛出 audit_violation。如果确实填错了账，必须走红冲存储过程 sp_reverse_payment()：保留原正向凭证，原子追加一笔等额负向的 reversal_red_ink 红冲凭证指向原单，并同步回退账单已收金额。为防止有人把同一笔收款红冲两次造成倒扣，我们在 ref_ledger_id 上建了带 where entry_type='reversal_red_ink' 的部分唯一索引，二次红冲直接触发 uniqueviolation（23505）拦截。 这个‘部分唯一索引’是 postgresql 非常优雅的高级特性——只约束红冲行的 ref_ledger_id 唯一，不影响普通收款行的 null 值！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">13. 财务流水为什么不让 UPDATE/DELETE？如果会计填错金额怎么办？怎么防重复红冲？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察财务不可变账本设计、触发器与部分唯一索引（Partial Unique Index）。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>四重防线：V007 REVOKE UPDATE/DELETE 权限 + V006 BEFORE UPDATE OR DELETE 触发器 trg_payment_ledger_immutable（连超管都被拦）+ 正负金额 CHECK 约束 + 部分唯一索引 uq_payment_ledger_single_reversal ON payment_ledger(ref_ledger_id) WHERE entry_type='REVERSAL_RED_INK' 保证同一笔原收款只能被红冲一次。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">符合企业会计准则和司法审计要求，财务凭证必须‘只增不改不删’。我们在数据库加了权限和触发器双锁：lexvault_app 没有改删权限，而且表上挂了 BEFORE UPDATE OR DELETE 触发器，连数据库管理员直接改表都会抛出 AUDIT_VIOLATION。如果确实填错了账，必须走红冲存储过程 sp_reverse_payment()：保留原正向凭证，原子追加一笔等额负向的 REVERSAL_RED_INK 红冲凭证指向原单，并同步回退账单已收金额。为防止有人把同一笔收款红冲两次造成倒扣，我们在 ref_ledger_id 上建了带 WHERE entry_type='REVERSAL_RED_INK' 的部分唯一索引，二次红冲直接触发 UniqueViolation（23505）拦截。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>这个‘部分唯一索引’是 PostgreSQL 非常优雅的高级特性——只约束红冲行的 ref_ledger_id 唯一，不影响普通收款行的 NULL 值！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 14. 你们怎么保证“java 上传文书落库”和“python 异步解析向量化”之间不丢消息也不产生重复切片？ 考察分布式事务经典模式：transactional outbox + redis stream + 幂等消费。 java 在同一个 pg acid 事务内写入 document_versions 和 outbox_events(status='new')；提交后经 aftercommit 钩子实时推送（失败还有 @scheduled 定时轮询用 for update skip locked 捞取防并发重复推）到 redis stream；python worker 消费后写 document_chunks 用 on conflict (version_id, page_no, para_index) do nothing 保证绝对幂等，成功后才 xack；且 java 若事务回滚会自动删掉本地暂存文件防孤儿文件。 如果在 java 事务里直接调 python http 接口，一旦网络抖动或者 java 事务随后回滚，就会出现‘文件建了索引但数据库没记录’或者‘数据库有记录但没建索引’的分裂。我们采用经典的 transactional outbox（本地事务发件箱）模式：java 在同一个本地事务里写文书版本表和 outbox_events 表，事务提交成功后再经 redis stream 推送给 python worker，同时配了一个用 for update skip locked 抢任务的定时中继器做断网兜底。在消费端，document_chunks 建了 (version_id, page_no, para_index) 唯一约束，python 写入时用 on conflict do nothing，哪怕消息重投 100 次也绝不产生重复切片！ 可以点出 for update skip locked 的作用：多个中继器实例并发轮询发件箱时，自动跳过别人已锁住的行，既不阻塞也不重复派发。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">14. 你们怎么保证“Java 上传文书落库”和“Python 异步解析向量化”之间不丢消息也不产生重复切片？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察分布式事务经典模式：Transactional Outbox + Redis Stream + 幂等消费。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>Java 在同一个 PG ACID 事务内写入 document_versions 和 outbox_events(status='NEW')；提交后经 afterCommit 钩子实时推送（失败还有 @Scheduled 定时轮询用 FOR UPDATE SKIP LOCKED 捞取防并发重复推）到 Redis Stream；Python Worker 消费后写 document_chunks 用 ON CONFLICT (version_id, page_no, para_index) DO NOTHING 保证绝对幂等，成功后才 XACK；且 Java 若事务回滚会自动删掉本地暂存文件防孤儿文件。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">如果在 Java 事务里直接调 Python HTTP 接口，一旦网络抖动或者 Java 事务随后回滚，就会出现‘文件建了索引但数据库没记录’或者‘数据库有记录但没建索引’的分裂。我们采用经典的 Transactional Outbox（本地事务发件箱）模式：Java 在同一个本地事务里写文书版本表和 outbox_events 表，事务提交成功后再经 Redis Stream 推送给 Python Worker，同时配了一个用 FOR UPDATE SKIP LOCKED 抢任务的定时中继器做断网兜底。在消费端，document_chunks 建了 (version_id, page_no, para_index) 唯一约束，Python 写入时用 ON CONFLICT DO NOTHING，哪怕消息重投 100 次也绝不产生重复切片！</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以点出 FOR UPDATE SKIP LOCKED 的作用：多个中继器实例并发轮询发件箱时，自动跳过别人已锁住的行，既不阻塞也不重复派发。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="索引分区与性能" data-qsearch="索引分区与性能 15. 你们系统里一共用到了哪几种 postgresql 索引？分别适合什么查询场景？ 数据库原理核心必考题！必须一口气答全 4 类索引。 1. b-tree（等值/范围/排序/唯一性/部分索引 where status='pending'）；2. gin 倒排索引（两用：tsvector 全文检索 + pg_trgm 三元组模糊查重）；3. gist 广义搜索树（daterange 时态包含 @&gt; 与排他约束 &amp;&amp;）；4. hnsw 向量图索引（pgvector 1024 维余弦距离 &lt;=&gt; 近似最近邻 ann）。 我们根据不同数据模态精准匹配了 4 类 postgresql 原生索引：第一是 b-tree，用于主键、外键、时间倒序分页，以及像待办诉讼节点和待发 outbox 这样的部分索引（只索引少数活跃行，体积小极快）；第二是 gin 倒排索引，既用于 jieba 分词后的 tsvector 全文检索，也用于 clients.normalized_name 的 pg_trgm 三元组模糊查重（比全表 like 快 10.8 倍）；第三是 gist 索引，专门加速 statute_versions 的 daterange 时态区间包含查询并支撑排他约束；第四是 pgvector 的 hnsw 层次图索引，加速 20 万条 1024 维向量的余弦相似度检索，p95 延迟从全表 571ms 压到 5.91ms，提速 96.7 倍。 如果老师追问 gin 和 gist 区别：gin 是完全倒排索引，查得极快但写入更新代价稍高（适合读多写少的文本/三元组）；gist 是有损平衡树，原生支持几何/范围重叠判断（&amp;&amp;、@&gt;）和排他约束。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">15. 你们系统里一共用到了哪几种 PostgreSQL 索引？分别适合什么查询场景？</div>
+              <div class="qa-meta"><span class="pill">索引分区与性能</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>数据库原理核心必考题！必须一口气答全 4 类索引。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>1. B-Tree（等值/范围/排序/唯一性/部分索引 WHERE status='PENDING'）；2. GIN 倒排索引（两用：TSVECTOR 全文检索 + pg_trgm 三元组模糊查重）；3. GiST 广义搜索树（DATERANGE 时态包含 @&gt; 与排他约束 &amp;&amp;）；4. HNSW 向量图索引（pgvector 1024 维余弦距离 &lt;=&gt; 近似最近邻 ANN）。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们根据不同数据模态精准匹配了 4 类 PostgreSQL 原生索引：第一是 B-Tree，用于主键、外键、时间倒序分页，以及像待办诉讼节点和待发 Outbox 这样的部分索引（只索引少数活跃行，体积小极快）；第二是 GIN 倒排索引，既用于 jieba 分词后的 TSVECTOR 全文检索，也用于 clients.normalized_name 的 pg_trgm 三元组模糊查重（比全表 LIKE 快 10.8 倍）；第三是 GiST 索引，专门加速 statute_versions 的 DATERANGE 时态区间包含查询并支撑排他约束；第四是 pgvector 的 HNSW 层次图索引，加速 20 万条 1024 维向量的余弦相似度检索，P95 延迟从全表 571ms 压到 5.91ms，提速 96.7 倍。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>如果老师追问 GIN 和 GiST 区别：GIN 是完全倒排索引，查得极快但写入更新代价稍高（适合读多写少的文本/三元组）；GiST 是有损平衡树，原生支持几何/范围重叠判断（&amp;&amp;、@&gt;）和排他约束。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="索引分区与性能" data-qsearch="索引分区与性能 16. 什么是 hnsw 向量索引？参数 m、ef_construction、ef_search 和 iterative_scan 是干什么的？ pgvector 深度考点，答出来直接拉满专业度！ hnsw（hierarchical navigable small world）像“多层高速公路网”：顶层稀疏节点跨大步粗定位，底层密集节点精细寻优。m=16 是每节点最大邻居边数，ef_construction=64 是建图时的候选队列宽度（越大图越准但建图越慢、内存越大，容器专门给了 shm_size: 2gb 支撑并行构建）；ef_search 是查询时的探索宽度（精度 vs 延迟权衡）；pgvector 0.8+ 的 hnsw.iterative_scan='strict_order' 解决带 where/rls 过滤时常规 hnsw 提前扫完候选导致返回条数不足（over-filtering）的问题。 hnsw 是基于分层可导航小世界图的近似最近邻索引，可以类比成‘高铁站→省道→街道’的多层跳表导航。建索引时我们设了 m=16（每个节点最多连 16 条边）和 ef_construction=64（建图搜索宽度），20 万条 1024 维向量在 shm_size=2gb 的容器里并行构建仅耗时 41.25 秒，索引占 1563mb。查询时通过调 ef_search 权衡速度与召回率，我们在实验 1 测试了 20/40/64/128 四个档位，最终选 ef_search=64（p95 仅 5.91ms，较全表加速 96.7 倍）。此外在 hybrid_legal_search 里开启了 pgvector 0.8 的 hnsw.iterative_scan='strict_order'，防止叠加案件/rls 条件过滤时出现结果被滤空的问题。 对比 ivfflat：ivfflat 建图快（12s），但查询要扫倒排桶，p95 延迟 48~66ms（慢 hnsw 约 8~10 倍），且数据增长后需要重训练聚类中心；hnsw 无需训练且低延迟更稳。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">16. 什么是 HNSW 向量索引？参数 m、ef_construction、ef_search 和 iterative_scan 是干什么的？</div>
+              <div class="qa-meta"><span class="pill">索引分区与性能</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>pgvector 深度考点，答出来直接拉满专业度！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>HNSW（Hierarchical Navigable Small World）像“多层高速公路网”：顶层稀疏节点跨大步粗定位，底层密集节点精细寻优。m=16 是每节点最大邻居边数，ef_construction=64 是建图时的候选队列宽度（越大图越准但建图越慢、内存越大，容器专门给了 shm_size: 2gb 支撑并行构建）；ef_search 是查询时的探索宽度（精度 vs 延迟权衡）；pgvector 0.8+ 的 hnsw.iterative_scan='strict_order' 解决带 WHERE/RLS 过滤时常规 HNSW 提前扫完候选导致返回条数不足（over-filtering）的问题。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">HNSW 是基于分层可导航小世界图的近似最近邻索引，可以类比成‘高铁站→省道→街道’的多层跳表导航。建索引时我们设了 m=16（每个节点最多连 16 条边）和 ef_construction=64（建图搜索宽度），20 万条 1024 维向量在 shm_size=2GB 的容器里并行构建仅耗时 41.25 秒，索引占 1563MB。查询时通过调 ef_search 权衡速度与召回率，我们在实验 1 测试了 20/40/64/128 四个档位，最终选 ef_search=64（P95 仅 5.91ms，较全表加速 96.7 倍）。此外在 hybrid_legal_search 里开启了 pgvector 0.8 的 hnsw.iterative_scan='strict_order'，防止叠加案件/RLS 条件过滤时出现结果被滤空的问题。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>对比 IVFFlat：IVFFlat 建图快（12s），但查询要扫倒排桶，P95 延迟 48~66ms（慢 HNSW 约 8~10 倍），且数据增长后需要重训练聚类中心；HNSW 无需训练且低延迟更稳。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="索引分区与性能" data-qsearch="索引分区与性能 17. 审计日志表为什么要按月 range 分区？为什么分区表主键必须写成 (log_id, created_at)？ postgresql 分区表经典考题！ audit_trace_logs 是高频只增不改的日志表（压测 50 万行），按 created_at 建 14 个月度分区 + default 分区。两大收益：① 分区裁剪（partition pruning），查单月日志只扫 1/15 分区，缓冲区 i/o 块减少 91.21%；② 历史冷数据归档只需 detach/drop 旧分区（秒级释放磁盘，无 vacuum 膨胀）。postgresql 规定分区表任何唯一约束/主键必须包含分区键，否则无法在各子分区局部独立校验全局唯一性。 因为审计与 ai 追踪日志只增不改、随时间线性膨胀，不分区会导致单表和索引越来越大。我们按 created_at 做了按月声明式 range 分区（预建 14 个月 + default 兜底）。查某个月日志时，postgresql 优化器会自动执行分区裁剪，实验 1 实测从扫 15 个分区降到 1 个分区，逻辑 i/o 块从 10,645 块骤降到 936 块，减少 91.21%；而且未来清理一年前冷日志直接 drop 分区即可，无需昂贵的 delete 和 vacuum。至于主键必须写成 (log_id, created_at)，是因为 postgresql 不支持跨分区的全局唯一索引，把分区键放进主键才能确保每张子分区局部唯一即等价于全局唯一。 补充：v008 还补了 (firm_id, created_at desc) 复合索引，让工作台拉取最新 40 条日志在 50 万行下实现亚毫秒级 top-n 返回。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">17. 审计日志表为什么要按月 Range 分区？为什么分区表主键必须写成 (log_id, created_at)？</div>
+              <div class="qa-meta"><span class="pill">索引分区与性能</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>PostgreSQL 分区表经典考题！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>audit_trace_logs 是高频只增不改的日志表（压测 50 万行），按 created_at 建 14 个月度分区 + DEFAULT 分区。两大收益：① 分区裁剪（Partition Pruning），查单月日志只扫 1/15 分区，缓冲区 I/O 块减少 91.21%；② 历史冷数据归档只需 DETACH/DROP 旧分区（秒级释放磁盘，无 VACUUM 膨胀）。PostgreSQL 规定分区表任何唯一约束/主键必须包含分区键，否则无法在各子分区局部独立校验全局唯一性。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">因为审计与 AI 追踪日志只增不改、随时间线性膨胀，不分区会导致单表和索引越来越大。我们按 created_at 做了按月声明式 Range 分区（预建 14 个月 + DEFAULT 兜底）。查某个月日志时，PostgreSQL 优化器会自动执行分区裁剪，实验 1 实测从扫 15 个分区降到 1 个分区，逻辑 I/O 块从 10,645 块骤降到 936 块，减少 91.21%；而且未来清理一年前冷日志直接 DROP 分区即可，无需昂贵的 DELETE 和 VACUUM。至于主键必须写成 (log_id, created_at)，是因为 PostgreSQL 不支持跨分区的全局唯一索引，把分区键放进主键才能确保每张子分区局部唯一即等价于全局唯一。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>补充：V008 还补了 (firm_id, created_at DESC) 复合索引，让工作台拉取最新 40 条日志在 50 万行下实现亚毫秒级 Top-N 返回。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="索引分区与性能" data-qsearch="索引分区与性能 18. 普通视图和物化视图（materialized view）有什么区别？为什么你们能做到“无锁刷新”？ 数据库视图与 olap 优化高频考点！ 普通视图只是存了一段 sql 模板（虚拟表），每次查都要实时重跑 5 表 join 聚合（50ms）；物化视图把聚合结果物理落盘成一张快照表（查询 0.36ms，快 138.5x）。普通 refresh materialized view 会加 access exclusive 锁阻塞所有并发读；加上 unique index uq_mv_firm_kpi_summary(firm_id, lawyer_id) 后，即可执行 refresh materialized view concurrently，通过新旧快照 diff 增量更新，全程不阻塞读流量（165ms）。 普通视图不存数据，每次查合伙人 kpi 都要实时关联律师、案件、协议、账单、工时和 50 万审计日志，耗时约 50ms；物化视图 mv_firm_kpi_summary 把聚合结果物理落盘，实测查询只需 0.36ms，提速 138.5 倍。为了避免刷新视图时把看板卡死，我们在 (firm_id, lawyer_id) 上建了唯一索引，从而支持 refresh materialized view concurrently 无锁刷新——postgresql 在后台算出新快照后按唯一键做增量比对，刷新全程仅 165ms 且完全不阻塞前端读取。此外，我们在 v010 还修复了一个隐蔽陷阱：原来用 sum(distinct ba.contract_amount) 在多案同金额下会误去重，现已改为独立的预聚合子查询保证财务统计分毫不差。 主动提 v010 修复的 sum(distinct) 细节，极能体现你真的逐行审核过自己的 sql！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">18. 普通视图和物化视图（Materialized View）有什么区别？为什么你们能做到“无锁刷新”？</div>
+              <div class="qa-meta"><span class="pill">索引分区与性能</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>数据库视图与 OLAP 优化高频考点！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>普通视图只是存了一段 SQL 模板（虚拟表），每次查都要实时重跑 5 表 JOIN 聚合（50ms）；物化视图把聚合结果物理落盘成一张快照表（查询 0.36ms，快 138.5x）。普通 REFRESH MATERIALIZED VIEW 会加 ACCESS EXCLUSIVE 锁阻塞所有并发读；加上 UNIQUE INDEX uq_mv_firm_kpi_summary(firm_id, lawyer_id) 后，即可执行 REFRESH MATERIALIZED VIEW CONCURRENTLY，通过新旧快照 Diff 增量更新，全程不阻塞读流量（165ms）。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">普通视图不存数据，每次查合伙人 KPI 都要实时关联律师、案件、协议、账单、工时和 50 万审计日志，耗时约 50ms；物化视图 mv_firm_kpi_summary 把聚合结果物理落盘，实测查询只需 0.36ms，提速 138.5 倍。为了避免刷新视图时把看板卡死，我们在 (firm_id, lawyer_id) 上建了唯一索引，从而支持 REFRESH MATERIALIZED VIEW CONCURRENTLY 无锁刷新——PostgreSQL 在后台算出新快照后按唯一键做增量比对，刷新全程仅 165ms 且完全不阻塞前端读取。此外，我们在 V010 还修复了一个隐蔽陷阱：原来用 SUM(DISTINCT ba.contract_amount) 在多案同金额下会误去重，现已改为独立的预聚合子查询保证财务统计分毫不差。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>主动提 V010 修复的 SUM(DISTINCT) 细节，极能体现你真的逐行审核过自己的 SQL！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="AI RAG 与 DeepSeek-V4" data-qsearch="ai rag 与 deepseek-v4 19. 什么是“时态法律 rag（temporal rag）”？你们怎么做到 2023 年查旧公司法、2025 年查新公司法不串版？ 本项目最具法律专业特色的创新点！ 普通 rag 把新旧法条一股脑塞进向量库，问“注册资本认缴期限”时经常把已废止的 2018 版和现行的 2023 版混在一起产生幻觉。我们在 statute_versions 用 postgresql 原生 daterange 字段记录生效期，并用 exclude using gist 防重叠；检索时传入基准日 as_of_date，在单条 sql hybrid_legal_search 里用 sv.effective_period @&gt; p_as_of_date 精准过滤，再将全文+向量排名做 rrf 融合。 法律实务讲究‘法不溯及既往’，审理 2023 年的旧案必须适用 2018 版公司法（无统一 5 年认缴限制），审理 2025 年的新案才适用 2024 年 7 月生效的新公司法（5 年内缴足）。普通 rag 只靠语义相似度召回，极易把废止旧法条当现行法引用。我们把时间维度做进了数据库内核：用 postgresql daterange 存每条法条的生效区间并用 gist 排他约束防时间重叠；检索时律师在界面选定‘适用法律基准日’，数据库单条 sql 用区间包含运算符 @&gt; 先在索引层筛掉非生效版本，再做全文与向量的 rrf 融合。实验 2 实测 10 道新旧法切换题时态准确率达到 100%。 如果老师问 rrf 公式：reciprocal rank fusion（倒数排名融合），score = 1/(60 + r_fts) + 1/(60 + r_vec)，无需对齐 bm25 和余弦距离的不同量纲，天然兼顾精确法条号与口语语义。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">19. 什么是“时态法律 RAG（Temporal RAG）”？你们怎么做到 2023 年查旧公司法、2025 年查新公司法不串版？</div>
+              <div class="qa-meta"><span class="pill">AI RAG 与 DeepSeek-V4</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>本项目最具法律专业特色的创新点！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>普通 RAG 把新旧法条一股脑塞进向量库，问“注册资本认缴期限”时经常把已废止的 2018 版和现行的 2023 版混在一起产生幻觉。我们在 statute_versions 用 PostgreSQL 原生 DATERANGE 字段记录生效期，并用 EXCLUDE USING gist 防重叠；检索时传入基准日 as_of_date，在单条 SQL hybrid_legal_search 里用 sv.effective_period @&gt; p_as_of_date 精准过滤，再将全文+向量排名做 RRF 融合。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">法律实务讲究‘法不溯及既往’，审理 2023 年的旧案必须适用 2018 版公司法（无统一 5 年认缴限制），审理 2025 年的新案才适用 2024 年 7 月生效的新公司法（5 年内缴足）。普通 RAG 只靠语义相似度召回，极易把废止旧法条当现行法引用。我们把时间维度做进了数据库内核：用 PostgreSQL DATERANGE 存每条法条的生效区间并用 GiST 排他约束防时间重叠；检索时律师在界面选定‘适用法律基准日’，数据库单条 SQL 用区间包含运算符 @&gt; 先在索引层筛掉非生效版本，再做全文与向量的 RRF 融合。实验 2 实测 10 道新旧法切换题时态准确率达到 100%。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>如果老师问 RRF 公式：Reciprocal Rank Fusion（倒数排名融合），score = 1/(60 + r_fts) + 1/(60 + r_vec)，无需对齐 BM25 和余弦距离的不同量纲，天然兼顾精确法条号与口语语义。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="AI RAG 与 DeepSeek-V4" data-qsearch="ai rag 与 deepseek-v4 20. 你们接了真实大模型吗？接入的 deepseek-v4 具体用在哪里？如何防止大模型“胡说八道（幻觉）”？ ai 深度验真题！答出真实 deepseek-v4 + 三重防幻觉机制。 已真实接入 deepseek 官方最新 v4 api（model='deepseek-flash'，指向 deepseek-v4.1-flash-1214，1m 上下文），用于两大核心场景：① 时态法律 rag 流式对话（sse）；② 办案审查 agent 结构化提案生成（json mode + pydantic 自动校验重试）。三重防幻觉：① 严苛 grounded prompt 强制只能依据检索证据；② 后端引文护栏 verify_and_guard_citations() 用正则核验每个方括号角标是否在本次真实召回集合内，伪造角标当场剔除；③ hitl 人工审批隔离，ai 永不直接改核心表。 是的，我们通过 openai 兼容协议真实接入了 deepseek 官方最新发布的 deepseek-v4（api 模型 id 为 deepseek-flash，底层对应 deepseek-v4.1-flash-1214），同时保留了离线规则兜底防止答辩断网。它驱动两大核心功能：一是流式时态法律问答，二是带 json mode 严格 schema 校验的办案审查 agent。为了根治法律 ai 的幻觉问题，我们设计了三道防线：检索侧靠时态 sql + force rls 保证喂给模型的证据 100% 合法且有效；生成侧有后端正则引文护栏 verify_and_guard_citations()，自动剥离任何未出现在真实召回列表中的捏造法条角标；落库侧走 hitl 机制，ai 提案必须经律师核验原文页码段号后批准，才由 java 写入核心表。 可以补一句：我们不仅防模型幻觉，还防“缓存泄密”——redis 语义缓存的 key 严格按 (firm_id, lawyer_id, case_id, as_of_date) 隔离，绝不会把张伟缓存过的绝密案答案吐给李敏。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">20. 你们接了真实大模型吗？接入的 DeepSeek-V4 具体用在哪里？如何防止大模型“胡说八道（幻觉）”？</div>
+              <div class="qa-meta"><span class="pill">AI RAG 与 DeepSeek-V4</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>AI 深度验真题！答出真实 DeepSeek-V4 + 三重防幻觉机制。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>已真实接入 DeepSeek 官方最新 V4 API（model='deepseek-flash'，指向 DeepSeek-V4.1-Flash-1214，1M 上下文），用于两大核心场景：① 时态法律 RAG 流式对话（SSE）；② 办案审查 Agent 结构化提案生成（JSON Mode + Pydantic 自动校验重试）。三重防幻觉：① 严苛 Grounded Prompt 强制只能依据检索证据；② 后端引文护栏 verify_and_guard_citations() 用正则核验每个方括号角标是否在本次真实召回集合内，伪造角标当场剔除；③ HITL 人工审批隔离，AI 永不直接改核心表。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">是的，我们通过 OpenAI 兼容协议真实接入了 DeepSeek 官方最新发布的 DeepSeek-V4（API 模型 ID 为 deepseek-flash，底层对应 DeepSeek-V4.1-Flash-1214），同时保留了离线规则兜底防止答辩断网。它驱动两大核心功能：一是流式时态法律问答，二是带 JSON Mode 严格 Schema 校验的办案审查 Agent。为了根治法律 AI 的幻觉问题，我们设计了三道防线：检索侧靠时态 SQL + FORCE RLS 保证喂给模型的证据 100% 合法且有效；生成侧有后端正则引文护栏 verify_and_guard_citations()，自动剥离任何未出现在真实召回列表中的捏造法条角标；落库侧走 HITL 机制，AI 提案必须经律师核验原文页码段号后批准，才由 Java 写入核心表。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>可以补一句：我们不仅防模型幻觉，还防“缓存泄密”——Redis 语义缓存的 Key 严格按 (firm_id, lawyer_id, case_id, as_of_date) 隔离，绝不会把张伟缓存过的绝密案答案吐给李敏。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="AI RAG 与 DeepSeek-V4" data-qsearch="ai rag 与 deepseek-v4 21. 诚实坦白局：评测报告 rag_eval_report.json 里写着 hash_semantic_1024，你们到底用没用 bge-m3？ 防穿帮必背！评委一旦打开 json 文件看到这行字，提前备好诚实且专业的解释就能反客为主。 数据库列 vector(1024)、hnsw 索引以及 embeddingprovider 抽象接口完全按 baai/bge-m3 1024 维设计，支持通过 embedding_provider=local 无缝加载本地 sentence-transformers bge-m3 或 openai 兼容 embedding 接口。考虑到 deepseek 官方不提供 embedding 接口且答辩演示机无独立 gpu，我们在 cpu 离线环境下实现了确定性 1024 维 hash_semantic_1024 投影器（768 维分词/bigram 特征哈希 + 256 维法律语义概念簇）以毫秒级稳定复现 20 万向量压测。 老师看得很细！我们的数据库列定义（vector(1024)）、hnsw 余弦索引以及 python 的 embeddingprovider 抽象层完全是按 baai/bge-m3 的 1024 维标准对齐的，代码里已经写好了 localbgem3embedder 和 openaicompatibleembedder。但在课设演示机没有 gpu、且 deepseek 官方暂不提供 embedding 接口的条件下，如果每次冷启动都拉 2.2gb 的 bge-m3 权重并跑 20 万条 cpu 推理会极其耗时。因此我们设计了同为 1024 维的轻量级确定性引擎 hash_semantic_1024 作为默认离线实现，让整套 20 万向量压测和答辩演示在普通笔记本上能秒级可复现；切回真实 bge-m3 只需安装可选依赖 local-bge 并改一行环境变量。 这种‘不吹牛、懂工程降级与接口抽象’的诚实回答，在高校答辩中往往比强行圆谎得分高得多！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">21. 诚实坦白局：评测报告 rag_eval_report.json 里写着 hash_semantic_1024，你们到底用没用 BGE-M3？</div>
+              <div class="qa-meta"><span class="pill">AI RAG 与 DeepSeek-V4</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>防穿帮必背！评委一旦打开 JSON 文件看到这行字，提前备好诚实且专业的解释就能反客为主。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>数据库列 vector(1024)、HNSW 索引以及 EmbeddingProvider 抽象接口完全按 BAAI/bge-m3 1024 维设计，支持通过 EMBEDDING_PROVIDER=local 无缝加载本地 sentence-transformers BGE-M3 或 OpenAI 兼容 Embedding 接口。考虑到 DeepSeek 官方不提供 Embedding 接口且答辩演示机无独立 GPU，我们在 CPU 离线环境下实现了确定性 1024 维 hash_semantic_1024 投影器（768 维分词/bigram 特征哈希 + 256 维法律语义概念簇）以毫秒级稳定复现 20 万向量压测。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师看得很细！我们的数据库列定义（vector(1024)）、HNSW 余弦索引以及 Python 的 EmbeddingProvider 抽象层完全是按 BAAI/bge-m3 的 1024 维标准对齐的，代码里已经写好了 LocalBgeM3Embedder 和 OpenAICompatibleEmbedder。但在课设演示机没有 GPU、且 DeepSeek 官方暂不提供 Embedding 接口的条件下，如果每次冷启动都拉 2.2GB 的 BGE-M3 权重并跑 20 万条 CPU 推理会极其耗时。因此我们设计了同为 1024 维的轻量级确定性引擎 hash_semantic_1024 作为默认离线实现，让整套 20 万向量压测和答辩演示在普通笔记本上能秒级可复现；切回真实 BGE-M3 只需安装可选依赖 local-bge 并改一行环境变量。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>这种‘不吹牛、懂工程降级与接口抽象’的诚实回答，在高校答辩中往往比强行圆谎得分高得多！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="AI RAG 与 DeepSeek-V4" data-qsearch="ai rag 与 deepseek-v4 22. 实验 2 评测报告里为什么 vector_only 的 mrr（0.9367）略高于未重排的 hybrid_rrf（0.8323）？ 高阶数据分析题！检验你有没有真正读懂自己的实验数据。 看分类明细就一目了然：在 20 道口语化 semantic_dispute 题上，纯全文检索 fts_only recall@5 只有 5%，几乎没命中；无权重 rrf（k=60）把排不进来的 fts 结果与向量结果平均融合时，稀释了一部分纯向量排第一的文档，导致 mrr 暂时回落到 0.8323；引入领域 reranker（结合余弦相似度、精确法条号加权和双路命中奖励）后，mrr 迅速拉回 0.9217，同时在精确法条号题保持 100% recall/mrr，兼顾了泛化安全与低延迟（7.98ms）。 这正是我们在实验 2 做消融对比（ablation study）发现的有价值结论！在 20 道口语化争议题里，纯关键词 fts 的召回率只有 5%，所以直接做等权 rrf 融合时，弱信号在一定程度上拉低了部分题目的首位排序（mrr 从 0.9367 降到 0.8323）。但加入我们实现的领域重排（rerank）后，mrr 恢复到了 0.9217，recall@5 保持 98%，时态与安全拦截双 100%，且总延迟仅 7.98ms。在真实生产神经向量下，纯向量容易漏掉‘第 585 条’这类精确编号，所以 hybrid + rrf + rerank 是工业界最稳健的架构。 顺便记住另一个数据细节：实验 1 里 20 万合成向量围绕 37 个法律锚点加高斯噪声生成，所以簇结构非常紧凑，这解释了为什么 ivfflat probes=5 也能拿到极高召回率，但在延迟上 hnsw（5.91ms）仍远胜 ivfflat（48ms）。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">22. 实验 2 评测报告里为什么 vector_only 的 MRR（0.9367）略高于未重排的 hybrid_rrf（0.8323）？</div>
+              <div class="qa-meta"><span class="pill">AI RAG 与 DeepSeek-V4</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>高阶数据分析题！检验你有没有真正读懂自己的实验数据。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>看分类明细就一目了然：在 20 道口语化 SEMANTIC_DISPUTE 题上，纯全文检索 fts_only Recall@5 只有 5%，几乎没命中；无权重 RRF（k=60）把排不进来的 FTS 结果与向量结果平均融合时，稀释了一部分纯向量排第一的文档，导致 MRR 暂时回落到 0.8323；引入领域 Reranker（结合余弦相似度、精确法条号加权和双路命中奖励）后，MRR 迅速拉回 0.9217，同时在精确法条号题保持 100% Recall/MRR，兼顾了泛化安全与低延迟（7.98ms）。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">这正是我们在实验 2 做消融对比（Ablation Study）发现的有价值结论！在 20 道口语化争议题里，纯关键词 FTS 的召回率只有 5%，所以直接做等权 RRF 融合时，弱信号在一定程度上拉低了部分题目的首位排序（MRR 从 0.9367 降到 0.8323）。但加入我们实现的领域重排（Rerank）后，MRR 恢复到了 0.9217，Recall@5 保持 98%，时态与安全拦截双 100%，且总延迟仅 7.98ms。在真实生产神经向量下，纯向量容易漏掉‘第 585 条’这类精确编号，所以 Hybrid + RRF + Rerank 是工业界最稳健的架构。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>顺便记住另一个数据细节：实验 1 里 20 万合成向量围绕 37 个法律锚点加高斯噪声生成，所以簇结构非常紧凑，这解释了为什么 IVFFlat probes=5 也能拿到极高召回率，但在延迟上 HNSW（5.91ms）仍远胜 IVFFlat（48ms）。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="AI RAG 与 DeepSeek-V4" data-qsearch="ai rag 与 deepseek-v4 23. 办案审查 agent 的 4 个步骤是什么？为什么要把 checkpoint 存在 postgresql 里？ 考察 agent 状态持久化与可靠性设计。 4 步管线（case_review_agent.py）：step 1 load_case_context（rls 下加载案件与最新切片）→ step 2 retrieve_evidence_and_statutes（多查询时态混合检索）→ step 3 analyze_risks_and_deadlines（deepseek-v4 json mode 结构化分析与 pydantic 校验重试）→ step 4 persist_hitl_proposals（写入 ai_action_proposals pending 状态）。每步落库 ai_agent_checkpoints（unique(session_id, step_no)），实现断线可恢复、过程可审计、且同受 force rls 隔离。 我们的办案审查 agent 分为四步：加载授权卷宗上下文、执行时态法条与证据检索、调用 deepseek-v4 输出严格结构化风险与时效分析、最后生成待人工审批的 hitl 提案。每执行完一步，都会把当前节点状态 json 持久化到 postgresql 的 ai_agent_checkpoints 表里，并建有 (session_id, step_no) 唯一约束。这样做有两个核心好处：第一，满足律所合规留痕要求，合伙人随时能回溯 ai 是基于哪几段卷宗和哪条法条得出结论的；第二，支持断线恢复与会话重放，而且检查点表同样开了 force rls，绝密案的推理过程也不会泄露。 如果老师问怎么防止大模型输出非法 json：我们在 llmclient.generate_structured_json 里内置了 pydantic schema 校验 + 1 次带具体错误信息的自动纠错重试，重试仍失败则降级到零幻觉规则提取器，保证 100% 契合 java 审批接口的冻结契约。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">23. 办案审查 Agent 的 4 个步骤是什么？为什么要把 Checkpoint 存在 PostgreSQL 里？</div>
+              <div class="qa-meta"><span class="pill">AI RAG 与 DeepSeek-V4</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察 Agent 状态持久化与可靠性设计。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>4 步管线（case_review_agent.py）：Step 1 LOAD_CASE_CONTEXT（RLS 下加载案件与最新切片）→ Step 2 RETRIEVE_EVIDENCE_AND_STATUTES（多查询时态混合检索）→ Step 3 ANALYZE_RISKS_AND_DEADLINES（DeepSeek-V4 JSON Mode 结构化分析与 Pydantic 校验重试）→ Step 4 PERSIST_HITL_PROPOSALS（写入 ai_action_proposals PENDING 状态）。每步落库 ai_agent_checkpoints（UNIQUE(session_id, step_no)），实现断线可恢复、过程可审计、且同受 FORCE RLS 隔离。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们的办案审查 Agent 分为四步：加载授权卷宗上下文、执行时态法条与证据检索、调用 DeepSeek-V4 输出严格结构化风险与时效分析、最后生成待人工审批的 HITL 提案。每执行完一步，都会把当前节点状态 JSON 持久化到 PostgreSQL 的 ai_agent_checkpoints 表里，并建有 (session_id, step_no) 唯一约束。这样做有两个核心好处：第一，满足律所合规留痕要求，合伙人随时能回溯 AI 是基于哪几段卷宗和哪条法条得出结论的；第二，支持断线恢复与会话重放，而且检查点表同样开了 FORCE RLS，绝密案的推理过程也不会泄露。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>如果老师问怎么防止大模型输出非法 JSON：我们在 LLMClient.generate_structured_json 里内置了 Pydantic Schema 校验 + 1 次带具体错误信息的自动纠错重试，重试仍失败则降级到零幻觉规则提取器，保证 100% 契合 Java 审批接口的冻结契约。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="工程架构与沙箱演练" data-qsearch="工程架构与沙箱演练 24. 为什么我按 f5 刷新浏览器，刚才新增的数据被复原了？你这是假数据还是真落盘？ 答辩现场高频误解！按本章与第 8 章话术从容化解并加分。 不是假数据，而是专门为多轮答辩彩排设计的“受控沙箱快照复原机制”：前端右上角账号菜单默认勾选了 autoresetonreload，刷新时调用 post /api/v1/auth/demo-reset → postgresql 存储过程 sp_reset_demo_sandbox()，在 320ms 内外科手术式清掉演练增量并完整保留 84 万压测底库。取消勾选即可当场验证 f5 刷新后数据真实持久化！ 老师，数据 100% 真实落盘在 postgresql 17 里！您看到刷新复原是因为我在答辩演示前需要反复彩排红冲和并发抢单，所以专门设计了‘沙箱演练复原机制’——右上角律师头像菜单里默认勾选了‘浏览器刷新自动复原演练数据’，它底层会调用 v009/v010 的存储过程 sp_reset_demo_sandbox()，300 毫秒内把 s001 演练数据复位、同时 100% 保留 84 万压测库。我这就当着您的面把右上角这个勾取消掉，再核销一笔账单后直接 f5 刷新（或者切到数据库终端 select），马上验证数据是真真切切落盘的！ 补充生产安全态度：该接口受环境变量 lexvault_demo_auth_enabled 控制，生产部署时置为 false 且不发布 v009 沙箱迁移。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">24. 为什么我按 F5 刷新浏览器，刚才新增的数据被复原了？你这是假数据还是真落盘？</div>
+              <div class="qa-meta"><span class="pill">工程架构与沙箱演练</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>答辩现场高频误解！按本章与第 8 章话术从容化解并加分。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>不是假数据，而是专门为多轮答辩彩排设计的“受控沙箱快照复原机制”：前端右上角账号菜单默认勾选了 autoResetOnReload，刷新时调用 POST /api/v1/auth/demo-reset → PostgreSQL 存储过程 sp_reset_demo_sandbox()，在 320ms 内外科手术式清掉演练增量并完整保留 84 万压测底库。取消勾选即可当场验证 F5 刷新后数据真实持久化！</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师，数据 100% 真实落盘在 PostgreSQL 17 里！您看到刷新复原是因为我在答辩演示前需要反复彩排红冲和并发抢单，所以专门设计了‘沙箱演练复原机制’——右上角律师头像菜单里默认勾选了‘浏览器刷新自动复原演练数据’，它底层会调用 V009/V010 的存储过程 sp_reset_demo_sandbox()，300 毫秒内把 S001 演练数据复位、同时 100% 保留 84 万压测库。我这就当着您的面把右上角这个勾取消掉，再核销一笔账单后直接 F5 刷新（或者切到数据库终端 SELECT），马上验证数据是真真切切落盘的！</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>补充生产安全态度：该接口受环境变量 LEXVAULT_DEMO_AUTH_ENABLED 控制，生产部署时置为 false 且不发布 V009 沙箱迁移。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="工程架构与沙箱演练" data-qsearch="工程架构与沙箱演练 25. 底部的 engine x-ray 实时解说抽屉是怎么实现的？里面的 sql 是抓的真实执行计划吗？ 考察可观测性实现细节与技术诚实度。 java 的 enginetracefilter + enginetraceresponseadvice 与 python 的 enginetracemiddleware 统一在每个 http 响应里写入 base64 编码的 x-engine-trace 响应头（前端 api.ts 拦截解码入全局状态）。其中的请求耗时、返回行数、以及事务级 set local 的真实 rls 上下文（firm_id/lawyer_id/role）是运行时动态捕获的；sql 摘要和索引路径说明是结合实测 explain analyze 结论在业务层标注的语义摘要。 engine x-ray 采用跨语言统一响应头协议：java 端通过 responsebodyadvice、python 端通过 fastapi 中间件，把本次请求的真实耗时、返回行数、缓存命中状态，以及 rlsdatasourcetransactionmanager 注入到 postgresql 的真实 set local 上下文，序列化为 base64 放进 x-engine-trace 响应头，前端拦截解码后在底部抽屉实时展示。需要坦诚说明的是，其中的 sql 摘要和索引路径是我们结合 explain analyze 实测结果在各服务层标注的语义说明（方便答辩直观对照底层机制），如果要全自动捕获原始 sql，下一步只需在 mybatis 层挂一个轻量 interceptor 即可。 既展示了优雅的跨服务遥测设计，又坦诚说明了实现边界，滴水不漏！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">25. 底部的 Engine X-Ray 实时解说抽屉是怎么实现的？里面的 SQL 是抓的真实执行计划吗？</div>
+              <div class="qa-meta"><span class="pill">工程架构与沙箱演练</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察可观测性实现细节与技术诚实度。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>Java 的 EngineTraceFilter + EngineTraceResponseAdvice 与 Python 的 EngineTraceMiddleware 统一在每个 HTTP 响应里写入 Base64 编码的 X-Engine-Trace 响应头（前端 api.ts 拦截解码入全局状态）。其中的请求耗时、返回行数、以及事务级 SET LOCAL 的真实 RLS 上下文（firm_id/lawyer_id/role）是运行时动态捕获的；SQL 摘要和索引路径说明是结合实测 EXPLAIN ANALYZE 结论在业务层标注的语义摘要。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">Engine X-Ray 采用跨语言统一响应头协议：Java 端通过 ResponseBodyAdvice、Python 端通过 FastAPI 中间件，把本次请求的真实耗时、返回行数、缓存命中状态，以及 RlsDataSourceTransactionManager 注入到 PostgreSQL 的真实 SET LOCAL 上下文，序列化为 Base64 放进 X-Engine-Trace 响应头，前端拦截解码后在底部抽屉实时展示。需要坦诚说明的是，其中的 SQL 摘要和索引路径是我们结合 EXPLAIN ANALYZE 实测结果在各服务层标注的语义说明（方便答辩直观对照底层机制），如果要全自动捕获原始 SQL，下一步只需在 MyBatis 层挂一个轻量 Interceptor 即可。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>既展示了优雅的跨服务遥测设计，又坦诚说明了实现边界，滴水不漏！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="工程架构与沙箱演练" data-qsearch="工程架构与沙箱演练 26. 你们有 java 和 python 两个后端，前端发请求时怎么知道该发给 8080 还是 8000？认证 token 怎么互通？ 考察微服务网关路由与跨语言无状态认证原理。 1. 路由：开发环境由 vite 代理（frontend/vite.config.ts）按前缀优先级分流——/api/v1/ai/* 转发至 python :8000，其余 /api/v1/* 转发至 java :8080（或避让端口 :18080），彻底消除浏览器跨域与双域名问题；2. 认证：java（jjwt）与 python（pyjwt）共享同一个 hs256 密钥 jwt_secret，java 登录后签发含 sub(lawyer_id)、firm_id、role 的标准 jwt，python 验签后无需回查 java 即可直接提取身份注入 set local！ 我们通过两招把双后端无感整合成一个统一体验：第一是统一前缀代理，vite 配置把 /api/v1/ai 开头的智能检索与 agent 请求路由到 python 8000 端口，其余 /api/v1 业务请求路由到 java 核心服务（并做了自动检测 8080 冲突切 18080 的兼容）；第二是跨语言无状态 jwt 共享，java 端登录签发 hs256 jwt（内含 lawyer_id、firm_id 和 role），python 端用同一把 jwt_secret 本地验签后直接把身份注入 postgresql 的 set local，两个服务零耦合却共享完全一致的身份防线。 补充安全细节：登录密码使用 bcrypt（cost=10）单向加盐哈希存储在 lawyers.password_hash，明文密码永不落库。">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">26. 你们有 Java 和 Python 两个后端，前端发请求时怎么知道该发给 8080 还是 8000？认证 Token 怎么互通？</div>
+              <div class="qa-meta"><span class="pill">工程架构与沙箱演练</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>考察微服务网关路由与跨语言无状态认证原理。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>1. 路由：开发环境由 Vite 代理（frontend/vite.config.ts）按前缀优先级分流——/api/v1/ai/* 转发至 Python :8000，其余 /api/v1/* 转发至 Java :8080（或避让端口 :18080），彻底消除浏览器跨域与双域名问题；2. 认证：Java（JJWT）与 Python（PyJWT）共享同一个 HS256 密钥 JWT_SECRET，Java 登录后签发含 sub(lawyer_id)、firm_id、role 的标准 JWT，Python 验签后无需回查 Java 即可直接提取身份注入 SET LOCAL！</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">我们通过两招把双后端无感整合成一个统一体验：第一是统一前缀代理，Vite 配置把 /api/v1/ai 开头的智能检索与 Agent 请求路由到 Python 8000 端口，其余 /api/v1 业务请求路由到 Java 核心服务（并做了自动检测 8080 冲突切 18080 的兼容）；第二是跨语言无状态 JWT 共享，Java 端登录签发 HS256 JWT（内含 lawyer_id、firm_id 和 role），Python 端用同一把 JWT_SECRET 本地验签后直接把身份注入 PostgreSQL 的 SET LOCAL，两个服务零耦合却共享完全一致的身份防线。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>补充安全细节：登录密码使用 BCrypt（cost=10）单向加盐哈希存储在 lawyers.password_hash，明文密码永不落库。</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="工程架构与沙箱演练" data-qsearch="工程架构与沙箱演练 27. 如果让你在明天上线生产环境，你觉得当前项目还有哪 3 处最值得优先演进的地方？ 压轴开放题！评委最喜欢看学生具备批判性思考与架构演进视野。 1. 补齐剩余业务/财务/审计表的原生租户级 rls（从当前 9 张核心表扩展到全库多租户）；2. 将 v008 hybrid_legal_search 按律师授权案量分流（小案量走半连接预过滤，全所大合伙人走直接 hnsw iterative_scan 避免大 cte 物化）；3. 为 migrate.py 增加 schema_migrations 状态表（或切 flyway），并在生产环境关闭 demo_auth、移除 v009 沙箱重置过程、切换本地 gpu bge-m3 真实向量模型。 如果推向商业化生产环境，我会优先做三项演进：第一是把原生 rls 从当前最敏感的 9 张案件/文书/ai 表扩展到财务与审计日志表，彻底实现全库物理多租户；第二是优化 hybrid_legal_search 的大案量分支——当前 v008 用 materialized cte 针对普通律师（1~20 个案子）极快，如果超级合伙人同时授权上千个案子，我会增加案量阈值判断，超过阈值直接走 hnsw iterative_scan 避免物化大结果集；第三是把演示沙箱开关关闭并移除 v009 重置过程，同时接入 flyway 做有状态迁移、配备 gpu 节点跑全量本地 bge-m3 向量。 这一段回答直接把你的高度从“完成课设的学生”拉升到“具备生产意识的架构师”！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">27. 如果让你在明天上线生产环境，你觉得当前项目还有哪 3 处最值得优先演进的地方？</div>
+              <div class="qa-meta"><span class="pill">工程架构与沙箱演练</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>压轴开放题！评委最喜欢看学生具备批判性思考与架构演进视野。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>1. 补齐剩余业务/财务/审计表的原生租户级 RLS（从当前 9 张核心表扩展到全库多租户）；2. 将 V008 hybrid_legal_search 按律师授权案量分流（小案量走半连接预过滤，全所大合伙人走直接 HNSW iterative_scan 避免大 CTE 物化）；3. 为 migrate.py 增加 schema_migrations 状态表（或切 Flyway），并在生产环境关闭 DEMO_AUTH、移除 V009 沙箱重置过程、切换本地 GPU BGE-M3 真实向量模型。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">如果推向商业化生产环境，我会优先做三项演进：第一是把原生 RLS 从当前最敏感的 9 张案件/文书/AI 表扩展到财务与审计日志表，彻底实现全库物理多租户；第二是优化 hybrid_legal_search 的大案量分支——当前 V008 用 MATERIALIZED CTE 针对普通律师（1~20 个案子）极快，如果超级合伙人同时授权上千个案子，我会增加案量阈值判断，超过阈值直接走 HNSW iterative_scan 避免物化大结果集；第三是把演示沙箱开关关闭并移除 V009 重置过程，同时接入 Flyway 做有状态迁移、配备 GPU 节点跑全量本地 BGE-M3 向量。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>这一段回答直接把你的高度从“完成课设的学生”拉升到“具备生产意识的架构师”！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="索引分区与性能" data-qsearch="索引分区与性能 28. 你们的 v008 调优是怎么发现瓶颈的？请讲一个用 explain analyze 定位并解决性能问题的真实案例。 数据库调优实战核心必考题！ 灌入 20 万条 document_chunks 和 50 万条 audit_trace_logs 后，跑 explain (analyze, buffers) 发现两大瓶颈：① document_chunks 的 rls 策略调用了 sql 函数 app_is_case_member(case_id)，优化器无法内联下推，导致先扫大量向量再逐行执行函数过滤，耗时高达 386ms；改为内联 exists 后优化器转成基于 idx_case_members_lawyer_case 的 semi-join，直接降到 &lt;1ms；② 50 万行 audit_trace_logs 按时间倒序分页缺少 (firm_id, created_at desc) 覆盖索引，补建后从全分区排序降至亚毫秒级。 在灌入 20 万向量和 50 万日志后，我们用 explain (analyze, buffers) 抓出了两个典型性能瓶颈。最精彩的一个是 rls 策略下推问题：最初为了写法简洁，我在 document_chunks 的 rls 策略里调用了封装函数 app_is_case_member(case_id)，但在 20 万行规模下，执行计划显示优化器把这个函数当成不透明黑盒逐行回调，导致一次混合检索要 386 毫秒！在 v008 里我把策略改写为内联的 exists 子查询，优化器立刻识别出它是一个标准的 semi-join，先走 idx_case_members_lawyer_case 拿到授权案 id 再走 idx_chunks_case_latest，耗时从 386 毫秒直接断崖式降到 1 毫秒以内！ 有根有据（explain 诊断 → 根因定位 → v008 改写 → 量化收益），这是数据库课程设计最硬核的加分案例！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">28. 你们的 V008 调优是怎么发现瓶颈的？请讲一个用 EXPLAIN ANALYZE 定位并解决性能问题的真实案例。</div>
+              <div class="qa-meta"><span class="pill">索引分区与性能</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>数据库调优实战核心必考题！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>灌入 20 万条 document_chunks 和 50 万条 audit_trace_logs 后，跑 EXPLAIN (ANALYZE, BUFFERS) 发现两大瓶颈：① document_chunks 的 RLS 策略调用了 SQL 函数 app_is_case_member(case_id)，优化器无法内联下推，导致先扫大量向量再逐行执行函数过滤，耗时高达 386ms；改为内联 EXISTS 后优化器转成基于 idx_case_members_lawyer_case 的 Semi-Join，直接降到 &lt;1ms；② 50 万行 audit_trace_logs 按时间倒序分页缺少 (firm_id, created_at DESC) 覆盖索引，补建后从全分区排序降至亚毫秒级。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">在灌入 20 万向量和 50 万日志后，我们用 EXPLAIN (ANALYZE, BUFFERS) 抓出了两个典型性能瓶颈。最精彩的一个是 RLS 策略下推问题：最初为了写法简洁，我在 document_chunks 的 RLS 策略里调用了封装函数 app_is_case_member(case_id)，但在 20 万行规模下，执行计划显示优化器把这个函数当成不透明黑盒逐行回调，导致一次混合检索要 386 毫秒！在 V008 里我把策略改写为内联的 EXISTS 子查询，优化器立刻识别出它是一个标准的 Semi-Join，先走 idx_case_members_lawyer_case 拿到授权案 ID 再走 idx_chunks_case_latest，耗时从 386 毫秒直接断崖式降到 1 毫秒以内！</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>有根有据（EXPLAIN 诊断 → 根因定位 → V008 改写 → 量化收益），这是数据库课程设计最硬核的加分案例！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="数据库理论与建表" data-qsearch="数据库理论与建表 29. 怎么在前端现场演示“承办律师管理”并证明它和数据库 rls 是实时联动的？ 选题 #47 明确要求管理“承办律师”，同时也是展示 v010 加固成果的最佳现场秀！ 打开「保密墙 → 承办律师授权管理」子页（securitylabpage.tsx），基于真实 api（listcasemembers / grantcasemember / revokecasemember）操作 case_members 表。 老师，我可以现场给您演示动态授权联动：现在用张伟登录，进入「保密墙 → 承办律师授权管理」选中绝密案 project falcon，可以看到当前白名单里只有张伟一人；我点一下把李敏加为协办律师（触发 v010 rls_case_members_insert 放行），切到李敏视角，她立刻就能在攻防验证里合法看到 project falcon；接着切回张伟点‘撤销授权’（delete case_members），再切回李敏，postgresql force rls 瞬间生效，所有 sql 和 ai 探测立刻变回 0 行！ 操作只要 20 秒，一口气把选题 #47 的“承办律师”和最硬核的“内核级 rls 动态生效”同时演活！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">29. 怎么在前端现场演示“承办律师管理”并证明它和数据库 RLS 是实时联动的？</div>
+              <div class="qa-meta"><span class="pill">数据库理论与建表</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>选题 #47 明确要求管理“承办律师”，同时也是展示 V010 加固成果的最佳现场秀！</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>打开「保密墙 → 承办律师授权管理」子页（SecurityLabPage.tsx），基于真实 API（listCaseMembers / grantCaseMember / revokeCaseMember）操作 case_members 表。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">老师，我可以现场给您演示动态授权联动：现在用张伟登录，进入「保密墙 → 承办律师授权管理」选中绝密案 Project Falcon，可以看到当前白名单里只有张伟一人；我点一下把李敏加为协办律师（触发 V010 rls_case_members_insert 放行），切到李敏视角，她立刻就能在攻防验证里合法看到 Project Falcon；接着切回张伟点‘撤销授权’（DELETE case_members），再切回李敏，PostgreSQL FORCE RLS 瞬间生效，所有 SQL 和 AI 探测立刻变回 0 行！</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>操作只要 20 秒，一口气把选题 #47 的“承办律师”和最硬核的“内核级 RLS 动态生效”同时演活！</p></div>
+          </div>
+        </div>
+
+        <div class="qa-card" data-qcat="并发事务与锁" data-qsearch="并发事务与锁 30. 为什么你们的“文档上传”如果数据库事务回滚，本地磁盘上的 pdf 不会变成垃圾孤儿文件？ 体现极致工程细节的亮点问题（我们刚补全的事务同步钩子）。 文件写入本地磁盘不属于 postgresql 事务管辖范围。我们在 documentservice.uploaddocument() 里注册了 spring 的 transactionsynchronization.aftercompletion(int status)：如果事务最终状态 != status_committed，立刻回调 localdocumentstorageservice.deletequietly(storageuri) 删除刚落盘的文件。 因为文件系统操作不在数据库 acid 事务边界内，如果文件先写进了磁盘、后面插数据库版本表或发件箱表报错回滚，就会在磁盘留下孤儿文件。我们在 java 的 documentservice 里利用 spring 的 transactionsynchronizationmanager 注册了事务完成回调：提交成功时触发 aftercommit 立即推送 outbox 到 redis stream；如果事务回滚，aftercompletion 会自动触发本地存储服务的清理逻辑，把未提交的临时文件删干净，保障存储与元数据严格一致。 顺手还能提一句：文书表同时计算了二进制内容的 sha-256 摘要落盘，且升版时用 for update 锁住 documents 主行防止并发上传撞版本号！">
+          <div class="qa-head" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div>
+              <div class="qa-q">30. 为什么你们的“文档上传”如果数据库事务回滚，本地磁盘上的 PDF 不会变成垃圾孤儿文件？</div>
+              <div class="qa-meta"><span class="pill">并发事务与锁</span><span class="pill jade">点击折叠/展开解析</span></div>
+            </div>
+            <span style="font-size:18px;color:var(--muted);font-weight:700;">▾</span>
+          </div>
+          <div class="qa-body">
+            <div class="qa-block"><span class="qa-label point">🎯 评委考点定位</span><p>体现极致工程细节的亮点问题（我们刚补全的事务同步钩子）。</p></div>
+            <div class="qa-block"><span class="qa-label theory">📘 严谨原理解析</span><p>文件写入本地磁盘不属于 PostgreSQL 事务管辖范围。我们在 DocumentService.uploadDocument() 里注册了 Spring 的 TransactionSynchronization.afterCompletion(int status)：如果事务最终状态 != STATUS_COMMITTED，立刻回调 LocalDocumentStorageService.deleteQuietly(storageUri) 删除刚落盘的文件。</p></div>
+            <div class="qa-block"><span class="qa-label speech">🎙️ 30 秒满分口语示范</span><div class="speech-box">因为文件系统操作不在数据库 ACID 事务边界内，如果文件先写进了磁盘、后面插数据库版本表或发件箱表报错回滚，就会在磁盘留下孤儿文件。我们在 Java 的 DocumentService 里利用 Spring 的 TransactionSynchronizationManager 注册了事务完成回调：提交成功时触发 afterCommit 立即推送 Outbox 到 Redis Stream；如果事务回滚，afterCompletion 会自动触发本地存储服务的清理逻辑，把未提交的临时文件删干净，保障存储与元数据严格一致。</div></div>
+            <div class="qa-block"><span class="qa-label bonus">🚀 追问加分点</span><p>顺手还能提一句：文书表同时计算了二进制内容的 SHA-256 摘要落盘，且升版时用 FOR UPDATE 锁住 documents 主行防止并发上传撞版本号！</p></div>
+          </div>
+        </div>
+  </div>
+</section>
+
+<footer style="text-align:center;color:var(--muted);font-size:12.5px;margin-top:32px;padding-top:16px;border-top:1px solid var(--border);">
+  LexVault《数据库应用系统课程设计》专属答辩辅导手册 · 与仓库源码（V001~V010 / Java / Python / React / DeepSeek-V4）100% 同步 · 纯离线单文件可随时打印或浏览器打开复习
+</footer>
+
+  </main>
+</div>
+<button class="mobile-toggle" id="mobileMenuBtn">☰ 章节目录</button>
+
+<script>
+(function() {
+  const PROGRESS_KEY = 'lexvault_tutor_progress_v1';
+  const THEME_KEY = 'lexvault_tutor_theme_v1';
+  const sections = ['sec-roadmap','sec-ch1','sec-ch2','sec-ch3','sec-ch4','sec-ch5','sec-ch6','sec-ch7','sec-ch8','sec-ch9','sec-ch10'];
+
+  // Theme
+  const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+  if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    localStorage.setItem(THEME_KEY, isDark ? 'light' : 'dark');
+  });
+
+  // Progress persistence
+  let doneMap = {};
+  try { doneMap = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch {}
+
+  function syncProgressUI() {
+    let count = 0;
+    sections.forEach(id => {
+      const done = !!doneMap[id];
+      if (done) count++;
+      const cb = document.querySelector(`.nav-check[data-sec="${id}"]`);
+      if (cb) cb.checked = done;
+      const btn = document.querySelector(`.chapter-done-btn[data-sec="${id}"]`);
+      if (btn) {
+        btn.classList.toggle('done', done);
+        btn.textContent = done ? '✓ 本章已掌握' : '标记本章已掌握';
+      }
+    });
+    const pct = Math.round((count / sections.length) * 100);
+    document.getElementById('progText').textContent = `${count} / ${sections.length} 章 (${pct}%)`;
+    document.getElementById('progFill').style.width = `${pct}%`;
+  }
+
+  function toggleSectionDone(id, forceVal) {
+    doneMap[id] = typeof forceVal === 'boolean' ? forceVal : !doneMap[id];
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(doneMap));
+    syncProgressUI();
+  }
+
+  document.querySelectorAll('.nav-check').forEach(cb => {
+    cb.addEventListener('change', () => toggleSectionDone(cb.dataset.sec, cb.checked));
+  });
+  document.querySelectorAll('.chapter-done-btn').forEach(btn => {
+    btn.addEventListener('click', () => toggleSectionDone(btn.dataset.sec));
+  });
+  document.getElementById('resetProgBtn').addEventListener('click', () => {
+    doneMap = {};
+    localStorage.removeItem(PROGRESS_KEY);
+    syncProgressUI();
+  });
+  syncProgressUI();
+
+  // Scrollspy
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-15% 0px -70% 0px' });
+  sections.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+
+  // Mobile menu
+  const sidebar = document.getElementById('sidebar');
+  document.getElementById('mobileMenuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+  navLinks.forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+  // Table search & domain filter
+  let activeDomain = 'ALL';
+  const tableRows = Array.from(document.querySelectorAll('#schemaTable tbody tr'));
+  const tableSearch = document.getElementById('tableSearch');
+  function filterTables() {
+    const q = (tableSearch.value || '').trim().toLowerCase();
+    tableRows.forEach(tr => {
+      const matchDom = activeDomain === 'ALL' || tr.dataset.domain === activeDomain;
+      const matchQ = !q || (tr.dataset.search || '').includes(q);
+      tr.style.display = (matchDom && matchQ) ? '' : 'none';
+    });
+  }
+  tableSearch.addEventListener('input', filterTables);
+  document.querySelectorAll('[data-tfilter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tfilter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeDomain = btn.dataset.tfilter;
+      filterTables();
+    });
+  });
+
+  // QA search, category filter & self-test collapse toggle
+  let activeQCat = 'ALL';
+  const qaCards = Array.from(document.querySelectorAll('.qa-card'));
+  const qaSearch = document.getElementById('qaSearch');
+  function filterQa() {
+    const q = (qaSearch.value || '').trim().toLowerCase();
+    qaCards.forEach(card => {
+      const matchCat = activeQCat === 'ALL' || card.dataset.qcat === activeQCat;
+      const matchQ = !q || (card.dataset.qsearch || '').includes(q);
+      card.style.display = (matchCat && matchQ) ? '' : 'none';
+    });
+  }
+  qaSearch.addEventListener('input', filterQa);
+  document.querySelectorAll('[data-qfilter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-qfilter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeQCat = btn.dataset.qfilter;
+      filterQa();
+    });
+  });
+
+  let allCollapsed = false;
+  const toggleAllBtn = document.getElementById('toggleAllQa');
+  toggleAllBtn.addEventListener('click', () => {
+    allCollapsed = !allCollapsed;
+    qaCards.forEach(c => c.classList.toggle('collapsed', allCollapsed));
+    toggleAllBtn.textContent = allCollapsed ? '展开全部答案' : '折叠全部（自测模式）';
+  });
+})();
+</script>
+
+</body>
+</html>

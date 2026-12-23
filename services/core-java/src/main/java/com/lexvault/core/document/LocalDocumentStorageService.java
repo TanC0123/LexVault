@@ -18,7 +18,20 @@ public class LocalDocumentStorageService implements DocumentStorageService {
     private final Path rootDir;
 
     public LocalDocumentStorageService(LexVaultProperties properties) {
-        this.rootDir = Path.of(properties.getStorageDir()).toAbsolutePath().normalize();
+        Path configured = Path.of(properties.getStorageDir());
+        if (configured.isAbsolute()) {
+            this.rootDir = configured.normalize();
+        } else {
+            Path cwd = Path.of("").toAbsolutePath().normalize();
+            // Align `./storage` with Python's REPO_ROOT resolution when started from `services/core-java`
+            Path repoCandidate = cwd.resolve("../..").normalize();
+            if (!properties.getStorageDir().startsWith("..")
+                    && Files.exists(repoCandidate.resolve("infra/docker-compose.yml"))) {
+                this.rootDir = repoCandidate.resolve(configured).normalize();
+            } else {
+                this.rootDir = cwd.resolve(configured).normalize();
+            }
+        }
     }
 
     @Override
@@ -43,12 +56,33 @@ public class LocalDocumentStorageService implements DocumentStorageService {
         return new StoredDocument("local://" + relativePath, sha256Hex, safeName);
     }
 
+    @Override
+    public void deleteQuietly(String storageUri) {
+        if (storageUri == null || !storageUri.startsWith("local://")) {
+            return;
+        }
+        try {
+            String rel = storageUri.substring("local://".length());
+            Path target = rootDir.resolve(rel).normalize();
+            if (target.startsWith(rootDir)) {
+                Files.deleteIfExists(target);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public Path getRootDir() {
         return rootDir;
     }
 
     private String sanitizeFileName(String raw) {
-        String name = (raw == null || raw.isBlank()) ? "document.bin" : Path.of(raw).getFileName().toString();
+        String name = "document.bin";
+        if (raw != null && !raw.isBlank()) {
+            Path fileNamePath = Path.of(raw).getFileName();
+            if (fileNamePath != null) {
+                name = fileNamePath.toString();
+            }
+        }
         String cleaned = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", "_").trim();
         if (cleaned.isEmpty() || ".".equals(cleaned) || "..".equals(cleaned)) {
             return "document.bin";

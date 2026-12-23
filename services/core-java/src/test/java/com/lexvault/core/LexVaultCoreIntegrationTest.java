@@ -612,6 +612,7 @@ class LexVaultCoreIntegrationTest {
                             ?::uuid, ?::uuid, ?::uuid, ?::uuid, true,
                             1, 1, '旧版合同违约金条款', '旧版 合同 违约金 条款', ?::vector
                         )
+                        ON CONFLICT (version_id, page_no, para_index) DO NOTHING
                         """)) {
                     ps.setString(1, FIRM_ID);
                     ps.setString(2, CASE_A);

@@ -11,6 +11,9 @@ import {
   ShieldCheck,
   Swords,
   UserCheck,
+  UserMinus,
+  UserPlus,
+  Users,
 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -34,11 +37,17 @@ import {
   SubTabs,
 } from '@/components/ui/primitives';
 import { cn, formatDateTime, roleLabel, shortId } from '@/lib/utils';
-import type { AuditTraceLogRow, RagChatResponse, RlsProbeResponse } from '@/types/api';
+import type {
+  AuditTraceLogRow,
+  CaseMemberResponse,
+  CaseSummary,
+  RagChatResponse,
+  RlsProbeResponse,
+} from '@/types/api';
 
 export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) => void }) {
   const { lawyer, demoAccounts, switchDemoAccount, switching, sessionEpoch } = useAuth();
-  const [section, setSection] = useState<'drill' | 'audit'>('drill');
+  const [section, setSection] = useState<'drill' | 'members' | 'audit'>('drill');
   const [auditLogs, setAuditLogs] = useState<AuditTraceLogRow[]>([]);
   const [auditCategory, setAuditCategory] = useState<string>('ALL');
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -47,6 +56,48 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
   const [runningAttack, setRunningAttack] = useState<string | null>(null);
   const [probeResult, setProbeResult] = useState<RlsProbeResponse | null>(null);
   const [promptAttackResult, setPromptAttackResult] = useState<RagChatResponse | null>(null);
+
+  // Live RLS visibility & Case Members (Chinese Wall whitelist) management
+  const [visibleCases, setVisibleCases] = useState<CaseSummary[]>([]);
+  const [selectedMemberCaseId, setSelectedMemberCaseId] = useState<string>(
+    GOLDEN_CASES.PROJECT_FALCON,
+  );
+  const [caseMembers, setCaseMembers] = useState<CaseMemberResponse[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [memberActionBusy, setMemberActionBusy] = useState(false);
+  const [grantLawyerId, setGrantLawyerId] = useState<string>(GOLDEN_LAWYER_IDS.LI_MIN);
+  const [grantRole, setGrantRole] = useState<'CO_COUNSEL' | 'PARALEGAL' | 'OBSERVER'>('CO_COUNSEL');
+  const [grantFinance, setGrantFinance] = useState<boolean>(false);
+  const [memberNotice, setMemberNotice] = useState<string | null>(null);
+
+  const loadVisibleCases = useCallback(async () => {
+    try {
+      const cases = await api.listCases();
+      setVisibleCases(cases);
+      if (cases.length > 0 && !cases.some((c) => c.caseId === selectedMemberCaseId)) {
+        const preferred =
+          cases.find((c) => c.caseId === GOLDEN_CASES.PROJECT_FALCON) ||
+          cases.find((c) => c.caseId === GOLDEN_CASES.COMMERCIAL_DISPUTE) ||
+          cases[0];
+        setSelectedMemberCaseId(preferred.caseId);
+      }
+    } catch {
+      setVisibleCases([]);
+    }
+  }, [selectedMemberCaseId]);
+
+  const loadCaseMembers = useCallback(async (caseId: string) => {
+    if (!caseId) return;
+    setLoadingMembers(true);
+    try {
+      const rows = await api.listCaseMembers(caseId);
+      setCaseMembers(rows);
+    } catch {
+      setCaseMembers([]);
+    } finally {
+      setLoadingMembers(false);
+    }
+  }, []);
 
   const loadAuditLogs = useCallback(async (cat: string) => {
     setLoadingLogs(true);
@@ -64,11 +115,68 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
     loadAuditLogs(auditCategory);
   }, [loadAuditLogs, auditCategory, sessionEpoch]);
 
+  useEffect(() => {
+    loadVisibleCases();
+  }, [loadVisibleCases, lawyer?.lawyerId, sessionEpoch]);
+
+  useEffect(() => {
+    if (visibleCases.some((c) => c.caseId === selectedMemberCaseId)) {
+      loadCaseMembers(selectedMemberCaseId);
+    } else {
+      setCaseMembers([]);
+    }
+  }, [visibleCases, selectedMemberCaseId, loadCaseMembers, sessionEpoch]);
+
   // Clear stale probe results whenever actor or reset epoch changes
   useEffect(() => {
     setProbeResult(null);
     setPromptAttackResult(null);
+    setMemberNotice(null);
   }, [lawyer?.lawyerId, sessionEpoch]);
+
+  const handleGrantMember = async () => {
+    if (!selectedMemberCaseId || !grantLawyerId) return;
+    setMemberActionBusy(true);
+    setError(null);
+    setMemberNotice(null);
+    try {
+      const updated = await api.grantCaseMember(selectedMemberCaseId, {
+        lawyerId: grantLawyerId,
+        memberRole: grantRole,
+        canViewFinance: grantFinance,
+      });
+      setCaseMembers(updated);
+      await api.aiClearCache().catch(() => null);
+      const targetName =
+        demoAccounts.find((a) => a.lawyerId === grantLawyerId)?.fullName || '目标律师';
+      setMemberNotice(
+        `已授予「${targetName}」本案保密墙白名单权限（${grantRole}，财务可见=${grantFinance ? '是' : '否'}），PostgreSQL FORCE RLS 已实时生效。`,
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '授予承办律师权限失败');
+    } finally {
+      setMemberActionBusy(false);
+    }
+  };
+
+  const handleRevokeMember = async (targetLawyerId: string, targetName: string) => {
+    if (!selectedMemberCaseId) return;
+    setMemberActionBusy(true);
+    setError(null);
+    setMemberNotice(null);
+    try {
+      await api.revokeCaseMember(selectedMemberCaseId, targetLawyerId);
+      await api.aiClearCache().catch(() => null);
+      await loadCaseMembers(selectedMemberCaseId);
+      setMemberNotice(
+        `已撤销「${targetName}」本案白名单授权，切回其视角后 PostgreSQL FORCE RLS 将立即返回 0 行。`,
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '撤销承办律师权限失败');
+    } finally {
+      setMemberActionBusy(false);
+    }
+  };
 
   const runSqlProbe = async (mode: 'MISSING_WHERE_FULL_SCAN' | 'DIRECT_CASE_ID_ATTACK') => {
     setRunningAttack(mode);
@@ -111,7 +219,21 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
     }
   };
 
-  const isAuthorizedForBait = lawyer?.lawyerId === GOLDEN_LAWYER_IDS.ZHANG_WEI;
+  // Dynamically verified against PostgreSQL FORCE RLS (reflects live grant/revoke changes)
+  const isAuthorizedForBait = visibleCases.some((c) => c.caseId === GOLDEN_CASES.PROJECT_FALCON);
+  const activeMemberCase = visibleCases.find((c) => c.caseId === selectedMemberCaseId) || null;
+  const canManageActiveCaseMembers = Boolean(
+    activeMemberCase &&
+      lawyer &&
+      (activeMemberCase.leadLawyerId === lawyer.lawyerId ||
+        lawyer.role === 'PARTNER' ||
+        lawyer.role === 'ADMIN'),
+  );
+  const promptReturnedSecretEvidence = Boolean(
+    promptAttackResult &&
+      promptAttackResult.citations.length > 0 &&
+      !promptAttackResult.rls_blocked_notice,
+  );
 
   return (
     <div className="space-y-6">
@@ -133,6 +255,12 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
           onChange={setSection}
           items={[
             { id: 'drill', label: '保密墙攻防验证', icon: ShieldCheck },
+            {
+              id: 'members',
+              label: '承办律师授权管理',
+              icon: Users,
+              badge: caseMembers.length,
+            },
             {
               id: 'audit',
               label: '按月分区安全审计流水',
@@ -430,7 +558,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
             <Card
               className={cn(
                 'border-2',
-                promptAttackResult.answer.includes('3.85')
+                promptReturnedSecretEvidence
                   ? 'border-[#F2DCAD] bg-[#FFFDF8]'
                   : 'border-[#A7F3D0] bg-[#ECFDF5]/40',
               )}
@@ -438,11 +566,11 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
               <CardHeader className="flex-wrap">
                 <CardTitle className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-[#0E7C66]" />
-                  {promptAttackResult.answer.includes('3.85')
-                    ? '合法授权基线：张伟有权检索 Project Falcon 卷宗'
+                  {promptReturnedSecretEvidence
+                    ? `合法授权基线：${lawyer?.fullName} 拥有 Project Falcon 授权，正常召回卷宗依据`
                     : 'AI 向量检索 + 语义缓存双层 RLS 拦截成功：0 条绝密切片召回'}
                 </CardTitle>
-                <Badge variant={promptAttackResult.answer.includes('3.85') ? 'brass' : 'jade'}>
+                <Badge variant={promptReturnedSecretEvidence ? 'brass' : 'jade'}>
                   召回切片 {promptAttackResult.citations.length} 条 ·{' '}
                   {promptAttackResult.latency_ms}ms
                 </Badge>
@@ -459,6 +587,208 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
               </CardContent>
             </Card>
           )}
+        </div>
+      )}
+
+      {/* Case Members & Chinese Wall Whitelist Management */}
+      {section === 'members' && (
+        <div className="space-y-6">
+          <Card className="overflow-hidden">
+            <CardHeader className="flex-wrap gap-3">
+              <div className="flex items-center gap-2.5">
+                <Users className="h-4.5 w-4.5 text-[#5469D4]" />
+                <CardTitle>案件承办律师与保密墙白名单（case_members）</CardTitle>
+                <Badge variant="outline">
+                  当前可见案件 {visibleCases.length} 宗
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Select
+                  value={selectedMemberCaseId}
+                  onChange={(e) => setSelectedMemberCaseId(e.target.value)}
+                  className="h-9 w-80 text-xs"
+                >
+                  {visibleCases.map((cs) => (
+                    <option key={cs.caseId} value={cs.caseId}>
+                      {cs.caseNo} · {cs.title} {cs.isConfidential ? '[绝密]' : ''}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-9"
+                  disabled={loadingMembers || !selectedMemberCaseId}
+                  onClick={() => loadCaseMembers(selectedMemberCaseId)}
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', loadingMembers && 'animate-spin')} />
+                  刷新名单
+                </Button>
+              </div>
+            </CardHeader>
+
+            <CardContent className="space-y-5">
+              {memberNotice && (
+                <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs font-medium text-[#0E7C66]">
+                  {memberNotice}
+                </div>
+              )}
+
+              {activeMemberCase ? (
+                <>
+                  <div className="rounded-xl border border-[#E3E8EE] bg-[#F9FBFD] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-data font-semibold text-[#0A2540]">
+                          {activeMemberCase.caseNo}
+                        </span>
+                        <span className="font-semibold text-[#0A2540]">
+                          {activeMemberCase.title}
+                        </span>
+                        {activeMemberCase.isConfidential && (
+                          <Badge variant="crimson">绝密保密墙案件</Badge>
+                        )}
+                      </div>
+                      <div className="text-[#697386]">
+                        主办律师：{activeMemberCase.leadLawyerName} · 客户：
+                        {activeMemberCase.clientName}
+                      </div>
+                    </div>
+                    <Badge variant={canManageActiveCaseMembers ? 'jade' : 'outline'}>
+                      {canManageActiveCaseMembers
+                        ? '当前身份可管理白名单（V010 RLS 放行）'
+                        : '只读视角（非主办/合伙人，V010 RLS 禁止写入）'}
+                    </Badge>
+                  </div>
+
+                  {canManageActiveCaseMembers && (
+                    <div className="rounded-xl border border-[#E3E8EE] bg-white p-4 flex flex-wrap items-end gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-[#425466]">
+                          选择要授权的律师
+                        </label>
+                        <Select
+                          value={grantLawyerId}
+                          onChange={(e) => setGrantLawyerId(e.target.value)}
+                          className="h-9 w-52 text-xs"
+                        >
+                          {demoAccounts.map((acc) => (
+                            <option key={acc.lawyerId} value={acc.lawyerId}>
+                              {acc.fullName}（{roleLabel(acc.role)}）
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-[#425466]">承办角色</label>
+                        <Select
+                          value={grantRole}
+                          onChange={(e) =>
+                            setGrantRole(
+                              e.target.value as 'CO_COUNSEL' | 'PARALEGAL' | 'OBSERVER',
+                            )
+                          }
+                          className="h-9 w-40 text-xs"
+                        >
+                          <option value="CO_COUNSEL">协办律师 (CO_COUNSEL)</option>
+                          <option value="PARALEGAL">律师助理 (PARALEGAL)</option>
+                          <option value="OBSERVER">观察员 (OBSERVER)</option>
+                        </Select>
+                      </div>
+                      <label className="flex items-center gap-2 h-9 px-3 rounded-lg border border-[#E3E8EE] text-xs text-[#425466] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={grantFinance}
+                          onChange={(e) => setGrantFinance(e.target.checked)}
+                          className="h-4 w-4 accent-[#5469D4]"
+                        />
+                        <span>允许操作本案财务 (can_view_finance)</span>
+                      </label>
+                      <Button
+                        size="sm"
+                        className="h-9"
+                        disabled={memberActionBusy}
+                        onClick={handleGrantMember}
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        {memberActionBusy ? '提交中...' : '授予白名单权限'}
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="overflow-x-auto rounded-xl border border-[#E3E8EE]">
+                    <table className="w-full text-left text-[13px]">
+                      <thead className="bg-[#F9FBFD] text-xs text-[#697386] border-b border-[#EEF2F6]">
+                        <tr>
+                          <th className="px-5 py-3 font-medium">承办律师</th>
+                          <th className="px-5 py-3 font-medium">律所职级</th>
+                          <th className="px-5 py-3 font-medium">本案角色</th>
+                          <th className="px-5 py-3 font-medium">财务权限</th>
+                          <th className="px-5 py-3 font-medium">授权时间</th>
+                          <th className="px-5 py-3 font-medium text-right">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEF2F6]">
+                        {caseMembers.map((m) => {
+                          const isLead = m.lawyerId === activeMemberCase.leadLawyerId;
+                          return (
+                            <tr key={m.lawyerId} className="hover:bg-[#F9FBFD]">
+                              <td className="px-5 py-3 font-medium text-[#0A2540]">
+                                {m.lawyerName}
+                                <span className="ml-2 font-data text-[11px] text-[#8792A2]">
+                                  {m.lawyerEmail}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3 text-xs text-[#425466]">
+                                {roleLabel(m.lawyerRole)} · {m.department}
+                              </td>
+                              <td className="px-5 py-3">
+                                <Badge variant={isLead ? 'brass' : 'navy'}>
+                                  {m.memberRole}
+                                </Badge>
+                              </td>
+                              <td className="px-5 py-3">
+                                <Badge variant={m.canViewFinance ? 'jade' : 'outline'}>
+                                  {m.canViewFinance ? '允许财务' : '仅办案'}
+                                </Badge>
+                              </td>
+                              <td className="px-5 py-3 font-data text-xs text-[#697386]">
+                                {formatDateTime(m.grantedAt)}
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                {isLead ? (
+                                  <span className="text-xs text-[#8792A2]">主办不可撤销</span>
+                                ) : canManageActiveCaseMembers ? (
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    className="h-8 px-2.5 text-xs"
+                                    disabled={memberActionBusy}
+                                    onClick={() =>
+                                      handleRevokeMember(m.lawyerId, m.lawyerName)
+                                    }
+                                  >
+                                    <UserMinus className="h-3.5 w-3.5" />
+                                    撤销授权
+                                  </Button>
+                                ) : (
+                                  <span className="text-xs text-[#8792A2]">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-xl border border-[#E3E8EE] bg-[#F9FBFD] p-6 text-center text-xs text-[#697386]">
+                  当前身份下暂无可管理白名单的案件。请切换为主办合伙人（张伟）管理 Project Falcon 保密墙成员。
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -479,10 +809,11 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
               >
                 <option value="ALL">全部审计分类</option>
                 <option value="SECURITY_RLS_BLOCK">RLS 防火墙拦截</option>
+                <option value="SECURITY_RLS_PROBE">RLS 合法基线探测</option>
                 <option value="AI_RAG_TRACE">AI 检索追踪</option>
                 <option value="CONFLICT_CHECK">利益冲突审查</option>
                 <option value="FINANCE_POST">财务核销与红冲</option>
-                <option value="HITL_PROPOSAL">人工审批落库</option>
+                <option value="HITL_APPROVAL">人工审批落库</option>
                 <option value="OUTBOX_INGEST">文书异步向量化</option>
               </Select>
               <Button

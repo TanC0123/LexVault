@@ -88,15 +88,16 @@ public interface FinanceMapper {
             """)
     int markTimeEntryBilled(@Param("entryId") UUID entryId, @Param("caseId") UUID caseId);
 
-    // --- Billing Agreements ---
+    // --- Billing Agreements (enforces cases RLS Chinese Wall via JOIN) ---
 
     @Select("""
-            SELECT agreement_id, firm_id, case_id, billing_mode, contract_amount,
-                   terms_json::text AS terms_json, signed_at, created_at
-            FROM billing_agreements
-            WHERE firm_id = #{firmId}
-              AND (#{caseId}::uuid IS NULL OR case_id = #{caseId})
-            ORDER BY created_at DESC
+            SELECT ba.agreement_id, ba.firm_id, ba.case_id, ba.billing_mode, ba.contract_amount,
+                   ba.terms_json::text AS terms_json, ba.signed_at, ba.created_at
+            FROM billing_agreements ba
+            JOIN cases cs ON cs.case_id = ba.case_id
+            WHERE ba.firm_id = #{firmId}
+              AND (#{caseId}::uuid IS NULL OR ba.case_id = #{caseId})
+            ORDER BY ba.created_at DESC
             LIMIT 200
             """)
     List<FinanceDtos.BillingAgreementResponse> listAgreements(

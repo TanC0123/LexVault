@@ -106,6 +106,7 @@ public class FinanceService {
             FinanceDtos.CreateAgreementRequest req
     ) {
         ensureCaseVisible(req.caseId());
+        ensureFinanceWritePermission(actor, req.caseId());
         String termsJson;
         try {
             termsJson = objectMapper.writeValueAsString(req.terms() != null ? req.terms() : Map.of());
@@ -132,6 +133,7 @@ public class FinanceService {
             FinanceDtos.CreateInvoiceRequest req
     ) {
         ensureCaseVisible(req.caseId());
+        ensureFinanceWritePermission(actor, req.caseId());
         FinanceDtos.InvoiceResponse created = financeMapper.insertInvoice(
                 actor.firmId(),
                 req.caseId(),
@@ -237,6 +239,14 @@ public class FinanceService {
         if (caseMapper.findVisibleCaseById(caseId) == null) {
             throw BizException.notFound("CASE_NOT_FOUND_OR_RLS_HIDDEN",
                     "Case not found or blocked by PostgreSQL RLS Chinese Wall");
+        }
+    }
+
+    private void ensureFinanceWritePermission(AuthenticatedLawyer actor, UUID caseId) {
+        boolean isPartnerOrAdmin = "PARTNER".equals(actor.role()) || "ADMIN".equals(actor.role());
+        if (!isPartnerOrAdmin && !caseMapper.hasFinancePermission(caseId, actor.lawyerId())) {
+            throw BizException.forbidden("FINANCE_PERMISSION_DENIED",
+                    "Current lawyer does not have can_view_finance authorization on this case");
         }
     }
 

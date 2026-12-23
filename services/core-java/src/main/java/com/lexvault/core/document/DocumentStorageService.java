@@ -11,6 +11,9 @@ public interface DocumentStorageService {
 
     StoredDocument store(UUID caseId, UUID versionId, String originalFileName, byte[] content);
 
+    default void deleteQuietly(String storageUri) {
+    }
+
     record StoredDocument(String storageUri, String sha256Hex, String sanitizedFileName) {
     }
 }

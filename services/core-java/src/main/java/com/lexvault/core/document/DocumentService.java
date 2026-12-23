@@ -173,8 +173,9 @@ public class DocumentService {
                 payloadJson
         );
 
-        // Push to Redis Stream right after PG transaction commits (falls back to @Scheduled poller on failure)
+        // Push to Redis Stream right after PG transaction commits; clean up orphan file on rollback
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            final String storedUri = stored.storageUri();
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
@@ -182,6 +183,13 @@ public class DocumentService {
                         outboxRelayService.relayPendingBatch();
                     } catch (Exception ignored) {
                         // Event remains NEW in PostgreSQL and will be retried by scheduled poller
+                    }
+                }
+
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        storageService.deleteQuietly(storedUri);
                     }
                 }
             });

@@ -158,7 +158,7 @@ public class ConflictService {
                     2
             );
             return new ConflictDtos.ConcurrentDemoResponse(
-                    clearCount, blockedCount, (clearCount <= 1 && blockedCount >= 1), outcomes
+                    clearCount, blockedCount, (clearCount == 1 && blockedCount == 1), outcomes
             );
         } catch (Exception ex) {
             throw BizException.conflict("CONCURRENT_DEMO_FAILED", "Concurrent race execution failed: " + ex.getMessage());
