@@ -8,9 +8,9 @@
 ## 一、8 分钟分秒级实战演练剧本（3 遍计时彩排脚本）
 
 ### 阶段 0：答辩前 10 分钟静默预热（不计入 8 分钟）
-1. 确认 Docker（PG 17 满载 84 万库 + Redis 7 `16379`）、Java `core-java`（`8080` 或 `18080`）、Python `ai-python`（`8000`）与 React 前端（`http://localhost:5173`）全部启动。
-2. 运行一键预热脚本 `python docs/delivery/scripts/demo_preflight.py`（检查全部健康接口、预热 2 条典型法律问答 Redis 语义缓存，并确认无残留脏演示状态）。
-3. 浏览器打开 `http://localhost:5173`，在登录页停驻；桌面提前放好 `docs/delivery/LexVault_答辩.pptx` 与兜底演示视频 `docs/delivery/backup_demo.mp4`（Plan C）。
+1. 确认 Docker（PG 17 满载 84 万库 + Redis 7 `16379`）、Java `core-java`（`8080` 或 `18080`）、Python `ai-python`（`8000`）与 React 前端（`http://127.0.0.1:5173`，WSL2 `mirrored` 模式下优先使用 `127.0.0.1` 避开 `localhost` IPv6 超时）全部启动（或直接双击根目录 `一键启动LexVault.bat`）。
+2. 运行一键预热脚本 `python docs/delivery/scripts/demo_preflight.py`（检查全部健康接口、预热 2 条典型法律问答 Redis 语义缓存，并确认无残留脏演示状态；如 Java 在 `18080` 端口加 `--java-url http://127.0.0.1:18080`）。
+3. 浏览器打开 `http://127.0.0.1:5173`，在登录页停驻；桌面提前放好 `docs/delivery/LexVault_答辩.pptx` 与兜底演示视频 `docs/delivery/backup_demo.mp4`（Plan C）。
 
 ---
 
@@ -162,7 +162,7 @@
 - [ ] `docker compose -f infra/docker-compose.yml ps`：确认 `postgres` 与 `redis` 均为 `healthy`
 - [ ] Java `core-java`（8080/18080）、Python `ai-python`（8000）、Frontend（5173）均已就绪
 - [ ] 运行 `python docs/delivery/scripts/demo_preflight.py` 全部返回 `PASS`
-- [ ] 浏览器打开 `http://localhost:5173`（1920×1080 或 125% 缩放适中），无 Console 报错
+- [ ] 浏览器打开 `http://127.0.0.1:5173`（1920×1080 或 125% 缩放适中），无 Console 报错
 - [ ] `docs/delivery/LexVault_答辩.pptx` 已在 PowerPoint 中处于全屏预览就绪态
-- [ ] `docs/delivery/LexVault_数据库应用系统课程设计说明书.docx` 已备好电子版/纸质版供评委翻阅
+- [ ] `数据库应用系统课设报告_谭超_241210400309_LexVault.docx`（及归档说明书 `docs/delivery/LexVault_数据库应用系统课程设计说明书.docx`）已备好电子版/纸质版供评委翻阅
 - [ ] 手机/手表设 7 分 30 秒震动提醒，确保不超时！

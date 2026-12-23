@@ -17,6 +17,10 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+# Always bypass system HTTP(S)_PROXY for local loopback preflight probes
+# (Python urllib does not match wildcard no_proxy patterns like `127.*`).
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 def http_json(method: str, url: str, payload: dict[str, Any] | None = None,
               token: str | None = None, timeout: float = 10.0) -> tuple[int, dict[str, Any], float]:
@@ -30,7 +34,7 @@ def http_json(method: str, url: str, payload: dict[str, Any] | None = None,
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     t0 = time.perf_counter()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _NO_PROXY_OPENER.open(req, timeout=timeout) as resp:
             body = resp.read().decode("utf-8")
             dt = (time.perf_counter() - t0) * 1000
             return resp.status, (json.loads(body) if body else {}), dt
@@ -133,7 +137,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     # 6. Frontend Reachability
     try:
         t0 = time.perf_counter()
-        with urllib.request.urlopen(frontend_url, timeout=5) as resp:
+        with _NO_PROXY_OPENER.open(frontend_url, timeout=5) as resp:
             ms = (time.perf_counter() - t0) * 1000
             checks.append(("Frontend Workbench Reachable", resp.status == 200, f"HTTP {resp.status}, {ms:.1f}ms"))
     except Exception as e:
