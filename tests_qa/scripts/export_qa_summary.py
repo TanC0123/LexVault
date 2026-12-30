@@ -8,7 +8,7 @@ LexVault 全栈质量门禁指标汇总导出脚本（供「系统评测」Exp 5
   - L3 OWASP API & LLM 自动化安全回归门禁
   - L3 双模式 AI Evals（离线确定性门禁快照 + 在线 DeepSeek LLM-as-a-Judge 报告）
   - L3 Grafana k6 性能与财务并发门禁（含 3 轮连续实测基线汇总）
-  - 真实缺陷发现与闭环台账（BUG-001 ~ BUG-006）
+  - 真实缺陷发现与闭环台账（BUG-001 ~ BUG-007）
 
 输出：`benchmarks/results/qa_gate_summary.json`（严格不动原 4 组实验报告）。
 """
@@ -188,7 +188,7 @@ def build_summary() -> dict[str, Any]:
         },
     ]
 
-    # 真实发现并闭环的工程缺陷台账（BUG-001 ~ BUG-006）
+    # 真实发现并闭环的工程缺陷台账（BUG-001 ~ BUG-007）
     real_defects = [
         {
             "id": "BUG-001",
@@ -236,6 +236,14 @@ def build_summary() -> dict[str, Any]:
             "service": "ai-python",
             "source": "L3 OWASP LLM 语义缓存隔离回归测试",
             "title": "SemanticCache case_id=None 共享 pub:* 键空间致无权角色跨角色串号绕过 FORCE RLS",
+            "status": "CLOSED",
+        },
+        {
+            "id": "BUG-007",
+            "severity": "MEDIUM",
+            "service": "ai-python",
+            "source": "阶段 5 Jenkins CI 流水线（Build #5 实测）",
+            "title": "parse_jwt_token 未设 leeway 时钟偏斜容忍，WSL2 时钟回拨致合法 JWT 偶发 401",
             "status": "CLOSED",
         },
     ]

@@ -122,8 +122,8 @@ const MOCK_QA_GATE: QaGateSummary = {
     ],
   },
   real_defects_closed: {
-    total_found: 6,
-    total_closed: 6,
+    total_found: 7,
+    total_closed: 7,
     critical_count: 2,
     items: [
       {
@@ -140,6 +140,14 @@ const MOCK_QA_GATE: QaGateSummary = {
         service: 'ai-python',
         source: 'L3 OWASP LLM 语义缓存隔离回归测试',
         title: 'SemanticCache case_id=None 共享 pub:* 键空间绕过 FORCE RLS',
+        status: 'CLOSED',
+      },
+      {
+        id: 'BUG-007',
+        severity: 'MEDIUM',
+        service: 'ai-python',
+        source: '阶段 5 Jenkins CI 流水线（Build #5 实测）',
+        title: 'parse_jwt_token 未设 leeway 时钟偏斜容忍致偶发 401',
         status: 'CLOSED',
       },
     ],
@@ -162,7 +170,7 @@ describe('BenchmarksPage 实验 5 软件测试与 AI 质量门禁看板单测', 
     render(<BenchmarksPage onNavigate={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByText('6 真缺陷闭环')).toBeInTheDocument();
+      expect(screen.getByText('7 真缺陷闭环')).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /实验 5 · 软件测试与 AI 质量门禁/i }));
@@ -171,6 +179,7 @@ describe('BenchmarksPage 实验 5 软件测试与 AI 质量门禁看板单测', 
     expect(screen.getByText('ALL QUALITY GATES PASS')).toBeInTheDocument();
     expect(screen.getByText('BUG-001')).toBeInTheDocument();
     expect(screen.getByText('BUG-006')).toBeInTheDocument();
+    expect(screen.getByText('BUG-007')).toBeInTheDocument();
     expect(screen.getByText(/幂等防重：1 笔入账 \+ 19 次幂等重放/)).toBeInTheDocument();
   });
 });

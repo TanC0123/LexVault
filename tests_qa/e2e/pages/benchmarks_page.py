@@ -55,6 +55,6 @@ class BenchmarksPage(BaseWorkbenchPage):
         expect(canvases.first).to_be_visible(timeout=10_000)
         assert canvases.count() >= 2, f"期望 Exp 5 至少渲染 2 张 ECharts 图表，实际={canvases.count()}"
 
-        # 确认 BUG-001 ~ BUG-006 闭环台账全部在表格中呈现
-        for bug_id in ("BUG-001", "BUG-002", "BUG-003", "BUG-004", "BUG-005", "BUG-006"):
+        # 确认 BUG-001 ~ BUG-007 闭环台账全部在表格中呈现
+        for bug_id in ("BUG-001", "BUG-002", "BUG-003", "BUG-004", "BUG-005", "BUG-006", "BUG-007"):
             expect(main.locator("tbody tr", has_text=bug_id).first).to_be_visible()
