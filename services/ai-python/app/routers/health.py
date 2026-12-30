@@ -1,4 +1,4 @@
-"""Health check and Document Ingestion Worker management endpoints."""
+"""服务健康检查与异步文档摄取 Worker 手动触发管理端点。"""
 
 from __future__ import annotations
 
@@ -43,7 +43,9 @@ async def health(
         {
             "service": "ai-python",
             "status": "UP",
+            "postgres_db": settings.postgres_db,
             "postgres_user": pg_user,
+            "redis_db": settings.redis_db,
             "redis_connected": redis_ok,
             "embedding_provider": embedder.provider_name,
             "embedding_dim": embedder.dim,

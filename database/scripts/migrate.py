@@ -1,9 +1,9 @@
 """
-LexVault Cross-Platform Database Migration & Seed Runner (Windows / WSL / Linux)
-Connects over TCP to PostgreSQL 17 and executes V001..V010 + S001 cleanly without
-relying on host-to-container bind mount paths.
+LexVault 跨平台数据库迁移与种子数据执行脚本（支持 Windows / WSL / Linux）
+通过 TCP 直连 PostgreSQL 17 顺序执行 V001..V010 与 S001 脚本，无需依赖
+宿主机到容器的目录绑定挂载路径。
 
-Usage:
+用法：
   python3 database/scripts/migrate.py --reset --seed
 """
 
@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 
 import psycopg
+from psycopg import sql as pg_sql
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 MIGRATIONS_DIR = ROOT_DIR / "migrations"
@@ -34,11 +35,39 @@ def run_sql_file(conn: psycopg.Connection, sql_path: Path) -> None:
     conn.commit()
 
 
+def ensure_database_exists() -> None:
+    with psycopg.connect(
+        host=PG_HOST,
+        port=PG_PORT,
+        dbname="postgres",
+        user=MIGRATOR_USER,
+        password=MIGRATOR_PWD,
+        autocommit=True,
+    ) as admin_conn:
+        with admin_conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (PG_DB,))
+            if cur.fetchone() is None:
+                print(f"[LexVault] Creating database '{PG_DB}' ...")
+                cur.execute(
+                    pg_sql.SQL("CREATE DATABASE {}").format(pg_sql.Identifier(PG_DB))
+                )
+            else:
+                print(f"[LexVault] Database '{PG_DB}' already exists.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="LexVault DB Migration Runner")
+    parser.add_argument(
+        "--ensure-db",
+        action="store_true",
+        help="Create target POSTGRES_DB if it does not exist yet",
+    )
     parser.add_argument("--reset", action="store_true", help="Drop & recreate public schema before migrating")
     parser.add_argument("--seed", action="store_true", help="Run golden seed scripts after migrations")
     args = parser.parse_args()
+
+    if args.ensure_db:
+        ensure_database_exists()
 
     with psycopg.connect(
         host=PG_HOST, port=PG_PORT, dbname=PG_DB, user=MIGRATOR_USER, password=MIGRATOR_PWD

@@ -1,12 +1,12 @@
-"""Redis Stream (`lexvault:doc_events`) async document ingestion worker.
+"""基于 Redis Stream（`lexvault:doc_events`）的异步文档摄取与向量化索引 Worker。
 
-Strict security & idempotency invariants:
-1. Connects to PostgreSQL ONLY as `lexvault_app` (NOBYPASSRLS).
-2. Executes `SET LOCAL` inside the transaction using the event's `(firm_id, uploaded_by)` so
-   every write to `document_versions` and `document_chunks` passes PostgreSQL FORCE RLS.
-3. Idempotent chunk writes via `ON CONFLICT (version_id, page_no, para_index) DO NOTHING`.
-4. Marks `document_versions.index_status = 'INDEXED'` and `outbox_events.status = 'DONE'`
-   atomically in the same transaction, then XACKs the Redis Stream entry.
+严格安全性与幂等性不变量：
+1. 仅允许以非特权账号 `lexvault_app`（NOBYPASSRLS）连接 PostgreSQL。
+2. 在数据库事务内基于事件的 `(firm_id, uploaded_by)` 执行 `SET LOCAL`，
+   确保对 `document_versions` 与 `document_chunks` 的每一次写入均严格通过 PostgreSQL FORCE RLS 校验。
+3. 通过 `ON CONFLICT (version_id, page_no, para_index) DO NOTHING` 保证切片写入严格幂等。
+4. 在同一事务内原子更新 `document_versions.index_status = 'INDEXED'` 与 `outbox_events.status = 'DONE'`，
+   提交成功后再对 Redis Stream 消息执行 XACK 确认。
 """
 
 from __future__ import annotations
@@ -69,13 +69,13 @@ class DocumentIngestWorker:
         self._group_ready = True
 
     async def poll_once(self, count: int = 10, block_ms: int = 0) -> IngestPollResult:
-        """Consume pending/new Redis Stream messages once (deterministic for tests & API trigger)."""
+        """单次消费当前待确认（pending）与新到达的 Redis Stream 消息（适用于确定性集成测试与手动 API 触发）。"""
         await self.ensure_consumer_group()
         stream_key = self._settings.outbox_stream_key
         group = self._settings.outbox_consumer_group
         consumer = self._settings.outbox_consumer_name
 
-        # First drain any unacknowledged messages belonging to this consumer (`0`), then read new (`>`)
+        # 先排空属于当前消费者的未确认历史消息（`0`），再拉取新投递消息（`>`）
         entries: list[tuple[str, dict[str, str]]] = []
         pending_resp = await self._redis.xreadgroup(
             groupname=group,
@@ -115,7 +115,7 @@ class DocumentIngestWorker:
             else:
                 failed += 1
                 self.total_failed += 1
-                # ACK dead/unrecoverable messages so consumer group does not spin forever
+                # 对死信或不可恢复的异常消息执行 ACK，避免消费者组无限空转重试
                 if res.get("ack_on_failure", False):
                     await self._redis.xack(stream_key, group, msg_id)
 
@@ -129,7 +129,7 @@ class DocumentIngestWorker:
     async def process_stream_message(
         self, msg_id: str, fields: dict[str, Any]
     ) -> dict[str, Any]:
-        """Process a single `DOC_VERSION_UPLOADED` Outbox event idempotently."""
+        """幂等处理单条 `DOC_VERSION_UPLOADED` Outbox 事件消息。"""
         t0 = time.perf_counter()
         event_id = str(fields.get("event_id", ""))
         event_type = str(fields.get("event_type", ""))
@@ -163,10 +163,10 @@ class DocumentIngestWorker:
             }
 
         try:
-            # Resolve uploader role from non-RLS `lawyers` table so RLS GUC mirrors real role
+            # 从非 RLS 表 `lawyers` 解析上传者的真实角色，使后续注入的 RLS GUC 与其实际权限完全一致
             uploader_role = await self._lookup_lawyer_role(uploaded_by)
 
-            # 1. Mark document_versions -> PARSING under RLS
+            # 1. 在 RLS 约束下将 document_versions 状态标记为 PARSING
             async with self._db.rls_transaction(firm_id, uploaded_by, uploader_role) as conn:
                 cur = await conn.execute(
                     """
@@ -180,7 +180,7 @@ class DocumentIngestWorker:
                 )
                 await cur.fetchone()
 
-            # 2. Parse file -> jieba pre-segmentation -> 1024-dim embedding (CPU/GPU work outside DB tx)
+            # 2. 文档解析 -> jieba 预分词 -> 1024 维向量编码（将 CPU/GPU 密集型计算放在数据库事务之外执行）
             file_path = resolve_storage_uri(storage_uri, self._settings.resolved_storage_dir)
             paragraphs = await asyncio.to_thread(parse_document_file, file_path, file_name)
             if not paragraphs:
@@ -191,7 +191,7 @@ class DocumentIngestWorker:
                 self._embedder.embed_texts, [p.raw_content for p in paragraphs]
             )
 
-            # 3. Atomic RLS-bound idempotent write to document_chunks + INDEXED + outbox DONE + audit
+            # 3. 在 RLS 事务内原子幂等写入 document_chunks，并同步更新 INDEXED、outbox DONE 及审计日志
             inserted_count = 0
             async with self._db.rls_transaction(firm_id, uploaded_by, uploader_role) as conn:
                 for para, seg_text, vec in zip(paragraphs, segmented_list, vectors):
@@ -347,7 +347,7 @@ class DocumentIngestWorker:
             logger.error("Failed recording ingestion error state: %s", inner_exc)
 
     async def run_forever(self, stop_event: asyncio.Event) -> None:
-        """Background consumer loop suitable for FastAPI lifespan or standalone worker CLI."""
+        """持续运行的后台消费循环，适用于 FastAPI lifespan 托管或独立 Worker 命令行启动。"""
         await self.ensure_consumer_group()
         logger.info(
             "DocumentIngestWorker listening on stream=%s group=%s consumer=%s",
@@ -373,6 +373,7 @@ async def _run_cli() -> None:
     redis = Redis(
         host=settings.redis_host,
         port=settings.redis_port,
+        db=settings.redis_db,
         password=settings.redis_password or None,
         decode_responses=True,
     )

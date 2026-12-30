@@ -1,4 +1,4 @@
-"""LexVault Python AI Engine FastAPI application entrypoint."""
+"""LexVault Python AI 引擎 FastAPI 应用入口。"""
 
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         redis = Redis(
             host=settings.redis_host,
             port=settings.redis_port,
+            db=settings.redis_db,
             password=settings.redis_password or None,
             decode_responses=True,
         )
@@ -95,12 +96,14 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         lifespan=lifespan,
     )
 
-    # CORS aligned with Sprint 2 Java core-java & Sprint 4 React Vite frontend (5173)
+    # CORS 跨域配置，与 Sprint 2 Java core-java 服务及 Sprint 4 React Vite 前端（5173 端口）保持对齐
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
             "http://localhost:5173",
             "http://127.0.0.1:5173",
+            "http://localhost:15173",
+            "http://127.0.0.1:15173",
             "http://localhost:3000",
             "http://127.0.0.1:3000",
         ],

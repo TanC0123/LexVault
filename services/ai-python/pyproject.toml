@@ -25,6 +25,13 @@ dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
 ]
+qa = [
+    "playwright>=1.50.0",
+    "pytest-playwright>=0.6.2",
+    "allure-pytest>=2.13.5",
+    "schemathesis>=3.38.0,<4.0.0",
+    "jsonschema>=4.23.0",
+]
 local-bge = [
     "sentence-transformers>=3.2.0",
     "huggingface-hub>=0.26.0",

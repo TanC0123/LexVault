@@ -1,4 +1,4 @@
-"""Application configuration loaded from environment / repository .env."""
+"""从系统环境变量及仓库根目录 `.env` 文件加载应用配置。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Repository root: services/ai-python/app/config.py -> parents[3]
+# 仓库根目录：services/ai-python/app/config.py -> parents[3]
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -20,7 +20,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # PostgreSQL 17 — runtime service MUST connect strictly as `lexvault_app` (NOBYPASSRLS)
+    # PostgreSQL 17 —— 运行时服务必须严格以非特权账号 `lexvault_app`（NOBYPASSRLS）连接
     postgres_host: str = Field(default="127.0.0.1", alias="POSTGRES_HOST")
     postgres_port: int = Field(default=5432, alias="POSTGRES_PORT")
     postgres_db: str = Field(default="lexvault", alias="POSTGRES_DB")
@@ -31,9 +31,10 @@ class Settings(BaseSettings):
     pg_pool_min_size: int = Field(default=2, alias="PG_POOL_MIN_SIZE")
     pg_pool_max_size: int = Field(default=10, alias="PG_POOL_MAX_SIZE")
 
-    # Redis 7 (mapped to 16379 in docker-compose to avoid local WSL redis-server conflicts)
+    # Redis 7（在 docker-compose 中映射为 16379 端口，避免与本地 WSL 的 redis-server 冲突）
     redis_host: str = Field(default="127.0.0.1", alias="REDIS_HOST")
     redis_port: int = Field(default=16379, alias="REDIS_PORT")
+    redis_db: int = Field(default=0, alias="REDIS_DB")
     redis_password: str = Field(default="lexvault_redis_dev_pwd", alias="REDIS_PASSWORD")
     outbox_stream_key: str = Field(default="lexvault:doc_events", alias="OUTBOX_STREAM_KEY")
     outbox_consumer_group: str = Field(
@@ -43,16 +44,16 @@ class Settings(BaseSettings):
     worker_autostart: bool = Field(default=True, alias="AI_WORKER_AUTOSTART")
     worker_block_ms: int = Field(default=1500, alias="AI_WORKER_BLOCK_MS")
 
-    # Shared JWT secret (identical to Java core-java HS256 signing key)
+    # 共享 JWT 密钥（与 Java core-java 服务的 HS256 签名密钥完全一致）
     jwt_secret: str = Field(
         default="lexvault_dev_jwt_secret_change_in_prod_min_32_chars",
         alias="JWT_SECRET",
     )
 
-    # Shared local document storage directory (maps `local://...` URIs from Java upload)
+    # 共享本地文档存储目录（用于解析 Java 上传生成的 `local://...` URI）
     storage_dir: str = Field(default="./storage", alias="LEXVAULT_STORAGE_DIR")
 
-    # Embedding provider: auto | local | openai_compatible | hash_semantic
+    # 向量嵌入提供方：auto（自动选择）| local（本地模型）| openai_compatible（OpenAI 兼容接口）| hash_semantic（确定性语义哈希）
     embedding_provider: Literal["auto", "local", "openai_compatible", "hash_semantic"] = Field(
         default="auto", alias="EMBEDDING_PROVIDER"
     )
@@ -61,7 +62,7 @@ class Settings(BaseSettings):
     embedding_api_base: str = Field(default="", alias="EMBEDDING_API_BASE")
     embedding_api_key: str = Field(default="", alias="EMBEDDING_API_KEY")
 
-    # LLM provider: openai_compatible | ollama | mock
+    # 大语言模型提供方：openai_compatible（OpenAI 兼容接口）| ollama（本地 Ollama）| mock（离线确定性兜底）
     llm_provider: Literal["openai_compatible", "ollama", "mock"] = Field(
         default="openai_compatible", alias="LLM_PROVIDER"
     )
@@ -76,12 +77,12 @@ class Settings(BaseSettings):
     )
     llm_timeout_seconds: float = Field(default=45.0, alias="LLM_TIMEOUT_SECONDS")
 
-    # Semantic cache
+    # 语义缓存配置
     semantic_cache_ttl_seconds: int = Field(default=1800, alias="SEMANTIC_CACHE_TTL_SECONDS")
     semantic_cache_threshold: float = Field(default=0.94, alias="SEMANTIC_CACHE_THRESHOLD")
     semantic_cache_max_recent: int = Field(default=64, alias="SEMANTIC_CACHE_MAX_RECENT")
 
-    # Service port
+    # 服务监听端口
     python_ai_port: int = Field(default=8000, alias="PYTHON_AI_PORT")
 
     @property
