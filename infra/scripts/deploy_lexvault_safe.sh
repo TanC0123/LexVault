@@ -91,7 +91,12 @@ launch_detached() {
 
   rm -f "${pidfile}"
   : > "${logfile}"
-  setsid -f bash -c "cd $(printf '%q' "${workdir}") && echo \$\$ > $(printf '%q' "${pidfile}") && exec ${cmd}" \
+  # Strip Jenkins ProcessTreeKiller tracking env vars so deployed live daemons survive after CI build finishes
+  setsid -f env \
+    -u BUILD_ID -u BUILD_NUMBER -u BUILD_TAG -u BUILD_URL \
+    -u JENKINS_NODE_COOKIE -u HUDSON_COOKIE -u JENKINS_COOKIE -u JENKINS_SERVER_COOKIE \
+    -u JENKINS_URL -u JOB_NAME -u JOB_BASE_NAME -u EXECUTOR_NUMBER -u WORKSPACE \
+    bash -c "cd $(printf '%q' "${workdir}") && echo \$\$ > $(printf '%q' "${pidfile}") && exec ${cmd}" \
     </dev/null >>"${logfile}" 2>&1
 }
 

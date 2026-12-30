@@ -187,6 +187,9 @@ PY
         }
 
         stage('9. Safe Deploy to Live Stack (Auto-Rollback Protected)') {
+            environment {
+                JENKINS_NODE_COOKIE = 'dontKillMe'
+            }
             steps {
                 sh '''#!/usr/bin/env bash
                     set -euo pipefail
