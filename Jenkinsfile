@@ -29,7 +29,7 @@ pipeline {
     stages {
         stage('1. Checkout & Offline Toolchain Guard') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     rm -rf tests_qa/allure-results tests_qa/allure-report
@@ -58,7 +58,7 @@ pipeline {
 
         stage('2. L0 DevSecOps Static & Secret Hygiene Gate') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
 
@@ -108,7 +108,7 @@ PY
 
         stage('3. L1 Build & Frontend Vitest Gate') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
 
@@ -128,7 +128,7 @@ PY
 
         stage('4. Staging Isolated Boot (lexvault_staging + Redis DB 1)') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     bash infra/scripts/staging_env.sh init-db
@@ -140,7 +140,7 @@ PY
 
         stage('5. L2 API Matrix & Schemathesis Contract Fuzz') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     "${STAGING_PYTHON_VENV}/bin/pytest" tests_qa/api -v --alluredir=tests_qa/allure-results
@@ -150,7 +150,7 @@ PY
 
         stage('6. L3 OWASP API/LLM Security & Offline AI Evals Gate') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     "${STAGING_PYTHON_VENV}/bin/pytest" tests_qa/security tests_qa/ai_eval/test_rag_offline_gate.py -v --alluredir=tests_qa/allure-results
@@ -160,7 +160,7 @@ PY
 
         stage('7. L3 k6 Performance & Concurrency SLO Gate') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     mkdir -p tests_qa/perf/results
@@ -175,7 +175,7 @@ PY
 
         stage('8. L4 Playwright E2E Critical Journeys') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     "${STAGING_PYTHON_VENV}/bin/pytest" tests_qa/e2e -v --alluredir=tests_qa/allure-results
@@ -185,7 +185,7 @@ PY
 
         stage('9. Safe Deploy to Live Stack (Auto-Rollback Protected)') {
             steps {
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                     bash infra/scripts/deploy_lexvault_safe.sh deploy "${WORKSPACE}"
@@ -196,7 +196,7 @@ PY
 
     post {
         always {
-            sh '''
+            sh '''#!/usr/bin/env bash
                 set +e
                 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
                 echo "=== [Post] Cleaning up isolated Staging services (Live stack untouched) ==="
