@@ -1,0 +1,16 @@
+FROM jenkins/jenkins:lts-jdk21
+
+USER jenkins
+
+# Pre-bake all required plugins so Jenkins runs 100% offline during defense
+RUN jenkins-plugin-cli --plugins \
+    workflow-aggregator \
+    git \
+    generic-webhook-trigger \
+    allure-jenkins-plugin \
+    junit \
+    timestamper \
+    pipeline-stage-view \
+    ansicolor
+
+COPY init.groovy.d/ /usr/share/jenkins/ref/init.groovy.d/

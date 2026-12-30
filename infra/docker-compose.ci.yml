@@ -1,0 +1,70 @@
+name: lexvault-ci
+
+services:
+  gitea:
+    image: gitea/gitea:1.22
+    container_name: lexvault-gitea
+    restart: unless-stopped
+    mem_limit: 384m
+    networks:
+      - lexvault_ci_net
+    ports:
+      - "127.0.0.1:13000:3000"
+      - "127.0.0.1:12222:22"
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      TZ: Asia/Shanghai
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__ROOT_URL: http://127.0.0.1:13000/
+      GITEA__server__DOMAIN: 127.0.0.1
+      GITEA__server__SSH_DOMAIN: 127.0.0.1
+      GITEA__server__SSH_PORT: "12222"
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__webhook__ALLOWED_HOST_LIST: "jenkins,localhost,127.0.0.1"
+      NO_PROXY: "127.0.0.1,localhost,::1,jenkins,gitea"
+      no_proxy: "127.0.0.1,localhost,::1,jenkins,gitea"
+    volumes:
+      - lexvault_gitea_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  jenkins:
+    build:
+      context: ./ci
+      dockerfile: Dockerfile.jenkins
+    image: lexvault-jenkins:lts-jdk21
+    container_name: lexvault-jenkins
+    restart: unless-stopped
+    mem_limit: 1024m
+    networks:
+      - lexvault_ci_net
+    ports:
+      - "127.0.0.1:18090:8080"
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: "-Xms256m -Xmx512m -Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP= -Dorg.jenkinsci.plugins.durabletask.BourneShellScript.HEARTBEAT_CHECK_INTERVAL=300"
+      JENKINS_ADMIN_USER: "${JENKINS_ADMIN_USER:-lexvault-admin}"
+      JENKINS_ADMIN_PASS: "${JENKINS_ADMIN_PASS:-LexVaultCI@2026}"
+      JENKINS_WEBHOOK_TOKEN: "${JENKINS_WEBHOOK_TOKEN:-lexvault-ci-hook}"
+      NO_PROXY: "127.0.0.1,localhost,::1,jenkins,gitea"
+      no_proxy: "127.0.0.1,localhost,::1,jenkins,gitea"
+    volumes:
+      - lexvault_jenkins_home:/var/jenkins_home
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --noproxy '*' http://127.0.0.1:8080/login >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+networks:
+  lexvault_ci_net:
+    driver: bridge
+
+volumes:
+  lexvault_gitea_data:
+  lexvault_jenkins_home:

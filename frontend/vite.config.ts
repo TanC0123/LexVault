@@ -14,6 +14,7 @@ export default defineConfig({
     },
   },
   build: {
+    outDir: process.env.VITE_OUT_DIR || 'dist',
     rollupOptions: {
       output: {
         manualChunks: {
@@ -25,6 +26,21 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
+    port: Number(process.env.FRONTEND_PORT || 5173),
+    strictPort: true,
+    proxy: {
+      '/api/v1/ai': {
+        target: aiTarget,
+        changeOrigin: true,
+      },
+      '/api/v1': {
+        target: javaTarget,
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
     host: '0.0.0.0',
     port: Number(process.env.FRONTEND_PORT || 5173),
     strictPort: true,
