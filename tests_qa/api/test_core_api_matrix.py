@@ -271,7 +271,7 @@ class TestConflictAndConcurrencyMatrix:
                 "caseType": "COMMERCIAL_LITIGATION",
             },
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 418  # [CI-DEMO] deliberate red-gate regression
         data = resp.json()["data"]
         assert data["clearCount"] == 1
         assert data["blockedCount"] == 1
