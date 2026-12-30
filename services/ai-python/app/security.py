@@ -30,9 +30,9 @@ class AuthenticatedLawyer:
 
 
 def parse_jwt_token(token: str, secret: str) -> AuthenticatedLawyer:
-    """校验由 Java JJWT 0.12.x 签发的 HMAC JWT（按密钥长度兼容 `HS256`/`HS384`/`HS512`）。"""
+    """校验由 Java JJWT 0.12.x 签发的 HMAC JWT（按密钥长度兼容 `HS256`/`HS384`/`HS512`，容忍 30s 跨服务时钟偏斜）。"""
     try:
-        claims = jwt.decode(token, secret, algorithms=["HS256", "HS384", "HS512"])
+        claims = jwt.decode(token, secret, algorithms=["HS256", "HS384", "HS512"], leeway=30)
         return AuthenticatedLawyer(
             lawyer_id=UUID(str(claims["sub"])),
             firm_id=UUID(str(claims["firm_id"])),
