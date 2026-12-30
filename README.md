@@ -1,6 +1,8 @@
 # LexVault — 律所智能案件协作、合规台账与法律 RAG 审理系统
 
-> **《数据库应用系统课程设计》旗舰工程（依托校企参考题 #47《律师事务所案件与收费台账管理系统》）**
+[![LexVault CI Quality Gate](https://github.com/TanC0123/LexVault/actions/workflows/ci-quality-gate.yml/badge.svg)](https://github.com/TanC0123/LexVault/actions/workflows/ci-quality-gate.yml)
+
+> **全栈法律 AI 平台（PostgreSQL 17 `FORCE RLS` + `pgvector` + Spring Boot 3.4 + FastAPI / DeepSeek-V4 + React 19），配套四层自动化测试体系与双轨 CI/CD 质量门禁。**
 
 ## 技术架构栈
 - **数据库引擎**：PostgreSQL 17（`pgvector` 1024 维 `BAAI/bge-m3` + `pg_trgm` + `btree_gist` + `RLS` 行级安全 + 按月 Range 分区 + PL/pgSQL 存储过程 + 无锁物化视图）
@@ -76,4 +78,30 @@ cd frontend && pnpm run dev
 
 # 8. 从 PG 17 实时导出零误差数据字典
 services/ai-python/.venv/bin/python database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
+```
+
+## 全栈质量工程与双轨 CI/CD 门禁（2026-12-30）
+- **四层测试奖杯（`tests_qa/` + `frontend` Vitest）**：
+  - **L1 静态与前端组件单测**：`Vitest + React Testing Library`（6 文件 **18 passed**）+ `tsc -b --noEmit` + DevSecOps 静态密钥扫描。
+  - **L2 接口矩阵与契约模糊**：`pytest + httpx` 多角色权限矩阵 + `Schemathesis` OpenAPI 3.1 模糊测试（**96 passed**）。
+  - **L3 安全红线 + 双模式 AI Evals + k6 压测**：OWASP API/LLM 自动化安全回归（**27 passed**，捕获并闭环 Redis 语义缓存跨角色串号等 7 项真实缺陷）、离线 60 题确定性门禁（**10 passed**，`Recall@5=98.0% / Temporal=100% / RLS=100%`）+ 在线 DeepSeek LLM-as-a-Judge（`Faithfulness=0.9892 / Hallucination=0%`）、固定版本 `k6 v0.56.0` 核心读写 SLO 与 3×20 VU 财务并发幂等/红冲竞态压测（`100%` 账务守恒），结果聚合接入「系统评测」`Exp 5` 面板（`/api/v1/ai/benchmarks/qa-gate`）。
+  - **L4 Playwright E2E 关键业务旅程**：6 个 POM 页面对象 + 多角色隔离 `BrowserContext` + 失败自动将全页截图与 Trace Viewer `.zip` 挂入 Allure（**8 passed**；L2+L3+L4 合并 **141 passed**）。
+- **双轨 CI/CD（零 `docker.sock` 本地离线主轨 + 云端 GitHub Actions 副轨）**：
+  - **本地主轨**：[infra/docker-compose.ci.yml](./infra/docker-compose.ci.yml)（`lexvault-gitea` `384m` + 预烘培插件 `lexvault-jenkins:lts-jdk21` `1024m / -Xmx512m`，仅绑定 `127.0.0.1:13000/12222/18090`）+ WSL2 WebSocket Inbound Agent + 9 阶段声明式 [Jenkinsfile](./Jenkinsfile) + 双指针自动回滚发布 [deploy_lexvault_safe.sh](./infra/scripts/deploy_lexvault_safe.sh)，配套根目录 `一键启动CI.bat` / `一键停止CI.bat`。
+  - **云端副轨**：[.github/workflows/ci-quality-gate.yml](./.github/workflows/ci-quality-gate.yml)（密钥扫描 + `k6 inspect` + 前端 Vitest/Build + PG17/Redis7/Python AI/Java 集成门禁）。
+
+```bash
+# Staging 全隔离环境（lexvault_staging + Redis DB 1 + 18081/18001/15173，对主栈零污染）
+bash infra/scripts/staging_env.sh init-db && bash infra/scripts/staging_env.sh up
+
+# 运行 L1 前端单测与 L2/L3/L4 全栈 QA 门禁
+cd frontend && pnpm run test:unit && pnpm run lint && cd ..
+NO_PROXY=127.0.0.1,localhost,::1 services/ai-python/.venv/bin/pytest tests_qa/api tests_qa/security tests_qa/ai_eval/test_rag_offline_gate.py tests_qa/e2e -v --alluredir=tests_qa/allure-results
+bash tests_qa/perf/run_k6_3rounds.sh
+
+# 启停本地离线 CI/CD 栈与查看/回滚发布版本
+bash infra/scripts/start_ci_wsl.sh
+bash infra/scripts/deploy_lexvault_safe.sh status
+bash infra/scripts/deploy_lexvault_safe.sh rollback
+bash infra/scripts/stop_ci_wsl.sh
 ```

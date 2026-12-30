@@ -35,6 +35,11 @@ cd services/ai-python && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 80
 
 # 6. React + TS 前端工作台（5173，首次 pnpm install；若 Java 用 18080 传 VITE_JAVA_API_TARGET=http://127.0.0.1:18080）
 cd frontend && pnpm run dev
+
+# 7. 全栈 QA 隔离测试（lexvault_staging + Redis DB 1 + 18081/18001/15173）与本地离线 CI/CD
+bash infra/scripts/staging_env.sh init-db && bash infra/scripts/staging_env.sh up
+NO_PROXY=127.0.0.1,localhost,::1 services/ai-python/.venv/bin/pytest tests_qa/api tests_qa/security tests_qa/ai_eval/test_rag_offline_gate.py tests_qa/e2e -v --alluredir=tests_qa/allure-results
+bash infra/scripts/start_ci_wsl.sh && bash infra/scripts/deploy_lexvault_safe.sh status
 ```
 
 ## 3. 技术栈基线
@@ -50,8 +55,9 @@ cd frontend && pnpm run dev
 - **账务不可变**：`payment_ledger` 禁 `UPDATE`/`DELETE`（权限 + 触发器双拦截），错账走 `sp_reverse_payment()` 红冲。
 - **交接纪律**：每个 Sprint 结束落盘 `docs/sprints/Sprint_0X_交付与交接文档.md` 并同步主索引。
 
-## 5. 当前状态与交付基线（截至 2026-12-23 · `v1.0-defense` + V010 安全加固 + DeepSeek-V4 接入）
-- **已完成（Sprint 1~6 全绿结项 + V010 加固 + DeepSeek-V4 + 官方模板报告与答辩复习套件）**：
-  - **内核与后端**：22 表内核与 9 表 `FORCE RLS`（`V010` 封堵 `case_members` 自提权并修正 MV 合同额聚合，DB 内核 **11 项全绿**）、Java 核心服务（`FinanceMapper`/`OutboxMapper` 继承 `cases` RLS、`can_view_finance` 校验、`demo-switch` 限定 3 黄金律师、回滚清理孤儿文件、6 项集成全绿）、Python AI（实测接通 DeepSeek-V4 `deepseek-flash` 流式 RAG 与 JSON Mode Agent，6 项集成全绿）、`V008` 调优与 4 组压测验收（详见 `docs/sprints/Sprint_01~06_交付与交接文档.md`）。
-  - **前端 3 层体验**：7 幕品牌门面首页 → 独立登录页（底部 3 角色快捷通道）→ 7 页专注工作台（股权穿透 / 并发抢单 / 时态审理 / AI 审批 / 红冲财务 / 保密墙含「承办律师授权管理」 / 系统评测）+ `Engine X-Ray` 解说抽屉 + 浏览器刷新/一键复原数据（右上角头像菜单可开关）。
-  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、`docs/delivery/html_guides/` 离线 HTML 指南（含 `docs/delivery/html_guides/LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html`）、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`）及 Sprint 6 归档套件（`docs/delivery/`）。
+## 5. 当前状态与交付基线（截至 2026-12-30 · `v1.0-defense` + 全栈 QA 门禁与双轨 CI/CD）
+- **已完成（Sprint 1~6 + V010 加固 + DeepSeek-V4 + 全栈 QA 质量门禁与双轨 CI/CD）**：
+  - **内核与后端**：22 表内核与 9 表 `FORCE RLS`（`V010` 封堵 `case_members` 自提权并修正 MV 合同额聚合，DB 内核 **11 项全绿**）、Java 核心服务（`FinanceMapper`/`OutboxMapper` 继承 `cases` RLS、`can_view_finance` 校验、`demo-switch` 限定 3 黄金律师、回滚清理孤儿文件、6 项集成全绿）、Python AI（DeepSeek-V4 `deepseek-flash` 流式 RAG、全量按租户+律师隔离的 Redis 语义缓存、30s JWT `leeway` 时钟偏斜容忍与 JSON Mode Agent，6 项集成全绿）、`V008` 调优与 4 组压测验收（详见 `docs/sprints/Sprint_01~06_交付与交接文档.md`）。
+  - **前端 3 层体验**：7 幕品牌门面首页 → 独立登录页（底部 3 角色快捷通道）→ 7 页专注工作台（股权穿透 / 并发抢单 / 时态审理 / AI 审批 / 红冲财务 / 保密墙含「承办律师授权管理」 / 系统评测含 `Exp 5` 软件测试与 AI 质量门禁面板）+ `Engine X-Ray` 解说抽屉 + 浏览器刷新/一键复原数据。
+  - **全栈 QA 与双轨 CI/CD**：落地 Staging 全隔离脚本（`staging_env.sh`）、Vitest（6 文件 **18 passed**）、`tests_qa/` 全栈套件（L2 API/Schemathesis **96** + L3 OWASP 安全 **27** + 离线 AI Evals **10** + L4 Playwright E2E **8** = **141 passed**，在线 LLM-as-a-Judge 与 k6 3 轮全绿，闭环 7 项真实缺陷）、零 `docker.sock` 本地离线 `Gitea + Jenkins + WSL2 WebSocket Agent` + `deploy_lexvault_safe.sh` 自动回滚发布与云端 `GitHub Actions`（`gitea` + `github` 双远程全绿）。
+  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、`docs/delivery/html_guides/` 离线 HTML 指南、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat` / `一键启动CI.bat` / `一键停止CI.bat`）及 Sprint 6 归档套件（`docs/delivery/`）。
