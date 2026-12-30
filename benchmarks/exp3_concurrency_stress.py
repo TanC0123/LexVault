@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
 """
-LexVault Sprint 5 — Experiment 3: 50~100 Concurrency Stress Test (W5.3)
+LexVault Sprint 5 — 实验三：50~100 并发高强度压力测试（W5.3）
 
-Empirically compares Naïve Unlocked Application Logic vs LexVault PostgreSQL Kernel Locks
-at 50 and 100 true simultaneous transactions (`asyncio.Barrier` + `lexvault_app` + `SET LOCAL`):
+在 50 与 100 个真实同时触发的并发事务下（通过 `asyncio.Barrier` 同步起跑，并使用非特权业务账号
+`lexvault_app` + 事务内 `SET LOCAL` 上下文），实证对比“无锁朴素应用层逻辑”与“LexVault PostgreSQL 内核级锁机制”：
 
-  3A. Concurrent Opposite-Side Conflict Intake (`A vs B` & `B vs A` simultaneously):
-      - Control (Naïve App Check-then-Insert, 50 concurrent): demonstrates TOCTOU race ->
-        multiple opposing cases slip through simultaneously (dirty_data > 0).
-      - LexVault (`sp_check_and_create_case_conflict_safe` + `pg_advisory_xact_lock`,
-        50 & 100 concurrent): strictly 1 CLEAR + 49/99 CONFLICT_BLOCKED, 0 dirty opposing cases.
+  3A. 利益冲突双方并发抢单立案（同时发起 `A 诉 B` 与 `B 诉 A` 对立委托）：
+      - 对照组（无锁应用层“先查后插” Check-then-Insert，50 并发）：复现 TOCTOU 竞态漏洞 ->
+        多个利益对立案件同时穿透立案（dirty_data > 0）。
+      - LexVault 方案（`sp_check_and_create_case_conflict_safe` + `pg_advisory_xact_lock` 事务级咨询锁，
+        50 与 100 并发）：严格实现单边放行与另一侧 100% `CONFLICT_BLOCKED` 拦截，对立脏案件数为 0。
 
-  3B. Concurrent Invoice Payment Allocation (¥100,000 invoice, concurrent ¥25,000 receipts):
-      - Control (Naïve Unlocked Read-Modify-Write, 50 concurrent): demonstrates Lost Update
-        & Ledger-vs-Invoice divergence (`SUM(allocations) >> paid_amount`).
-      - LexVault (`sp_allocate_payment` + `SELECT ... FOR UPDATE` + `idempotency_key` + `CHECK`,
-        50 & 100 concurrent + duplicate idempotency replay): strictly 4 receipts = ¥100,000.00,
-        0 overpayments, 0 lost updates, `SUM(allocations) == paid_amount` 100% conserved.
+  3B. 同一账单高并发收款核销（¥100,000 账单，并发涌入多笔 ¥25,000 收款）：
+      - 对照组（无行锁“读-改-写” Read-Modify-Write，50 并发）：复现更新丢失（Lost Update）
+        以及明细流水与账单汇总严重背离（`SUM(allocations) >> paid_amount`）。
+      - LexVault 方案（`sp_allocate_payment` + `SELECT ... FOR UPDATE` 行级排他锁 + `idempotency_key` 幂等键 + `CHECK` 约束，
+        50 与 100 并发 + 重复幂等键并发重放）：严格精准核销 4 笔 = ¥100,000.00，0 超额收款，0 更新丢失，
+        `SUM(allocations) == paid_amount` 实现 100% 账务守恒。
 
-All temporary test records are cleanly removed in `finally` blocks so golden demo data
-and scale datasets remain spotless.
+所有临时压测记录均会在 `finally` 块中彻底清理，确保黄金演示数据与海量压测数据集保持纯净无污染。
 
-Artifacts written:
+产物输出路径：
   - `benchmarks/results/concurrency_report.json`
   - `benchmarks/results/exp3_concurrency_summary.csv`
 """
@@ -108,7 +107,7 @@ async def _cleanup_conflict_trial(e1: str, e2: str) -> None:
 
 
 async def _run_conflict_control_unlocked(concurrency: int = 50) -> dict[str, Any]:
-    """Naïve app-level SELECT-then-INSERT without pg_advisory_xact_lock (demonstrates TOCTOU race)."""
+    """无 pg_advisory_xact_lock 的朴素应用层“先查后插（SELECT-then-INSERT）”对照组（用于复现 TOCTOU 竞态漏洞）。"""
     e1, e2 = await _create_temp_client_pair(f"UNLOCK_{concurrency}")
     barrier = asyncio.Barrier(concurrency)
     latencies: list[float] = []
@@ -124,7 +123,7 @@ async def _run_conflict_control_unlocked(concurrency: int = 50) -> dict[str, Any
                 await cur.execute("SELECT set_config('app.current_firm_id', %s, true)", (FIRM_ID,))
                 await cur.execute("SELECT set_config('app.current_lawyer_id', %s, true)", (lawyer,))
                 await cur.execute("SELECT set_config('app.current_role', %s, true)", (role,))
-                # Naïve check without lock: sees 0 opposing cases concurrently!
+                # 无锁朴素校验：高并发下各事务同时查到 0 条对立案件！
                 await cur.execute(
                     """
                     SELECT count(*) FROM cases
@@ -134,7 +133,7 @@ async def _run_conflict_control_unlocked(concurrency: int = 50) -> dict[str, Any
                     (FIRM_ID, o_ent, c_ent),
                 )
                 cnt = (await cur.fetchone())[0]
-                await asyncio.sleep(0.008)  # tiny app/network round-trip window
+                await asyncio.sleep(0.008)  # 模拟极短的应用层逻辑处理与网络往返时间窗（8ms）
                 if cnt == 0:
                     await cur.execute(
                         """
@@ -181,7 +180,7 @@ async def _run_conflict_control_unlocked(concurrency: int = 50) -> dict[str, Any
 
 
 async def _run_conflict_advisory_lock(concurrency: int) -> dict[str, Any]:
-    """Production `sp_check_and_create_case_conflict_safe` under `pg_advisory_xact_lock`."""
+    """生产环境 `sp_check_and_create_case_conflict_safe` 存储过程，基于 `pg_advisory_xact_lock` 事务级咨询锁执行。"""
     e1, e2 = await _create_temp_client_pair(f"LOCK_{concurrency}")
     barrier = asyncio.Barrier(concurrency)
     latencies: list[float] = []
@@ -223,8 +222,8 @@ async def _run_conflict_advisory_lock(concurrency: int) -> dict[str, Any]:
                 )
                 side_a, side_b = await mcur.fetchone()
 
-        # Under law-firm conflict rules, representing the SAME client side multiple times is valid;
-        # a fatal conflict occurs ONLY if BOTH opposing sides (A-vs-B AND B-vs-A) are accepted!
+        # 根据律师事务所利益冲突审查规则，同时代理同一方客户（同侧）的多起案件是合规合法的；
+        # 仅当利益对立的双方（同时受理 A 诉 B 与 B 诉 A）均被放行立案时，才构成致命利益冲突脏数据！
         opposing_conflicts = min(int(side_a), int(side_b))
         half = concurrency // 2
         return {
@@ -278,7 +277,7 @@ async def _cleanup_temp_invoice(inv_id: str) -> None:
 
 
 async def _run_payment_control_unlocked(concurrency: int = 50) -> dict[str, Any]:
-    """Naïve Read-Modify-Write without FOR UPDATE -> demonstrates Lost Update & Over-receipt."""
+    """无 FOR UPDATE 行锁的朴素“读-改-写（Read-Modify-Write）”对照组 -> 复现更新丢失（Lost Update）与超额核销。"""
     inv_id = await _create_temp_invoice(100000.0)
     barrier = asyncio.Barrier(concurrency)
     latencies: list[float] = []
@@ -291,7 +290,7 @@ async def _run_payment_control_unlocked(concurrency: int = 50) -> dict[str, Any]
                 await cur.execute("SELECT set_config('app.current_firm_id', %s, true)", (FIRM_ID,))
                 await cur.execute("SELECT set_config('app.current_lawyer_id', %s, true)", (LAWYER_ZHANG,))
                 await cur.execute("SELECT set_config('app.current_role', 'PARTNER', true)")
-                # Read WITHOUT FOR UPDATE!
+                # 未加 FOR UPDATE 行级排他锁直接读取账单余额！
                 await cur.execute("SELECT total_amount, paid_amount FROM fee_invoices WHERE invoice_id = %s", (inv_id,))
                 total_amt, paid_amt = await cur.fetchone()
                 await asyncio.sleep(0.008)
@@ -359,7 +358,7 @@ async def _run_payment_control_unlocked(concurrency: int = 50) -> dict[str, Any]
 
 
 async def _run_payment_for_update(concurrency: int) -> dict[str, Any]:
-    """Production `sp_allocate_payment` with `SELECT ... FOR UPDATE` + `idempotency_key`."""
+    """生产环境 `sp_allocate_payment` 存储过程，结合 `SELECT ... FOR UPDATE` 行级锁与 `idempotency_key` 幂等键防超收防重放。"""
     inv_id = await _create_temp_invoice(100000.0)
     barrier = asyncio.Barrier(concurrency)
     latencies: list[float] = []
@@ -393,7 +392,7 @@ async def _run_payment_for_update(concurrency: int) -> dict[str, Any]:
         outcomes = await asyncio.gather(*(worker(i) for i in range(concurrency)))
         wall_sec = time.perf_counter() - wall0
 
-        # Also verify 10 concurrent idempotency replays on the first winning receipt!
+        # 同步验证针对首笔成功入账的 10 并发相同幂等键（idempotency_key）重放防重入！
         async with await psycopg.AsyncConnection.connect(_migrator_dsn()) as mconn:
             async with mconn.cursor() as mcur:
                 await mcur.execute(
@@ -482,7 +481,7 @@ async def run_exp3() -> dict[str, Any]:
     p_100 = await _run_payment_for_update(100)
     print(f"  FOR UPDATE (100)     : receipts={p_100['actual_receipts_written']}, blocked={p_100['blocked_overpayments']}, conserved={p_100['accounting_conserved']}, P95={p_100['p95_ms']}ms")
 
-    # Verify global accounting conservation across the ENTIRE 15,001-invoice database
+    # 对全库全部 15,001 张账单执行全局账务守恒对账校验
     async with await psycopg.AsyncConnection.connect(_migrator_dsn()) as mconn:
         async with mconn.cursor() as mcur:
             await mcur.execute(

@@ -502,7 +502,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
 
   return (
     <div className="space-y-8">
-      {/* Unified Editorial Page Hero */}
+      {/* 统一编辑风页面顶栏 */}
       <PageHero
         eyebrow="系统性能与安全量化评测"
         title="PostgreSQL 17 多模引擎压测与评测中心"
@@ -555,7 +555,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         steps={DEFENSE_GUIDES.benchmarks.steps}
       />
 
-      {/* Top 4 Experiment Highlight Cards */}
+      {/* 顶部 4 张核心实验亮点概览卡片 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <Card
           className={cn(
@@ -650,7 +650,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         </div>
       )}
 
-      {/* EXPERIMENT 1 */}
+      {/* 实验 1：向量索引与跨月分区裁剪 */}
       {activeExp === 'exp1' && exp1 && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -787,7 +787,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         </div>
       )}
 
-      {/* EXPERIMENT 2 */}
+      {/* 实验 2：60 题时态法律 RAG 质量与语义缓存评测 */}
       {activeExp === 'exp2' && exp2 && (
         <div className="space-y-6">
           <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5]/65 px-5 py-3.5 text-sm text-[#0A2540] flex flex-wrap items-center justify-between gap-2">
@@ -861,7 +861,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         </div>
       )}
 
-      {/* EXPERIMENT 3 */}
+      {/* 实验 3：100 并发锁仲裁与财务借贷守恒压测 */}
       {activeExp === 'exp3' && exp3 && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -984,7 +984,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         </div>
       )}
 
-      {/* EXPERIMENT 4 */}
+      {/* 实验 4：20 万规模 FORCE RLS 红蓝攻防回放 */}
       {activeExp === 'exp4' && exp4 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card>

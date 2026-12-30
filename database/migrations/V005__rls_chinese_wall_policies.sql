@@ -1,10 +1,10 @@
 -- ==============================================================================
--- V005: PostgreSQL Kernel-Level Row-Level Security ("Chinese Wall")
--- Fail-Closed Design: if `app.current_firm_id` or `app.current_lawyer_id` is not
--- set via `SET LOCAL` inside the active transaction, all protected tables return 0 rows.
+-- V005：PostgreSQL 内核级行级安全策略（RLS，“保密墙 / Chinese Wall”）
+-- 默认拒绝（Fail-Closed）设计：若当前活跃事务未通过 `SET LOCAL` 设置
+-- `app.current_firm_id` 或 `app.current_lawyer_id`，所有受保护表均返回 0 行。
 -- ==============================================================================
 
--- Helper functions reading transaction-scoped session context safely (Fail-Closed -> NULL)
+-- 辅助函数：安全读取事务级会话上下文（默认拒绝 Fail-Closed -> 未设置时返回 NULL）
 CREATE OR REPLACE FUNCTION app_current_firm_id() RETURNS UUID
 LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('app.current_firm_id', true), '')::uuid;
@@ -20,7 +20,7 @@ LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('app.current_role', true), '');
 $$;
 
--- Non-recursive membership check helper
+-- 非递归案件成员身份校验辅助函数
 CREATE OR REPLACE FUNCTION app_is_case_member(p_case_id UUID) RETURNS BOOLEAN
 LANGUAGE sql STABLE AS $$
     SELECT EXISTS (
@@ -33,7 +33,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- ------------------------------------------------------------------------------
--- 1. case_members: tenant-scoped, non-recursive policy
+-- 1. case_members：按律所租户隔离的非递归安全策略
 -- ------------------------------------------------------------------------------
 ALTER TABLE case_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE case_members FORCE ROW LEVEL SECURITY;
@@ -62,7 +62,7 @@ WITH CHECK (
 );
 
 -- ------------------------------------------------------------------------------
--- 2. cases: strict Chinese Wall (confidential cases visible ONLY to explicit members)
+-- 2. cases：严格保密墙策略（绝密案件仅对显式授权的承办成员可见）
 -- ------------------------------------------------------------------------------
 ALTER TABLE cases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cases FORCE ROW LEVEL SECURITY;
@@ -99,9 +99,9 @@ WITH CHECK (
 );
 
 -- ------------------------------------------------------------------------------
--- 3. case_milestones, documents, document_versions, document_chunks,
---    time_entries, ai_agent_checkpoints, ai_action_proposals
---    All enforce strict case_members Chinese Wall isolation!
+-- 3. case_milestones、documents、document_versions、document_chunks、
+--    time_entries、ai_agent_checkpoints、ai_action_proposals
+--    全部强制执行基于 case_members 的严格保密墙（Chinese Wall）隔离！
 -- ------------------------------------------------------------------------------
 ALTER TABLE case_milestones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE case_milestones FORCE ROW LEVEL SECURITY;

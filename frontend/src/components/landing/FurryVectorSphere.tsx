@@ -13,9 +13,9 @@ interface Fiber {
 }
 
 /**
- * Interactive "Furry Radial Vector Sphere" inspired by Stripe's playful fiber-sphere canvas.
- * Represents LexVault's 1024-dimensional BAAI/bge-m3 legal semantic space × pgvector HNSW graph.
- * Fibers gently breathe and bend with smooth spring physics when the pointer moves nearby.
+ * 交互式「辐射绒毛向量球」画布组件（灵感源自 Stripe 富有生命力的纤维球动效）。
+ * 用于具象化展示 LexVault 的 1024 维 BAAI/bge-m3 法律语义空间与 pgvector HNSW 图索引。
+ * 辐射纤维会自然轻柔呼吸摆动，并在鼠标指针靠近时基于平滑弹簧物理产生柔性避让弯折。
  */
 export function FurryVectorSphere() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,11 +33,11 @@ export function FurryVectorSphere() {
     const pointer = { x: -9999, y: -9999, active: false };
 
     const fibers: Fiber[] = Array.from({ length: 230 }, (_, i) => {
-      // Spread across semi-circle arc (-PI + 0.06 to -0.06)
+      // 沿上半圆弧均匀分布（角度范围 -PI + 0.06 至 -0.06 弧度）
       const spread = (i / 229) * (Math.PI - 0.14) + 0.07;
       return {
         baseAngle: -spread,
-        lengthFactor: 0.42 + ((i * 73) % 100) / 172, // organic varied lengths
+        lengthFactor: 0.42 + ((i * 73) % 100) / 172, // 模拟自然有机的长短层次变化
         phase: (i * 0.41) % (Math.PI * 2),
         speed: 0.7 + ((i * 19) % 10) * 0.08,
         thickness: 0.8 + ((i * 13) % 5) * 0.24,
@@ -81,7 +81,7 @@ export function FurryVectorSphere() {
       const originY = height * 1.02;
       const maxRadius = Math.min(width * 0.46, height * 0.88);
 
-      // Luminous warm-gold + sky-blue atmospheric halo matching Screenshot 5
+      // 与参考图 5 呼应的暖金叠加天蓝发光大气光晕
       const bgHalo = ctx.createRadialGradient(
         originX,
         originY,
@@ -102,7 +102,7 @@ export function FurryVectorSphere() {
         const sway = Math.sin(t * f.speed + f.phase) * 0.022;
         const len = maxRadius * f.lengthFactor * (0.96 + 0.04 * Math.cos(t * 1.3 + f.phase));
 
-        // Spring physics push away from mouse pointer
+        // 弹簧物理推力：鼠标指针靠近纤维尖端时施加角向排斥力
         if (pointer.active && !reducedMotion) {
           const tipX = originX + Math.cos(f.baseAngle + f.angleOffset) * len;
           const tipY = originY + Math.sin(f.baseAngle + f.angleOffset) * len;
@@ -119,7 +119,7 @@ export function FurryVectorSphere() {
           }
         }
 
-        // Hooke's law spring return + smooth damping
+        // 胡克定律弹性回正力与平滑阻尼衰减
         f.angularVelocity += -f.angleOffset * 0.085;
         f.angularVelocity *= 0.84;
         f.angleOffset += f.angularVelocity;
@@ -128,7 +128,7 @@ export function FurryVectorSphere() {
         const tipX = originX + Math.cos(angle) * len;
         const tipY = originY + Math.sin(angle) * len;
 
-        // Slight quadratic curve gives organic soft furry hair feel
+        // 轻微二次贝塞尔弯曲，营造柔软自然的绒毛纤维质感
         const ctrlAngle = f.baseAngle + (sway + f.angleOffset) * 0.45;
         const ctrlX = originX + Math.cos(ctrlAngle) * (len * 0.54);
         const ctrlY = originY + Math.sin(ctrlAngle) * (len * 0.54);
@@ -146,7 +146,7 @@ export function FurryVectorSphere() {
         ctx.lineWidth = f.thickness;
         ctx.stroke();
 
-        // Glowing vector node tip
+        // 纤维尖端的发光向量节点
         ctx.beginPath();
         ctx.arc(tipX, tipY, 1.85 + (f.hueMix > 78 ? 0.8 : 0), 0, Math.PI * 2);
         ctx.fillStyle = f.hueMix > 68 ? '#635BFF' : f.hueMix > 35 ? '#4F46E5' : '#EC4899';

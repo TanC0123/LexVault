@@ -25,11 +25,11 @@
 
 ## 正式课程设计与答辩交付物（`v1.0-defense` + 2026-12-23 交付同步）
 - **正式提交实验报告（官方 2026 模板 · 含封面与任务书）**：[数据库应用系统课设报告_谭超_241210400309_LexVault.docx](./数据库应用系统课设报告_谭超_241210400309_LexVault.docx)（打印前 Word 中对目录按 `F9` 更新页码即可）
-- **零外网离线答辩交互 HTML 套件（根目录保留 3 份主力入口，其余 3 份归档于 `docs/delivery/html_guides/`）**：
-  - [LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html](./LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html)（**0 基础复习与刷题主力**：11 章全考点精讲 + 22 表可检索字典 + V001~V010 演进 + 30 道自测追问卡）
-  - [LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html](./LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html)（**上台提词主力**：7 幕逐字演讲稿 + 内置秒表/纯净提词模式 + IDEA 4 个 SQL 标签页行号 + Word 报告切页同步）
-  - [LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html](./LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html)（**理解系统主力**：行业痛点 + 全页线框图与组件清单 + 1:1 交互式 Engine X-Ray 10 格读图器）
-  - 归档参考：[零基础概念精讲与全界面答辩演示剧本](./docs/delivery/html_guides/LexVault_零基础概念精讲与全界面答辩演示剧本.html) · [小白答辩通关宝典](./docs/delivery/html_guides/LexVault_小白答辩通关宝典.html) · [对照报告与代码逐章答辩扫盲全书](./docs/delivery/html_guides/LexVault_对照报告与代码逐章答辩扫盲全书.html)
+- **零外网离线答辩交互 HTML 套件（全部统一归档于 `docs/delivery/html_guides/`）**：
+  - [LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html](./docs/delivery/html_guides/LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html)（**0 基础复习与刷题主力**：11 章全考点精讲 + 22 表可检索字典 + V001~V010 演进 + 30 道自测追问卡）
+  - [LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html](./docs/delivery/html_guides/LexVault_答辩逐字演讲稿_界面演示与代码报告同步分镜.html)（**上台提词主力**：7 幕逐字演讲稿 + 内置秒表/纯净提词模式 + IDEA 4 个 SQL 标签页行号 + Word 报告切页同步）
+  - [LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html](./docs/delivery/html_guides/LexVault_甲方小白全视角_从表层界面到底层逻辑与X-Ray读图手册.html)（**理解系统主力**：行业痛点 + 全页线框图与组件清单 + 1:1 交互式 Engine X-Ray 10 格读图器）
+  - 归档参考：[零基础概念精讲与全界面答辩演示剧本](./docs/delivery/html_guides/LexVault_零基础概念精讲与全界面答辩演示剧本.html) · [小白答辩通关宝典](./docs/delivery/html_guides/LexVault_小白答辩通关宝典.html) · [对照报告与代码逐章答辩扫盲全书](./docs/delivery/html_guides/LexVault_对照报告与代码逐章答辩扫盲全书.html) · [零基础数据库三大对象与设计思想全解科普手册](./docs/delivery/html_guides/LexVault_零基础数据库三大对象与设计思想全解科普手册.html)
 - **Windows + WSL2 一键启停**：双击根目录 `一键启动LexVault.bat`（自动拉起 Docker/PG17/Redis7，双端检测 Windows+WSL 8080 端口冲突并自动切 `18080`，以 `setsid` 脱离会话后台拉起 Java/Python/前端、绕过本机代理执行 `demo_preflight.py` 体检预热，就绪后自动打开 `http://127.0.0.1:5173`）与 `一键停止LexVault.bat`
 - **答辩演示与简历归档套件**：
   - [答辩演示文稿（14 页 Chambers & Steel 架构片，含演讲者备注）](./docs/delivery/LexVault_答辩.pptx)

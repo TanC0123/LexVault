@@ -1,6 +1,6 @@
 -- ==============================================================================
--- V001: Extensions, Non-Privileged App Role, and Organization / Client Graph Tables
--- Tables: (1) firms, (2) lawyers, (3) clients, (4) entity_relations
+-- V001：数据库扩展、非特权应用角色及组织与客户关系图谱核心表
+-- 包含表：(1) firms、(2) lawyers、(3) clients、(4) entity_relations
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -24,7 +24,7 @@ END
 $$;
 
 -- ------------------------------------------------------------------------------
--- Table 1: firms (律所/分所租户表)
+-- 表 1：firms（律所/分所租户表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE firms (
     firm_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -40,7 +40,7 @@ COMMENT ON COLUMN firms.firm_id    IS '律所租户主键 UUID';
 COMMENT ON COLUMN firms.license_no IS '律师事务所执业许可证号（全局唯一）';
 
 -- ------------------------------------------------------------------------------
--- Table 2: lawyers (律师档案与执业费率表)
+-- 表 2：lawyers（律师档案与执业费率表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE lawyers (
     lawyer_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -63,7 +63,7 @@ COMMENT ON TABLE  lawyers             IS '律师档案、角色与标准小时�
 COMMENT ON COLUMN lawyers.hourly_rate IS '律师当前标准小时费率（元/小时）；工时入账时会快照留存';
 
 -- ------------------------------------------------------------------------------
--- Table 3: clients (客户与对手方主体实体主表)
+-- 表 3：clients（客户与对手方主体实体主表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE clients (
     entity_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -87,7 +87,7 @@ COMMENT ON TABLE  clients                 IS '客户及对方当事人实体统�
 COMMENT ON COLUMN clients.normalized_name IS '去空格/括号归一化主体名，建 pg_trgm GIN 索引防止名称变体绕过冲突检查';
 
 -- ------------------------------------------------------------------------------
--- Table 4: entity_relations (主体关联关系图边表)
+-- 表 4：entity_relations（主体关联关系图边表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE entity_relations (
     relation_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,7 +1,7 @@
-"""Engine X-Ray observability context & Base64 X-Engine-Trace HTTP header middleware.
+"""Engine X-Ray 可观测性追踪上下文与 Base64 编码的 `X-Engine-Trace` HTTP 响应头中间件。
 
-Format is 100% aligned with Java core-java `EngineTraceResponseAdvice` so the
-Sprint 4 frontend Engine X-Ray drawer consumes both services without adaptation.
+输出格式与 Java `core-java` 的 `EngineTraceResponseAdvice` 100% 严格对齐，
+确保 Sprint 4 前端 Engine X-Ray 透视抽屉无需任何额外适配即可同时消费双服务追踪数据。
 """
 
 from __future__ import annotations

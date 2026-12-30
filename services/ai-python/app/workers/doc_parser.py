@@ -1,7 +1,7 @@
-"""Structured document parser for `.pdf` (PyMuPDF), `.docx` (python-docx), and `.md`/`.txt`.
+"""面向 `.pdf`（PyMuPDF）、`.docx`（python-docx）与 `.md`/`.txt` 的结构化法律文档解析器。
 
-Produces page- and paragraph-addressed chunks `(page_no, para_index, raw_content, metadata)`
-so frontend citations `[卷宗 P.x §y]` can scroll and highlight exact paragraphs.
+输出带精确页码与段落号坐标的切片 `(page_no, para_index, raw_content, metadata)`，
+以便前端依据 `[卷宗 P.x §y]` 引文角标精准滚动并高亮定位原文段落。
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ class ParsedParagraph:
 
 
 def resolve_storage_uri(storage_uri: str, storage_dir: Path) -> Path:
-    """Resolve `local://...` URI safely under `storage_dir` without path traversal."""
+    """在 `storage_dir` 根目录下安全解析 `local://...` 存储 URI，严防路径穿越（Path Traversal）攻击。"""
     if not storage_uri.startswith("local://"):
         raise ValueError(f"Unsupported storage_uri scheme: {storage_uri}")
     rel = storage_uri[len("local://") :].lstrip("/")
@@ -48,7 +48,7 @@ def _split_long_paragraph(text: str, max_chars: int = _MAX_CHUNK_CHARS) -> list[
         return []
     if len(clean) <= max_chars:
         return [clean]
-    # Split along Chinese/English sentence boundaries
+    # 按中英文句末标点边界进行分句切分
     sentences = re.split(r"(?<=[。！？；\.\!\?])\s*", clean)
     chunks: list[str] = []
     buf = ""
@@ -87,7 +87,7 @@ def parse_pdf(file_path: Path, file_name: str) -> list[ParsedParagraph]:
     try:
         with pymupdf.open(file_path) as doc:
             for page_idx, page in enumerate(doc, start=1):
-                # Extract blocks ordered top-to-bottom, left-to-right
+                # 按自上而下、自左向右的阅读顺序提取页面文本块
                 blocks = page.get_text("blocks")
                 blocks.sort(key=lambda b: (round(b[1], 1), round(b[0], 1)))
                 para_idx = 0
@@ -95,7 +95,7 @@ def parse_pdf(file_path: Path, file_name: str) -> list[ParsedParagraph]:
                     raw_block = str(blk[4]).strip()
                     if not raw_block:
                         continue
-                    # Normalize internal single linebreaks inside PDF paragraphs
+                    # 规范化 PDF 段落内部的单个折行换行符
                     normalized = re.sub(r"\n{2,}", "\n\n", raw_block)
                     for sub_para in normalized.split("\n\n"):
                         merged = re.sub(r"\s*\n\s*", "", sub_para).strip()
@@ -110,7 +110,7 @@ def parse_pdf(file_path: Path, file_name: str) -> list[ParsedParagraph]:
                                 )
                             )
     except Exception:
-        # Graceful fallback for lightweight plain-text files saved with .pdf extension (e.g. test fixtures)
+        # 优雅降级：兼容以 `.pdf` 后缀保存的轻量级纯文本文件（例如测试夹具文件）
         raw_bytes = file_path.read_bytes()
         decoded = raw_bytes.decode("utf-8", errors="ignore").strip()
         if decoded and sum(ch.isprintable() or ch.isspace() for ch in decoded) / len(decoded) > 0.85:
@@ -127,7 +127,7 @@ def parse_docx(file_path: Path, file_name: str) -> list[ParsedParagraph]:
     paras_on_page = 0
 
     for para in document.paragraphs:
-        # Detect explicit page breaks inside runs
+        # 检测段落 run XML 中显式插入的分页符
         xml = para._p.xml
         if 'w:type="page"' in xml and paras_on_page > 0:
             page_no += 1
@@ -197,7 +197,7 @@ def parse_text_or_markdown(file_path: Path, file_name: str) -> list[ParsedParagr
 
 
 def parse_document_file(file_path: Path, file_name: str) -> list[ParsedParagraph]:
-    """Dispatch parser by file suffix with clean fallback to UTF-8 text."""
+    """按文件扩展名分发对应格式解析器，无法识别的格式平滑降级为 UTF-8 纯文本解析。"""
     ext = (file_path.suffix or Path(file_name).suffix).lower()
     if ext == ".pdf":
         return parse_pdf(file_path, file_name)

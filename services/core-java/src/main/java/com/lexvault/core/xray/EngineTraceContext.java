@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Collects per-request database observability metadata emitted via the {@code X-Engine-Trace}
- * HTTP response header for the frontend Engine X-Ray drawer.
+ * 收集单次请求的数据库内核可观测性元数据，并通过 {@code X-Engine-Trace}
+ * HTTP 响应头输出，供前端 Engine X-Ray 透视抽屉实时展示执行链路。
  */
 public final class EngineTraceContext {
 

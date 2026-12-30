@@ -1,9 +1,9 @@
-"""Redis two-tier semantic cache (exact normalized hash + cosine >= 0.94 vector neighbor).
+"""Redis 两级语义缓存服务（规范化精确哈希命中 + 余弦相似度 `cosine >= 0.94` 向量近邻命中）。
 
-Security boundary:
-- Pure public statute queries (`case_id is None`) share scope by `(as_of_date, include_statutes)`.
-- Case-scoped queries are strictly partitioned by `(firm_id, lawyer_id, case_id, as_of_date)`
-  so Redis cache can NEVER bypass PostgreSQL RLS Chinese Wall isolation.
+安全边界：
+- 纯公开法条查询（`case_id is None`）按 `(as_of_date, include_statutes)` 共享缓存作用域。
+- 案件级查询严格按 `(firm_id, lawyer_id, case_id, as_of_date)` 进行键空间隔离，
+  确保 Redis 缓存绝不可能绕过 PostgreSQL RLS 保密墙（Chinese Wall）隔离机制。
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ class SemanticCacheService:
         query: str,
         query_vec: list[float],
     ) -> tuple[Optional[dict[str, Any]], str]:
-        """Returns `(cached_payload, cache_mode)` where mode is EXACT_HIT / SEMANTIC_HIT / MISS."""
+        """返回 `(cached_payload, cache_mode)` 二元组，其中缓存模式为 `EXACT_HIT` / `SEMANTIC_HIT` / `MISS`。"""
         scope = self._scope_key(
             firm_id=firm_id,
             lawyer_id=lawyer_id,

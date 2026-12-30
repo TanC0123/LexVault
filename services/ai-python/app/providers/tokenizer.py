@@ -1,4 +1,4 @@
-"""Chinese legal tokenizer powered by jieba for PostgreSQL `simple` tsvector/tsquery."""
+"""面向 PostgreSQL `simple` 配置 `tsvector`/`tsquery` 的 jieba 中文法律分词器。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import jieba
 
-# Silence verbose jieba startup logs
+# 静默 jieba 启动时的冗长初始化日志
 jieba.setLogLevel(logging.WARNING)
 
 LEGAL_TERMS: tuple[str, ...] = (
@@ -55,7 +55,7 @@ def _init_jieba() -> None:
 
 
 def int_to_cn_num(n: int) -> str:
-    """Convert 1..9999 to Chinese legal numeral (e.g. 585 -> 五百八十五)."""
+    """将 1..9999 的整数转换为中文法律数字表述（例如 585 -> 五百八十五）。"""
     digits = "零一二三四五六七八九"
     if n <= 0 or n >= 10000:
         return str(n)
@@ -104,7 +104,7 @@ def cn_num_to_int(cn: str) -> int | None:
 
 
 def extract_article_aliases(text: str) -> list[str]:
-    """Produce both Arabic and Chinese forms of legal article references."""
+    """同时提取并生成法条编号的阿拉伯数字与中文数字双格式别名。"""
     aliases: list[str] = []
     for m in _ARTICLE_ARABIC_RE.finditer(text):
         n = int(m.group(1))
@@ -128,7 +128,7 @@ _LAW_SHORT_ALIASES: tuple[tuple[str, str], ...] = (
 
 
 def segment_for_index(text: str) -> str:
-    """Segment document chunk or statute text for PostgreSQL `to_tsvector('simple', ...)`."""
+    """对文书切片或法条文本执行预分词，供 PostgreSQL `to_tsvector('simple', ...)` 建索引使用。"""
     _init_jieba()
     if not text or not text.strip():
         return ""
@@ -140,7 +140,7 @@ def segment_for_index(text: str) -> str:
         if len(cleaned) == 1 and not cleaned.isdigit() and cleaned not in {"法", "条"}:
             continue
         tokens.append(cleaned)
-    # Append short law names & dual Arabic/Chinese article aliases for exact GIN matches
+    # 追加法律简称及阿拉伯/中文双格式条号别名，以支持 GIN 索引的精确匹配
     for full_name, short_name in _LAW_SHORT_ALIASES:
         if full_name in text:
             tokens.append(short_name)
@@ -149,10 +149,10 @@ def segment_for_index(text: str) -> str:
 
 
 def segment_for_query(query: str, max_terms: int = 2) -> str:
-    """Extract high-signal terms for `plainto_tsquery('simple', ...)` (which ANDs terms).
+    """提取高信号查询词，供 `plainto_tsquery('simple', ...)`（词项间为逻辑与 AND）检索使用。
 
-    Prioritizes explicit article references, registered legal terms, and informative
-    non-stopword tokens so conversational phrasing does not over-constrain FTS.
+    优先保留显式法条编号、已注册法律专业术语以及高信息量非停用词，
+    避免口语化提问中的冗余词过度约束全文检索（FTS）召回。
     """
     _init_jieba()
     if not query or not query.strip():
@@ -160,7 +160,7 @@ def segment_for_query(query: str, max_terms: int = 2) -> str:
     legal_set = set(LEGAL_TERMS)
     article_aliases = extract_article_aliases(query)
 
-    # Prefer Chinese canonical article form (matches statute_versions.article_no & seeded texts)
+    # 优先采用中文规范条号格式（与 `statute_versions.article_no` 及种子语料文本保持一致）
     cn_articles = [a for a in article_aliases if _ARTICLE_CN_RE.fullmatch(a)]
     priority_terms: list[str] = []
     regular_terms: list[str] = []
@@ -182,7 +182,7 @@ def segment_for_query(query: str, max_terms: int = 2) -> str:
             if cleaned not in regular_terms and cleaned not in priority_terms:
                 regular_terms.append(cleaned)
 
-    # Sort regular terms by length desc (more specific nouns/entities first)
+    # 普通词项按字符长度降序排列（更具体的专有名词/实体优先入选）
     regular_terms.sort(key=len, reverse=True)
     selected = (priority_terms + regular_terms)[:max_terms]
     if not selected:

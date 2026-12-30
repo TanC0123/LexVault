@@ -1,4 +1,4 @@
-"""Read-only endpoints serving persisted Sprint 3/5 RAG & Scale Benchmark JSON reports."""
+"""用于读取 Sprint 3/5 已落盘 RAG 评测与大规模压测 JSON 报告的只读路由端点。"""
 
 from __future__ import annotations
 

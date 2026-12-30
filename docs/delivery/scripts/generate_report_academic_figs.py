@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Generate crisp 300-DPI academic diagrams required by the official 2026 report template:
-  - dfd_0_top.png                (图1.1 顶层0层数据流图)
-  - dfd_1_subsystems.png         (图1.2 核心子系统1层数据流图)
-  - er_sub1_org_case.png         (图2.1 组织、客户与案件冲突子系统局部E-R图 - 标准陈氏三要素)
-  - er_sub2_doc_ai.png           (图2.2 不可变文书、时态法规与AI治理子系统局部E-R图 - 标准陈氏三要素)
-  - er_sub3_finance.png          (图2.3 工时计费与不可变红冲账务子系统局部E-R图 - 标准陈氏三要素)
-  - sys_modules.png              (图4.1 系统功能模块结构图)
-  - uml_sequences.png            (图4.3 核心业务流程UML时序图)
-  - ui_workbenches_showcase.png  (图5.1 系统登录、冲突雷达与AI审理台界面布局图)
-  - ui_security_finance_showcase.png (图5.2 RLS红蓝攻防演练舱与红冲财务台账界面布局图)
+"""生成官方 2026 课程设计报告模板所需的全部 9 幅高清晰度 300-DPI 学术与界面设计图：
+  - dfd_0_top.png                    （图 1.1 顶层 0 层数据流图）
+  - dfd_1_subsystems.png             （图 1.2 核心子系统 1 层数据流图）
+  - er_sub1_org_case.png             （图 2.1 组织、客户与案件冲突子系统局部 E-R 图 - 标准陈氏三要素）
+  - er_sub2_doc_ai.png               （图 2.2 不可变文书、时态法规与 AI 治理子系统局部 E-R 图 - 标准陈氏三要素）
+  - er_sub3_finance.png              （图 2.3 工时计费与不可变红冲账务子系统局部 E-R 图 - 标准陈氏三要素）
+  - sys_modules.png                  （图 4.1 系统功能模块结构图）
+  - uml_sequences.png                （图 4.3 核心业务流程 UML 时序图）
+  - ui_workbenches_showcase.png      （图 5.1 系统登录、冲突雷达与 AI 审理台界面布局图）
+  - ui_security_finance_showcase.png （图 5.2 RLS 红蓝攻防演练舱与红冲财务台账界面布局图）
 """
 from __future__ import annotations
 
@@ -59,12 +59,16 @@ def draw_rect(ax, x, y, w, h, text, fc="white", ec=INK, lw=1.4, fs=9.5, bold=Fal
             fontsize=fs, fontweight="bold" if bold else "normal", color=tc, linespacing=1.25)
 
 
-def draw_datastore(ax, x, y, w, h, code, label, fs=8.5):
-    # Open-right rectangle (classic DFD data store)
+def draw_datastore(ax, x, y, w, h, code, title, sub="", fs=8.3):
+    # 右侧开口矩形（经典 DFD 数据存储符号），右侧文本区严格左对齐
     ax.plot([x + w, x, x, x + w], [y + h, y + h, y, y], color=INK, lw=1.3)
-    ax.plot([x + 3.2, x + 3.2], [y, y + h], color=INK, lw=1.1)
-    ax.text(x + 1.6, y + h / 2, code, ha="center", va="center", fontsize=fs, fontweight="bold", color=INK)
-    ax.text(x + 3.6 + (w - 3.6) / 2, y + h / 2, label, ha="center", va="center", fontsize=fs, color=INK)
+    ax.plot([x + 3.6, x + 3.6], [y, y + h], color=INK, lw=1.1)
+    ax.text(x + 1.8, y + h / 2, code, ha="center", va="center", fontsize=fs, fontweight="bold", color=INK)
+    if sub:
+        ax.text(x + 4.4, y + h * 0.68, title, ha="left", va="center", fontsize=fs, fontweight="bold", color=INK)
+        ax.text(x + 4.4, y + h * 0.28, sub, ha="left", va="center", fontsize=fs - 1.0, color=SLATE)
+    else:
+        ax.text(x + 4.4, y + h / 2, title, ha="left", va="center", fontsize=fs, color=INK)
 
 
 def draw_arrow(ax, x1, y1, x2, y2, label="", lx=None, ly=None, fs=8.0, color=INK, rad=0.0, ls="-"):
@@ -115,17 +119,17 @@ def gen_dfd_0():
     ax.text(58, 59.2, "律师事务所案件与收费台账管理系统（LexVault）顶层数据流图（0层 DFD）",
             ha="center", va="center", fontsize=12, fontweight="bold", color=INK)
 
-    # Central Process
+    # 核心加工处理节点
     draw_rect(ax, 43, 22, 30, 17, "0\n律师事务所案件与收费台账\n及法律 RAG 审理系统\n(LexVault 核心处理平台)",
               fc=FILL_BLUE, ec=NAVY, lw=2.0, fs=9.8, bold=True, rounded=True)
 
-    # 4 External Entities (well-spaced at corners)
+    # 4 个外部实体（均匀分布于画布四角）
     draw_rect(ax, 3, 44, 21, 10, "主管合伙人 / 承办律师\n(PARTNER / ASSOCIATE)", fc="white", ec=INK, lw=1.5, fs=8.8, bold=True)
     draw_rect(ax, 3, 6, 21, 10, "风控合规官\n(RISK_OFFICER)", fc="white", ec=INK, lw=1.5, fs=8.8, bold=True)
     draw_rect(ax, 92, 44, 21, 10, "财务核销人员\n(FINANCE / PARTNER)", fc="white", ec=INK, lw=1.5, fs=8.8, bold=True)
     draw_rect(ax, 92, 6, 21, 10, "外部法规库 / LLM 底座\n(公开法规 + 推理服务)", fc="white", ec=INK, lw=1.5, fs=8.8, bold=True)
 
-    # Flows with compact 2-line labels strictly in open whitespace
+    # 数据流箭头与紧凑双行标签（严格置于空白区域避免遮挡）
     draw_arrow(ax, 24, 50.5, 43, 37.5, "立项申请 / 文书上传\nAI问答 / 工时填报", lx=33.8, ly=47.5, fs=7.8, rad=-0.06)
     draw_arrow(ax, 43, 33.0, 24, 45.5, "冲突路径 / 溯源高亮\nHITL提案 / 诉讼提醒", lx=32.5, ly=35.5, fs=7.8, rad=-0.06)
 
@@ -149,43 +153,43 @@ def gen_dfd_0():
 # 2. dfd_1_subsystems.png — 1层子系统数据流图
 # ==============================================================================
 def gen_dfd_1():
-    fig, ax = new_canvas(11.0, 6.8)
-    ax.text(55, 65.5, "核心业务子系统 1 层数据流图（冲突立项 · 时态卷宗 RAG · 红冲账务 · RLS 审计）",
-            ha="center", va="center", fontsize=11.5, fontweight="bold", color=INK)
+    fig, ax = new_canvas(12.4, 7.0)
+    ax.text(62, 67.5, "核心业务子系统 1 层数据流图（冲突立项 · 时态卷宗 RAG · 红冲账务 · RLS 审计）",
+            ha="center", va="center", fontsize=11.8, fontweight="bold", color=INK)
 
-    # External entities on left
-    draw_rect(ax, 2.5, 49, 14, 9, "承办律师 /\n主管合伙人", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
-    draw_rect(ax, 2.5, 27, 14, 9, "财务人员 /\n合伙人", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
-    draw_rect(ax, 2.5, 6, 14, 9, "风控合规官", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
+    # 左侧外部实体
+    draw_rect(ax, 2.0, 50, 14.5, 9, "承办律师 /\n主管合伙人", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
+    draw_rect(ax, 2.0, 28, 14.5, 9, "财务人员 /\n合伙人", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
+    draw_rect(ax, 2.0, 6.5, 14.5, 9, "风控合规官", fc="white", ec=INK, lw=1.4, fs=9, bold=True)
 
-    # Processes in middle
-    draw_rect(ax, 27, 50, 22, 10, "P1 案件立项与\n多层利益冲突核查\n(递归+咨询锁+脱敏)", fc=FILL_BLUE, ec=NAVY, lw=1.4, fs=8.8, bold=True, rounded=True)
-    draw_rect(ax, 27, 34, 22, 10, "P2 文书归档、Outbox\n与时态混合 Legal RAG\n(HITL 审批落库)", fc=FILL_TEAL, ec=BORDER_TEAL, lw=1.4, fs=8.8, bold=True, rounded=True)
-    draw_rect(ax, 27, 18, 22, 10, "P3 工时审批、并发核销\n与不可变红冲账务\n(FOR UPDATE+MV)", fc=FILL_AMBER, ec=BORDER_AMBER, lw=1.4, fs=8.8, bold=True, rounded=True)
-    draw_rect(ax, 27, 3, 22, 9.5, "P4 FORCE RLS 法律防火墙\n与按月分区安全审计", fc=FILL_ROSE, ec=BORDER_ROSE, lw=1.4, fs=8.8, bold=True, rounded=True)
+    # 中间核心加工处理
+    draw_rect(ax, 27.5, 51, 22.5, 10, "P1 案件立项与\n多层利益冲突核查\n(递归+咨询锁+脱敏)", fc=FILL_BLUE, ec=NAVY, lw=1.4, fs=8.8, bold=True, rounded=True)
+    draw_rect(ax, 27.5, 35, 22.5, 10, "P2 文书归档、Outbox\n与时态混合 Legal RAG\n(HITL 审批落库)", fc=FILL_TEAL, ec=BORDER_TEAL, lw=1.4, fs=8.8, bold=True, rounded=True)
+    draw_rect(ax, 27.5, 19, 22.5, 10, "P3 工时审批、并发核销\n与不可变红冲账务\n(FOR UPDATE+MV)", fc=FILL_AMBER, ec=BORDER_AMBER, lw=1.4, fs=8.8, bold=True, rounded=True)
+    draw_rect(ax, 27.5, 3.5, 22.5, 9.5, "P4 FORCE RLS 法律防火墙\n与按月分区安全审计", fc=FILL_ROSE, ec=BORDER_ROSE, lw=1.4, fs=8.8, bold=True, rounded=True)
 
-    # Data stores on right
-    draw_datastore(ax, 66, 53, 41, 6.2, "D1", "主体与案件库 (clients / entity_relations / cases / conflict_checks)")
-    draw_datastore(ax, 66, 43, 41, 6.2, "D2", "保密墙授权库 (case_members — RLS 判定锚点)")
-    draw_datastore(ax, 66, 33, 41, 6.2, "D3", "文书与时态向量库 (documents / document_chunks / statute_versions)")
-    draw_datastore(ax, 66, 23, 41, 6.2, "D4", "AI 治理与队列库 (outbox_events / checkpoints / ai_action_proposals)")
-    draw_datastore(ax, 66, 13, 41, 6.2, "D5", "财务与 KPI 库 (time_entries / fee_invoices / payment_ledger / MV)")
-    draw_datastore(ax, 66, 3, 41, 6.2, "D6", "分区审计日志库 (audit_trace_logs_2026_01 ~ 2027_02)")
+    # 右侧数据存储（双行左对齐，确保零重叠与零溢出）
+    draw_datastore(ax, 67.5, 54.5, 53.5, 7.0, "D1", "主体与案件库", "clients / entity_relations / cases / conflict_checks")
+    draw_datastore(ax, 67.5, 44.3, 53.5, 7.0, "D2", "保密墙授权库", "case_members — FORCE RLS 判定锚点表")
+    draw_datastore(ax, 67.5, 34.1, 53.5, 7.0, "D3", "文书与时态向量库", "documents / document_chunks(1024维) / statute_versions")
+    draw_datastore(ax, 67.5, 23.9, 53.5, 7.0, "D4", "AI 治理与队列库", "outbox_events / ai_agent_checkpoints / ai_action_proposals")
+    draw_datastore(ax, 67.5, 13.7, 53.5, 7.0, "D5", "财务与 KPI 库", "time_entries / fee_invoices / payment_ledger / mv_firm_kpi")
+    draw_datastore(ax, 67.5, 3.5,  53.5, 7.0, "D6", "分区审计日志库", "audit_trace_logs_2026_01 ~ 2027_02 (按月 Range 分区)")
 
-    # Entity -> Process flows
-    draw_arrow(ax, 16.5, 55, 27, 56, "立项/冲突请求", lx=21.5, ly=58)
-    draw_arrow(ax, 16.5, 51, 27, 40, "上传卷宗/问答/审批", lx=21.2, ly=47)
-    draw_arrow(ax, 16.5, 31.5, 27, 24.5, "工时/收款/红冲", lx=21.5, ly=30)
-    draw_arrow(ax, 16.5, 10.5, 27, 8, "越权探针/审计", lx=21.5, ly=11.5)
+    # 外部实体 -> 加工处理数据流
+    draw_arrow(ax, 16.5, 56, 27.5, 57, "立项/冲突请求", lx=22.0, ly=59.2, fs=7.8)
+    draw_arrow(ax, 16.5, 52, 27.5, 41, "上传卷宗/问答/审批", lx=21.5, ly=48.2, fs=7.8)
+    draw_arrow(ax, 16.5, 32.5, 27.5, 25.5, "工时/收款/红冲", lx=21.8, ly=31.2, fs=7.8)
+    draw_arrow(ax, 16.5, 11.0, 27.5, 8.5, "越权探针/审计", lx=21.8, ly=12.0, fs=7.8)
 
-    # Process <-> Data store flows
-    draw_arrow(ax, 49, 56.5, 66, 56.5, "3跳查重/建案", lx=57.5, ly=58.3)
-    draw_arrow(ax, 49, 52.5, 66, 46.5, "写入主办授权", lx=57.5, ly=50.5)
-    draw_arrow(ax, 49, 40.5, 66, 36.5, "版本/切片/RRF检索", lx=57.5, ly=40.5)
-    draw_arrow(ax, 49, 36.0, 66, 26.5, "Outbox/提案审批", lx=57.5, ly=32.0)
-    draw_arrow(ax, 66, 44.8, 49, 10.2, "RLS权限校验", lx=58.5, ly=21.5, ls="--", color=BORDER_ROSE)
-    draw_arrow(ax, 49, 21.5, 66, 16.5, "行锁核销/红冲/MV", lx=57.5, ly=19.8)
-    draw_arrow(ax, 49, 6.5, 66, 6.2, "分区写入/告警查询", lx=57.5, ly=4.4)
+    # 加工处理 <-> 数据存储双向数据流
+    draw_arrow(ax, 50.0, 58.0, 67.5, 58.0, "3跳查重/建案", lx=58.8, ly=60.0, fs=7.8)
+    draw_arrow(ax, 50.0, 53.5, 67.5, 48.2, "写入主办授权", lx=58.8, ly=52.0, fs=7.8)
+    draw_arrow(ax, 50.0, 41.5, 67.5, 37.8, "版本/切片/RRF检索", lx=58.8, ly=41.5, fs=7.8)
+    draw_arrow(ax, 50.0, 36.8, 67.5, 27.8, "Outbox/提案审批", lx=58.8, ly=33.2, fs=7.8)
+    draw_arrow(ax, 67.5, 46.2, 50.0, 10.8, "RLS权限校验", lx=61.0, ly=23.2, fs=7.8, ls="--", color=BORDER_ROSE)
+    draw_arrow(ax, 50.0, 22.0, 67.5, 17.5, "行锁核销/红冲/MV", lx=57.2, ly=18.2, fs=7.8)
+    draw_arrow(ax, 50.0, 7.0,  67.5, 7.0,  "分区写入/告警查询", lx=58.8, ly=5.0, fs=7.8)
 
     fig.savefig(OUT_DIR / "dfd_1_subsystems.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -199,7 +203,7 @@ def gen_er_sub1():
     ax.text(55, 63.8, "子系统 1 局部 E-R 图：组织、客户股权图谱与案件利益冲突域（陈氏三要素）",
             ha="center", va="center", fontsize=11.5, fontweight="bold", color=INK)
 
-    # Entities (Rectangles)
+    # 实体（矩形）
     draw_rect(ax, 5, 42, 16, 7, "律所\n(firms)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.5, bold=True)
     draw_rect(ax, 43, 42, 18, 7, "律师\n(lawyers)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.5, bold=True)
     draw_rect(ax, 43, 14, 18, 7, "案件\n(cases)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.5, bold=True)
@@ -207,7 +211,7 @@ def gen_er_sub1():
     draw_rect(ax, 84, 14, 19, 7, "利益冲突单\n(conflict_checks)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.5, bold=True)
     draw_rect(ax, 5, 14, 18, 7, "诉讼节点\n(case_milestones)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.5, bold=True)
 
-    # Diamonds (Relationships)
+    # 联系（菱形）
     draw_diamond(ax, 32, 45.5, 11, 6.5, "雇佣")
     draw_diamond(ax, 52, 30.5, 13, 6.5, "承办授权")
     draw_diamond(ax, 72, 30.5, 13, 6.5, "委托/对立")
@@ -215,7 +219,7 @@ def gen_er_sub1():
     draw_diamond(ax, 32, 17.5, 11, 6.2, "包含节点")
     draw_diamond(ax, 93.5, 56.5, 13, 6.2, "股权关联")
 
-    # Connections with cardinality
+    # 带基数标注的实体-联系连线
     line_conn(ax, 21, 45.5, 26.5, 45.5, "1", lx=23.8, ly=47.2)
     line_conn(ax, 37.5, 45.5, 43, 45.5, "N", lx=40.2, ly=47.2)
 
@@ -231,32 +235,32 @@ def gen_er_sub1():
     line_conn(ax, 23, 17.5, 26.5, 17.5, "N", lx=24.8, ly=19.2)
     line_conn(ax, 37.5, 17.5, 43, 17.5, "1", lx=40.2, ly=19.2)
 
-    # Self-relationship on clients (entity_relations)
+    # 客户主体自反关联（对应 entity_relations 表）
     line_conn(ax, 89, 49, 89, 54.5, "M", lx=87.2, ly=52)
     line_conn(ax, 98, 49, 98, 54.5, "N", lx=99.8, ly=52)
 
-    # Key Attributes (Ovals)
+    # 关键属性（椭圆）
     attrs = [
-        # firms
+        # firms（律所表）属性
         (8, 55.5, 11, 4.2, "firm_id", True, 11, 49),
         (20, 55.5, 12, 4.2, "license_no", False, 15, 49),
-        # lawyers
+        # lawyers（律师表）属性
         (43, 55.5, 12, 4.2, "lawyer_id", True, 48, 49),
         (56, 55.5, 12, 4.2, "hourly_rate", False, 54, 49),
         (68, 55.5, 10, 4.2, "role", False, 59, 49),
-        # case_members attr
+        # case_members（案件成员关联表）属性
         (36, 30.5, 13.5, 4.2, "member_role", False, 45, 30.5),
-        # cases
+        # cases（案件表）属性
         (42, 5.5, 11, 4.2, "case_id", True, 48, 14),
         (54.5, 5.5, 12, 4.2, "case_no", False, 53, 14),
         (68.5, 5.5, 14.5, 4.2, "is_confidential", False, 58, 14),
-        # clients
+        # clients（客户主体表）属性
         (76, 47.5, 11.5, 4.2, "entity_id", True, 84, 46.5),
         (100, 32, 16, 4.2, "normalized_name", False, 96, 42),
-        # conflict_checks
+        # conflict_checks（利益冲突单表）属性
         (87, 5.5, 11.5, 4.2, "check_id", True, 90, 14),
         (100, 5.5, 14, 4.2, "hit_paths_json", False, 97, 14),
-        # milestones
+        # case_milestones（诉讼节点表）属性
         (8, 5.5, 13, 4.2, "milestone_id", True, 11, 14),
         (22, 5.5, 12, 4.2, "due_date", False, 17, 14),
     ]
@@ -274,66 +278,66 @@ def gen_er_sub1():
 # 4. er_sub2_doc_ai.png — 局部 E-R 图 2（不可变文书、时态法规与 AI 治理 — 标准陈氏三要素）
 # ==============================================================================
 def gen_er_sub2():
-    fig, ax = new_canvas(11.0, 6.4)
-    ax.text(55, 61.8, "子系统 2 局部 E-R 图：不可变文书、时态法规与 AI HITL 治理域（陈氏三要素）",
+    fig, ax = new_canvas(11.8, 6.5)
+    ax.text(59, 62.6, "子系统 2 局部 E-R 图：不可变文书、时态法规与 AI HITL 治理域（陈氏三要素）",
             ha="center", va="center", fontsize=11.5, fontweight="bold", color=INK)
 
-    # Top chain: cases -> documents -> document_versions -> document_chunks
+    # 顶部主链：cases -> documents -> document_versions -> document_chunks
     draw_rect(ax, 4, 40, 14, 7, "案件\n(cases)", fc=FILL_BLUE, ec=INK, lw=1.5, fs=9.2, bold=True)
     draw_rect(ax, 31, 40, 16, 7, "文书主档\n(documents)", fc=FILL_TEAL, ec=INK, lw=1.5, fs=9.2, bold=True)
-    draw_rect(ax, 60, 40, 18, 7, "不可变版本\n(document_versions)", fc=FILL_TEAL, ec=INK, lw=1.5, fs=8.8, bold=True)
-    draw_rect(ax, 90, 40, 17, 7, "向量切片\n(document_chunks)", fc=FILL_TEAL, ec=INK, lw=1.5, fs=8.8, bold=True)
+    draw_rect(ax, 60, 40, 18.5, 7, "不可变版本\n(document_versions)", fc=FILL_TEAL, ec=INK, lw=1.5, fs=8.8, bold=True)
+    draw_rect(ax, 92, 40, 17.5, 7, "向量切片\n(document_chunks)", fc=FILL_TEAL, ec=INK, lw=1.5, fs=8.8, bold=True)
 
     draw_diamond(ax, 24.5, 43.5, 9.5, 6, "归档")
     draw_diamond(ax, 53.5, 43.5, 9.5, 6, "升版")
-    draw_diamond(ax, 84, 43.5, 9.5, 6, "切片")
+    draw_diamond(ax, 85.2, 43.5, 9.5, 6, "切片")
 
-    line_conn(ax, 18, 43.5, 19.8, 43.5, "1", lx=18.9, ly=45.2)
-    line_conn(ax, 29.2, 43.5, 31, 43.5, "N", lx=30.1, ly=45.2)
-    line_conn(ax, 47, 43.5, 48.8, 43.5, "1", lx=47.9, ly=45.2)
-    line_conn(ax, 58.2, 43.5, 60, 43.5, "N", lx=59.1, ly=45.2)
-    line_conn(ax, 78, 43.5, 79.2, 43.5, "1", lx=78.6, ly=45.2)
-    line_conn(ax, 88.8, 43.5, 90, 43.5, "N", lx=89.4, ly=45.2)
+    line_conn(ax, 18, 43.5, 19.8, 43.5, "1", lx=18.9, ly=45.4)
+    line_conn(ax, 29.2, 43.5, 31, 43.5, "N", lx=30.1, ly=45.4)
+    line_conn(ax, 47, 43.5, 48.8, 43.5, "1", lx=47.9, ly=45.4)
+    line_conn(ax, 58.2, 43.5, 60, 43.5, "N", lx=59.1, ly=45.4)
+    line_conn(ax, 78.5, 43.5, 80.4, 43.5, "1", lx=79.5, ly=45.4)
+    line_conn(ax, 90.0, 43.5, 92, 43.5, "N", lx=91.0, ly=45.4)
 
-    # Bottom-left: AI governance (checkpoints & proposals)
-    draw_rect(ax, 4, 14, 19, 7, "Agent检查点\n(ai_agent_checkpoints)", fc=FILL_AMBER, ec=INK, lw=1.4, fs=8.5, bold=True)
-    draw_rect(ax, 34, 14, 19, 7, "HITL待审提案\n(ai_action_proposals)", fc=FILL_AMBER, ec=INK, lw=1.4, fs=8.5, bold=True)
+    # 左下区域：AI 治理实体（检查点与待审提案）
+    draw_rect(ax, 4, 14, 19.5, 7, "Agent检查点\n(ai_agent_checkpoints)", fc=FILL_AMBER, ec=INK, lw=1.4, fs=8.5, bold=True)
+    draw_rect(ax, 35, 14, 19.5, 7, "HITL待审提案\n(ai_action_proposals)", fc=FILL_AMBER, ec=INK, lw=1.4, fs=8.5, bold=True)
     draw_diamond(ax, 11, 30.5, 10.5, 5.8, "执行追踪")
-    draw_diamond(ax, 32, 29.5, 10.5, 5.8, "生成提案")
-    line_conn(ax, 11, 40, 11, 33.4, "1", lx=9.5, ly=36.8)
-    line_conn(ax, 11, 27.6, 11, 21, "N", lx=9.5, ly=24.3)
-    line_conn(ax, 18, 40, 27.5, 30.5, "1", lx=21.5, ly=36.5)
-    line_conn(ax, 35.5, 27.2, 41, 21, "N", lx=39.8, ly=24.5)
+    draw_diamond(ax, 33, 29.5, 10.5, 5.8, "生成提案")
+    line_conn(ax, 11, 40, 11, 33.4, "1", lx=9.2, ly=36.8)
+    line_conn(ax, 11, 27.6, 11, 21, "N", lx=9.2, ly=24.3)
+    line_conn(ax, 18, 40, 28.5, 30.5, "1", lx=24.2, ly=37.2)
+    line_conn(ax, 36.5, 27.2, 42, 21, "N", lx=41.2, ly=25.0)
 
-    # Bottom-right: Temporal Statutes (statutes -> statute_versions)
-    draw_rect(ax, 62, 14, 15, 7, "法律法规\n(statutes)", fc=FILL_BLUE, ec=INK, lw=1.4, fs=9, bold=True)
-    draw_rect(ax, 90, 14, 17, 7, "时态法条\n(statute_versions)", fc=FILL_BLUE, ec=INK, lw=1.4, fs=8.8, bold=True)
-    draw_diamond(ax, 83.5, 17.5, 10, 6, "时态修订")
-    line_conn(ax, 77, 17.5, 78.5, 17.5, "1", lx=77.8, ly=19.2)
-    line_conn(ax, 88.5, 17.5, 90, 17.5, "N", lx=89.2, ly=19.2)
+    # 右下区域：时态法律法规（statutes -> statute_versions）
+    draw_rect(ax, 64, 14, 15.5, 7, "法律法规\n(statutes)", fc=FILL_BLUE, ec=INK, lw=1.4, fs=9, bold=True)
+    draw_rect(ax, 93, 14, 17.5, 7, "时态法条\n(statute_versions)", fc=FILL_BLUE, ec=INK, lw=1.4, fs=8.8, bold=True)
+    draw_diamond(ax, 86.2, 17.5, 10, 6, "时态修订")
+    line_conn(ax, 79.5, 17.5, 81.2, 17.5, "1", lx=80.3, ly=19.4)
+    line_conn(ax, 91.2, 17.5, 93, 17.5, "N", lx=92.1, ly=19.4)
 
-    # Key attributes
+    # 关键属性椭圆（间距规整，确保椭圆之间零重叠）
     attrs = [
-        (35, 54.5, 11, 4, "doc_id", True, 38, 47),
-        (48, 54.5, 12.5, 4, "doc_category", False, 42, 47),
-        (64, 54.5, 12, 4, "version_id", True, 67, 47),
-        (77.5, 54.5, 13.5, 4, "sha256_hash", False, 73, 47),
-        (92, 54.5, 11.5, 4, "chunk_id", True, 96, 47),
-        (103.5, 54.5, 13, 4, "embedding(1024)", False, 101, 47),
-        (100, 31.5, 14.5, 4, "segmented_tsv", False, 99, 40),
-        (10, 5.5, 13.5, 4, "checkpoint_id", True, 12, 14),
-        (25, 5.5, 11.5, 4, "step_no", False, 18, 14),
-        (38, 5.5, 12.5, 4, "proposal_id", True, 41, 14),
-        (52, 5.5, 12, 4, "status(HITL)", False, 48, 14),
-        (68, 5.5, 12, 4, "statute_id", True, 69, 14),
-        (85, 5.5, 14.5, 4, "effective_period", False, 94, 14),
-        (101.5, 5.5, 13.5, 4, "statute_ver_id", True, 100, 14),
+        (33, 55.0, 11.0, 4.1, "doc_id", True, 37, 47),
+        (47, 55.0, 12.8, 4.1, "doc_category", False, 42, 47),
+        (63, 55.0, 12.2, 4.1, "version_id", True, 67, 47),
+        (77.5, 55.0, 13.5, 4.1, "sha256_hash", False, 73, 47),
+        (93.5, 55.0, 11.8, 4.1, "chunk_id", True, 97, 47),
+        (108.5, 55.0, 14.2, 4.1, "embedding(1024)", False, 104, 47),
+        (104.5, 31.5, 14.8, 4.1, "segmented_tsv", False, 102, 40),
+        (10, 5.5, 13.5, 4.1, "checkpoint_id", True, 12, 14),
+        (25.5, 5.5, 11.5, 4.1, "step_no", False, 18, 14),
+        (39, 5.5, 12.5, 4.1, "proposal_id", True, 42, 14),
+        (53.5, 5.5, 12.5, 4.1, "status(HITL)", False, 49, 14),
+        (70, 5.5, 12.0, 4.1, "statute_id", True, 71, 14),
+        (88, 5.5, 14.8, 4.1, "effective_period", False, 97, 14),
+        (106.5, 5.5, 14.2, 4.1, "statute_ver_id", True, 104, 14),
     ]
     for cx, cy, rw, rh, lbl, pk, ex, ey in attrs:
         ax.plot([cx, ex], [cy, ey], color=SLATE, lw=0.85, zorder=1)
         draw_oval(ax, cx, cy, rw, rh, lbl, pk=pk, fs=7.5)
 
-    ax.text(55, 1.3, "注：statute_versions 的 effective_period (daterange) 受 btree_gist EXCLUDE 约束，杜绝同法条生效区间重叠。",
+    ax.text(59, 1.3, "注：statute_versions 的 effective_period (daterange) 受 btree_gist EXCLUDE 约束，杜绝同法条生效区间重叠。",
             ha="center", va="center", fontsize=8.2, color=MUTED)
     fig.savefig(OUT_DIR / "er_sub2_doc_ai.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -371,19 +375,19 @@ def gen_er_sub3():
 
     line_conn(ax, 19, 16.5, 21.2, 16.5, "1", lx=20.1, ly=18.2)
     line_conn(ax, 30.8, 16.5, 33, 16.5, "N", lx=31.9, ly=18.2)
-    line_conn(ax, 15, 38, 21, 31.5, "1", lx=16.8, ly=35)
-    line_conn(ax, 27, 27.5, 37, 20, "N", lx=33.5, ly=24.8)
+    line_conn(ax, 15, 38, 21, 31.5, "1", lx=19.8, ly=35.8)
+    line_conn(ax, 27, 27.5, 37, 20, "N", lx=33.8, ly=25.2)
 
-    # Self-ref red-ink
+    # 自反红冲关联
     line_conn(ax, 81, 18.2, 89.2, 18.2, "1", lx=85.5, ly=19.8)
     line_conn(ax, 81, 14.8, 89.2, 14.8, "0..1", lx=85.5, ly=13.2)
 
-    # Attributes
+    # 关键属性椭圆
     attrs = [
         (36, 52, 13.5, 4, "agreement_id", True, 40, 45),
         (50, 52, 13.5, 4, "contract_amount", False, 45, 45),
         (66, 52, 12, 4, "invoice_id", True, 69, 45),
-        (81, 52, 15, 4, "paid <= total", False, 76, 45),
+        (82, 52, 16.5, 4, "total / paid_amount", False, 76, 45),
         (94, 30, 15.5, 4, "allocated_amount", False, 79.5, 29),
         (35, 5, 11.5, 4, "entry_id", True, 39, 13),
         (49, 5, 14, 4, "rate_snapshot", False, 46, 13),
@@ -395,8 +399,8 @@ def gen_er_sub3():
         ax.plot([cx, ex], [cy, ey], color=SLATE, lw=0.85, zorder=1)
         draw_oval(ax, cx, cy, rw, rh, lbl, pk=pk, fs=7.6)
 
-    ax.text(55, 1.2, "注：payment_ledger 受权限 REVOKE + BEFORE UPDATE/DELETE 触发器双层保护，部分唯一索引禁止对同笔收款二次红冲。",
-            ha="center", va="center", fontsize=8.2, color=MUTED)
+    ax.text(55, 1.2, "注：fee_invoices 受 CHECK(0<=paid_amount<=total_amount) 约束；payment_ledger 受禁改删触发器与防二次红冲索引双层保护。",
+            ha="center", va="center", fontsize=8.0, color=MUTED)
     fig.savefig(OUT_DIR / "er_sub3_finance.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
@@ -405,36 +409,36 @@ def gen_er_sub3():
 # 6. sys_modules.png — 系统功能模块结构图
 # ==============================================================================
 def gen_sys_modules():
-    fig, ax = new_canvas(11.0, 5.8)
-    ax.text(55, 55.5, "律师事务所案件与收费台账管理系统（LexVault）功能模块结构图",
+    fig, ax = new_canvas(11.4, 5.9)
+    ax.text(57, 56.5, "律师事务所案件与收费台账管理系统（LexVault）功能模块结构图",
             ha="center", va="center", fontsize=11.8, fontweight="bold", color=INK)
 
-    # Root
-    draw_rect(ax, 34, 44.5, 42, 7.5, "LexVault 智能案件协作、合规台账与法律 RAG 审理系统",
-              fc=NAVY, ec=NAVY, lw=1.6, fs=10, bold=True, tc="white", rounded=True)
+    # 根节点（预留充裕宽度，保证完整中英文标题留白舒适）
+    draw_rect(ax, 20, 45.2, 74, 7.6, "LexVault 智能案件协作、合规台账与法律 RAG 审理系统",
+              fc=NAVY, ec=NAVY, lw=1.6, fs=10.2, bold=True, tc="white", rounded=True)
 
     mods = [
         ("模块 1\n立项与冲突雷达", ["客户档案与模糊查重", "3跳股权关系图谱", "咨询锁并发抢单", "绝密案脱敏拦截"], FILL_BLUE, BORDER_BLUE),
         ("模块 2\nAI 卷宗审理台", ["不可变文书与Outbox", "时态法条基准日切换", "原文段落溯源高亮", "4步Agent+HITL审批"], FILL_TEAL, BORDER_TEAL),
         ("模块 3\n工时与红冲账务", ["工时费率快照审批", "分阶段账单防超核", "不可变负向红冲", "无锁物化视图KPI"], FILL_AMBER, BORDER_AMBER),
-        ("模块 4\nRLS 红蓝演练舱", ["漏写WHERE全表攻击", "8表绝密IDOR直攻", "跨案Prompt注入", "按月分区审计追踪"], FILL_ROSE, BORDER_ROSE),
+        ("模块 4\n保密墙与授权审计", ["承办律师授权白名单", "漏写WHERE与IDOR防攻", "跨案Prompt注入拦截", "按月分区审计追踪"], FILL_ROSE, BORDER_ROSE),
         ("模块 5 & 全局\n压测舱 + X-Ray", ["20万HNSW/分区看板", "60题RAG与语义缓存", "100并发/RLS报告", "Engine X-Ray实时透视"], "#F1F5F9", NAVY),
     ]
 
-    xs = [3.5, 24.5, 45.5, 66.5, 87.5]
-    bw = 19.0
-    # Horizontal bus
-    ax.plot([55, 55], [44.5, 40.5], color=INK, lw=1.4)
-    ax.plot([xs[0] + bw / 2, xs[-1] + bw / 2], [40.5, 40.5], color=INK, lw=1.4)
+    xs = [3.5, 25.5, 47.5, 69.5, 91.5]
+    bw = 19.2
+    # 水平连接总线
+    ax.plot([57, 57], [45.2, 41.2], color=INK, lw=1.4)
+    ax.plot([xs[0] + bw / 2, xs[-1] + bw / 2], [41.2, 41.2], color=INK, lw=1.4)
 
     for x, (title, items, fc, ec) in zip(xs, mods):
         cx = x + bw / 2
-        ax.plot([cx, cx], [40.5, 37.5], color=INK, lw=1.3)
-        draw_rect(ax, x, 29.5, bw, 8.0, title, fc=fc, ec=ec, lw=1.5, fs=8.8, bold=True, rounded=True)
+        ax.plot([cx, cx], [41.2, 38.0], color=INK, lw=1.3)
+        draw_rect(ax, x, 30.0, bw, 8.0, title, fc=fc, ec=ec, lw=1.5, fs=8.8, bold=True, rounded=True)
         for j, it in enumerate(items):
-            yy = 22.0 - j * 6.0
-            ax.plot([cx, cx], [yy + 4.8, yy + 6.0 if j == 0 else yy + 6.0], color=SLATE, lw=0.9)
-            draw_rect(ax, x + 0.6, yy, bw - 1.2, 4.7, it, fc="white", ec=SLATE, lw=1.0, fs=8.0)
+            yy = 22.4 - j * 6.0
+            ax.plot([cx, cx], [yy + 4.8, yy + 6.0], color=SLATE, lw=0.9)
+            draw_rect(ax, x + 0.5, yy, bw - 1.0, 4.7, it, fc="white", ec=SLATE, lw=1.0, fs=7.9)
 
     fig.savefig(OUT_DIR / "sys_modules.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -473,7 +477,12 @@ def gen_uml_seq():
         (6.2,  33, 56, "11. Java ACID事务: 更新提案APPROVED -> 写case_milestones(保留外键溯源)", BORDER_ROSE, "-"),
     ]
     for y, x1, x2, lbl, col, ls in steps:
-        draw_arrow(ax, x1, y, x2, y, lbl, lx=(x1 + x2) / 2, ly=y + 1.45, fs=7.7, color=col, ls=ls)
+        lx = (x1 + x2) / 2
+        if lbl.startswith("10."):
+            lx = 31.5
+        elif lbl.startswith("11."):
+            lx = 46.5
+        draw_arrow(ax, x1, y, x2, y, lbl, lx=lx, ly=y + 1.45, fs=7.7, color=col, ls=ls)
 
     fig.savefig(OUT_DIR / "uml_sequences.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -487,13 +496,13 @@ def gen_ui_showcase_1():
     ax.text(55, 59.8, "核心交互界面设计：模块 1 冲突雷达 & 模块 2 三栏 AI 审理台与 Engine X-Ray 透视抽屉",
             ha="center", va="center", fontsize=11.0, fontweight="bold", color=INK)
 
-    # Outer Browser Frame
+    # 外层浏览器窗口边框
     draw_rect(ax, 2, 3, 106, 54, "", fc="#F8FAFC", ec=NAVY, lw=1.8, rounded=True)
-    # Top Nav Bar
+    # 顶部全局导航栏
     draw_rect(ax, 2, 51.5, 106, 5.5, "  LexVault 律所合规与 AI 审理台    |   [M1 冲突雷达]  [M2 AI审理台 ★]  [M3 红冲财务]  [M4 RLS演练舱]  [M5 压测实验室]   |   张伟(PARTNER)",
               fc=NAVY, ec=NAVY, lw=1.0, fs=8.3, bold=True, tc="white")
 
-    # Left Column: Immutable Docs & Paragraph Reader
+    # 左栏：不可变卷宗文档与段落高亮阅读器
     draw_rect(ax, 4, 15, 29, 34.5, "", fc="white", ec="#CBD5E1", lw=1.2, rounded=True)
     draw_rect(ax, 4, 45.5, 29, 4.0, "左栏 · 不可变卷宗与原文高亮阅读器", fc="#EFF6FF", ec="#CBD5E1", lw=1.0, fs=8.2, bold=True, tc=NAVY)
     ax.text(5.2, 42.5, "• 设备采购合同.pdf  [v1 · INDEXED]", fontsize=7.8, fontweight="bold", color=BORDER_TEAL)
@@ -505,7 +514,7 @@ def gen_ui_showcase_1():
               "【上传卷宗/升版】| 触发Outbox索引\n自动失效旧版切片 is_latest=false",
               fc="#F8FAFC", ec="#94A3B8", lw=1.0, fs=6.8, tc=SLATE)
 
-    # Middle Column: Temporal Hybrid RAG Chat
+    # 中栏：时态混合 Legal RAG 审理对话
     draw_rect(ax, 35, 15, 39, 34.5, "", fc="white", ec="#CBD5E1", lw=1.2, rounded=True)
     draw_rect(ax, 35, 45.5, 39, 4.0, "中栏 · 时态混合 Legal RAG 审理对话", fc="#F0FDFA", ec="#CBD5E1", lw=1.0, fs=8.2, bold=True, tc=BORDER_TEAL)
     draw_rect(ax, 36.2, 40.5, 36.6, 3.8, "基准日:[2025-05-01] | Redis缓存:0.79ms/¥0",
@@ -516,7 +525,7 @@ def gen_ui_showcase_1():
     draw_rect(ax, 36.2, 16.5, 36.6, 6.5, "输入法律问题（支持2023/2025对比） [发送SSE]",
               fc="white", ec=NAVY, lw=1.1, fs=6.8, tc=MUTED)
 
-    # Right Column: 4-Step HITL Agent
+    # 右栏：4 步 HITL 办案审查 Agent
     draw_rect(ax, 76, 15, 30, 34.5, "", fc="white", ec="#CBD5E1", lw=1.2, rounded=True)
     draw_rect(ax, 76, 45.5, 30, 4.0, "右栏 · 4步Agent与HITL审批流", fc="#FFFBEB", ec="#CBD5E1", lw=1.0, fs=8.2, bold=True, tc=BORDER_AMBER)
     ax.text(77.2, 42.6, "Checkpoint: S1->S2->S3->S4 [OK]", fontsize=7.0, fontweight="bold", color=BORDER_TEAL)
@@ -527,7 +536,7 @@ def gen_ui_showcase_1():
               "【已入库诉讼日程 · AI HITL 溯源】\n• 违约金调减举证截止 (STATUTORY_REDLINE)\n• source_proposal_id 外键可追溯",
               fc="#F0FDF4", ec=BORDER_TEAL, lw=1.0, fs=7.3, tc=INK, rounded=True)
 
-    # Bottom: Engine X-Ray Telemetry Drawer
+    # 底部：Engine X-Ray 实时数据库遥测抽屉
     draw_rect(ax, 4, 4.5, 102, 9.2,
               "ENGINE X-RAY 数据库与 AI 引擎实时透视抽屉（答辩全程展开）\n"
               "[ai-python]  RLS: SET LOCAL lawyer=...2201 (PARTNER)  |  SQL: hybrid_legal_search()  |  Index: V008 Semi-Join + HNSW(ef=64)  |  3.89 ms\n"
@@ -543,7 +552,7 @@ def gen_ui_showcase_2():
     ax.text(55, 55.8, "核心交互界面设计：模块 4 RLS 法律防火墙红蓝演练舱 & 模块 3 红冲财务台账",
             ha="center", va="center", fontsize=11.0, fontweight="bold", color=INK)
 
-    # Left half: Module 4 Security Lab
+    # 左半区：模块 4 RLS 红蓝攻防演练舱
     draw_rect(ax, 2.5, 4, 51, 49, "", fc="white", ec=BORDER_ROSE, lw=1.6, rounded=True)
     draw_rect(ax, 2.5, 47.5, 51, 5.5, "模块 4 · FORCE RLS 红蓝攻防演练舱", fc=BORDER_ROSE, ec=BORDER_ROSE, lw=1.0, fs=9.2, bold=True, tc="white")
     draw_rect(ax, 4.5, 40.5, 47, 5.2, "当前攻击视角：李敏 (ASSOCIATE · 无绝密案 Project Falcon 权限)  [一键切换]",
@@ -559,7 +568,7 @@ def gen_ui_showcase_2():
               "内核姿态：lexvault_app (NOSUPERUSER, NOBYPASSRLS) · 9表 FORCE RLS",
               fc="#0F172A", ec=SLATE, lw=1.1, fs=7.4, tc="#FDE68A", rounded=True)
 
-    # Right half: Module 3 Finance
+    # 右半区：模块 3 红冲财务与 KPI 看板
     draw_rect(ax, 56.5, 4, 51, 49, "", fc="white", ec=BORDER_AMBER, lw=1.6, rounded=True)
     draw_rect(ax, 56.5, 47.5, 51, 5.5, "模块 3 · 工时费率快照、不可变红冲账务与 KPI 看板", fc=NAVY, ec=NAVY, lw=1.0, fs=9.2, bold=True, tc="white")
     draw_rect(ax, 58.5, 39.5, 22.5, 6.2, "全所累计核销回款额\n¥ 148,500,000（差额 ¥0.00）", fc="#EFF6FF", ec=BORDER_BLUE, lw=1.0, fs=7.7, bold=True)

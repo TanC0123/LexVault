@@ -16,7 +16,7 @@ function Test-LocalHttpReady {
         $req.Method = "GET"
         $req.Timeout = $TimeoutMs
         $req.ReadWriteTimeout = $TimeoutMs
-        # Bypass system proxy (e.g. Clash 127.0.0.1:7890) for loopback probes (PS 5.1 & 7 compatible)
+        # 对本地环回探测请求绕过系统代理（如 Clash 127.0.0.1:7890），同时兼容 PowerShell 5.1 与 PowerShell 7
         $req.Proxy = New-Object System.Net.WebProxy
         $resp = $req.GetResponse()
         $code = [int]$resp.StatusCode
@@ -31,7 +31,7 @@ Write-Host "==================================================================" 
 Write-Host "  LexVault 一键全栈启动器（PostgreSQL 17 + Redis 7 + Java + AI + Web）" -ForegroundColor Yellow
 Write-Host "==================================================================" -ForegroundColor Cyan
 
-# 1. Ensure Docker Desktop is running
+# 1. 确保 Docker Desktop 引擎已处于运行状态
 Write-Host "`n[1/5] 检查 Docker Desktop 状态..." -ForegroundColor White
 docker info --format "{{.ServerVersion}}" 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
@@ -52,7 +52,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "  [OK] Docker 引擎已就绪。" -ForegroundColor Green
 
-# 2. Boot PostgreSQL 17 + Redis 7
+# 2. 启动 PostgreSQL 17（5432 端口）与 Redis 7（16379 端口）容器
 Write-Host "`n[2/5] 启动 PostgreSQL 17 (5432) 与 Redis 7 (16379)..." -ForegroundColor White
 docker compose -f $ComposeFile up -d --wait
 if ($LASTEXITCODE -ne 0) {
@@ -61,7 +61,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "  [OK] 数据库与 Redis 均 Healthy。" -ForegroundColor Green
 
-# 3. Stop previous LexVault services first, then check port 8080 on BOTH Windows and WSL
+# 3. 先清理旧的 LexVault 服务进程，再同时在 Windows 与 WSL 双端检测 8080 端口占用情况
 wsl -d $WslDistro -e bash -c "sed -i 's/\r$//' '${WslProject}/infra/scripts/start_all_wsl.sh' '${WslProject}/infra/scripts/stop_all_wsl.sh' && bash '${WslProject}/infra/scripts/stop_all_wsl.sh'" | Out-Null
 
 $JavaPort = 8080
@@ -72,11 +72,11 @@ if ($winPortInUse -or -not [string]::IsNullOrWhiteSpace($wslPortInUse)) {
     $JavaPort = 18080
 }
 
-# 4. Launch Java + Python + Frontend inside WSL (detached via setsid)
+# 4. 在 WSL Ubuntu 中通过 setsid 后台分离拉起 Java、Python AI 与前端三端服务
 Write-Host "`n[3/5] 在 WSL Ubuntu 中拉起 Java (:$JavaPort) / Python AI (:8000) / React (:5173)..." -ForegroundColor White
 wsl -d $WslDistro -e bash -c "bash '${WslProject}/infra/scripts/start_all_wsl.sh' ${JavaPort}"
 
-# 5. Wait for all 3 HTTP services (direct loopback, bypassing proxy)
+# 5. 轮询等待全部 3 项 HTTP 服务健康就绪（直连本地环回地址，绕过系统代理）
 Write-Host "`n[4/5] 等待三端服务健康就绪（首次编译 Java 约需 15~30 秒）..." -ForegroundColor White
 $targets = @(
     @{ Name = "Python AI (:8000)"; Url = "http://127.0.0.1:8000/api/v1/ai/health"; Log = "/tmp/lexvault_ai.log" },
@@ -107,7 +107,7 @@ if ($ready.Count -lt $targets.Count) {
     }
 }
 
-# 6. Run defense preflight & warm up Redis semantic cache (explicitly bypassing proxy)
+# 6. 执行答辩预热体检脚本并预热 Redis 语义缓存（显式清除代理环境变量绕过代理）
 Write-Host "`n[5/5] 执行答辩预热体检脚本 (demo_preflight.py)..." -ForegroundColor White
 wsl -d $WslDistro -e bash -c "cd '${WslProject}' && env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy NO_PROXY=127.0.0.1,localhost,::1 services/ai-python/.venv/bin/python docs/delivery/scripts/demo_preflight.py --java-url http://127.0.0.1:${JavaPort} --ai-url http://127.0.0.1:8000 --frontend-url http://127.0.0.1:5173"
 $preflightExit = $LASTEXITCODE

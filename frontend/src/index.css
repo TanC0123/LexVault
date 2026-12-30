@@ -6,7 +6,7 @@
   --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Unified Editorial Legal Brand Palette (Stripe-inspired clarity & warmth) */
+  /* 统一编辑风法律品牌色板（灵感源自 Stripe 的通透清晰与温润质感） */
   --color-canvas: #F6F9FC;
   --color-surface: #FFFFFF;
   --color-surface-subtle: #F9FBFD;
@@ -58,7 +58,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Stripe-inspired subtle architectural guide rails */
+/* 标志性 Stripe 风格细腻建筑感垂直参考网格线 */
 .lex-editorial-grid {
   background-image: linear-gradient(
     to right,
@@ -68,7 +68,7 @@
   background-size: 25% 100%;
 }
 
-/* Luminous atmospheric brand aura for top hero bands */
+/* 顶部首屏与页眉区域的柔光氛围品牌光晕 */
 .lex-brand-aura {
   background:
     radial-gradient(60% 90% at 12% 0%, rgba(99, 91, 255, 0.09) 0%, rgba(99, 91, 255, 0) 70%),
@@ -76,7 +76,7 @@
     radial-gradient(40% 70% at 52% 0%, rgba(198, 146, 58, 0.06) 0%, rgba(198, 146, 58, 0) 65%);
 }
 
-/* Signature Stripe multi-layer soft elevation */
+/* 标志性 Stripe 多层柔和景深阴影 */
 .lex-card-shadow {
   box-shadow:
     0 2px 5px -1px rgba(50, 50, 93, 0.055),
@@ -99,7 +99,7 @@
     0 4px 12px -4px rgba(10, 37, 64, 0.05);
 }
 
-/* Stripe-inspired 3D perspective stage utilities */
+/* 灵感源自 Stripe 的 3D 透视舞台辅助样式类 */
 .lex-perspective-stage {
   perspective: 1400px;
 }
@@ -147,7 +147,7 @@
   );
 }
 
-/* 3-second luminous highlight beam when clicking an AI citation pill */
+/* 点击 AI 引用标签时触发的 3 秒金色高光脉冲定位动效 */
 @keyframes citation-pulse {
   0% {
     background-color: rgba(253, 230, 138, 0.55);
@@ -175,7 +175,7 @@
   animation: citation-pulse 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Gentle subtle scrollbars */
+/* 柔和细腻的自定义滚动条样式 */
 .lex-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -194,7 +194,7 @@
   background: rgba(66, 84, 102, 0.34);
 }
 
-/* React Flow polish */
+/* React Flow 图谱画布控件细节打磨 */
 .react-flow__attribution {
   display: none;
 }

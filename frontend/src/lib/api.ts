@@ -132,7 +132,7 @@ async function request<T>(
 }
 
 // ---------------------------------------------------------------------------
-// SSE Streaming Client for Temporal Legal RAG (/api/v1/ai/rag/chat/stream)
+// 时态法律 RAG 流式 SSE 客户端（接口路径：/api/v1/ai/rag/chat/stream）
 // ---------------------------------------------------------------------------
 export interface StreamRagParams {
   query: string;
@@ -231,7 +231,7 @@ export async function streamRagChat(
         callbacks.onTrace?.(parsed as EngineTracePayload);
       }
     } catch {
-      // Ignore malformed trailing heartbeat chunk
+      // 忽略末尾格式不完整的 SSE 心跳分片
     }
   };
 
@@ -252,10 +252,10 @@ export async function streamRagChat(
 }
 
 // ---------------------------------------------------------------------------
-// Domain API Facade (100% aligned with Java 8080 + Python 8000 contracts)
+// 领域 API 统一门面（与 Java 8080 核心服务及 Python 8000 AI 服务契约 100% 对齐）
 // ---------------------------------------------------------------------------
 export const api = {
-  // Auth
+  // 身份认证与演示沙箱
   login: (email: string, password: string) =>
     request<TokenResponse>('/api/v1/auth/login', {
       method: 'POST',
@@ -279,7 +279,7 @@ export const api = {
     }),
   me: () => request<AuthenticatedLawyer>('/api/v1/auth/me'),
 
-  // Clients & Equity Graph
+  // 客户主体与股权关联图谱
   listClients: (q?: string, limit = 50) => {
     const qs = new URLSearchParams({ limit: String(limit) });
     if (q && q.trim()) qs.set('q', q.trim());
@@ -310,7 +310,7 @@ export const api = {
   deleteRelation: (relationId: string) =>
     request<null>(`/api/v1/clients/relations/${relationId}`, { method: 'DELETE' }),
 
-  // Conflict Check & Intake
+  // 利益冲突核查与并发立项
   intakeCase: (body: {
     caseNo: string;
     title: string;
@@ -337,7 +337,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  // Cases, Members & Milestones
+  // 案件管理、保密墙成员与诉讼日程节点
   listCases: () => request<CaseSummary[]>('/api/v1/cases'),
   getCase: (caseId: string) => request<CaseSummary>(`/api/v1/cases/${caseId}`),
   updateCaseStatus: (caseId: string, status: string) =>
@@ -373,7 +373,7 @@ export const api = {
       body: JSON.stringify({ status }),
     }),
 
-  // Documents & Outbox
+  // 案件文书管理与 Transactional Outbox 事件
   listDocuments: (caseId: string) =>
     request<DocumentSummary[]>(`/api/v1/cases/${caseId}/documents`),
   listDocumentChunks: (caseId: string, docId: string) =>
@@ -397,7 +397,7 @@ export const api = {
   relayOutboxNow: () =>
     request<OutboxRelaySummary>('/api/v1/outbox/relay-now', { method: 'POST' }),
 
-  // Finance & KPI
+  // 工时、合同计费、红冲账务与经营 KPI
   listTimeEntries: (caseId?: string) =>
     request<TimeEntryResponse[]>(
       `/api/v1/finance/time-entries${caseId ? `?caseId=${caseId}` : ''}`,
@@ -463,7 +463,7 @@ export const api = {
     }),
   getKpiSummary: () => request<KpiDashboardResponse>('/api/v1/finance/kpi-summary'),
 
-  // HITL Proposals (Java)
+  // HITL 人工审批提案队列（Java 核心写边界）
   listProposals: (caseId?: string, status?: string) => {
     const qs = new URLSearchParams();
     if (caseId) qs.set('caseId', caseId);
@@ -482,7 +482,7 @@ export const api = {
       body: JSON.stringify({ comment }),
     }),
 
-  // Security RLS Red-Blue Lab
+  // FORCE RLS 保密墙红蓝攻防实验室与审计流水
   runRlsProbe: (body: { mode: 'MISSING_WHERE_FULL_SCAN' | 'DIRECT_CASE_ID_ATTACK'; targetCaseId?: string }) =>
     request<RlsProbeResponse>('/api/v1/security/rls-probe', {
       method: 'POST',
@@ -494,7 +494,7 @@ export const api = {
     return request<AuditTraceLogRow[]>(`/api/v1/security/audit-logs?${qs.toString()}`);
   },
 
-  // Python AI Service (8000)
+  // Python AI 审理与压测报告服务（端口 8000）
   aiHealth: () => request<AiHealthResponse>('/api/v1/ai/health', { skipAuth: true }),
   aiPollIngestOnce: () =>
     request<IngestPollResult>('/api/v1/ai/ingest/poll-once', { method: 'POST' }),

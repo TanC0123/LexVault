@@ -4,11 +4,11 @@ set -euo pipefail
 PROJECT_DIR="/home/tanc/projects/HomeWork-In-School/数据库应用系统课程设计"
 JAVA_PORT="${1:-8080}"
 export PATH="/home/tanc/.local/node/bin:/home/tanc/.local/npm-global/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-# Ensure loopback traffic never routes through WSL autoProxy (e.g. 127.0.0.1:7890)
+# 确保本地环回流量绝不经过 WSL autoProxy 代理（例如 127.0.0.1:7890）
 export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,${NO_PROXY}}"
 export no_proxy="$NO_PROXY"
 
-# Stop any previous LexVault service processes cleanly
+# 先彻底清理可能残留的旧版 LexVault 服务进程
 bash "${PROJECT_DIR}/infra/scripts/stop_all_wsl.sh" >/dev/null 2>&1 || true
 rm -f /tmp/lexvault_java.log /tmp/lexvault_ai.log /tmp/lexvault_web.log
 
@@ -37,7 +37,7 @@ echo "[WSL] Starting React frontend on port 5173 (Java target=http://127.0.0.1:$
 launch_detached "web" "${PROJECT_DIR}/frontend" \
   "env VITE_JAVA_API_TARGET=\"http://127.0.0.1:${JAVA_PORT}\" pnpm exec vite --host 0.0.0.0 --port 5173"
 
-# Wait briefly so detached sessions finish writing PID files before wsl.exe exits
+# 短暂等待后台分离会话完成 PID 文件写入，避免 wsl.exe 退出过快导致状态缺失
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   if [ -s /tmp/lexvault_java.pid ] && [ -s /tmp/lexvault_ai.pid ] && [ -s /tmp/lexvault_web.pid ]; then
     break

@@ -1,23 +1,22 @@
 -- ==============================================================================
--- V008: Sprint 5 Scale Performance Tuning (200k Vectors & 500k Partitioned Logs)
+-- V008：Sprint 5 大规模性能调优（20 万向量切片 & 50 万按月分区审计日志）
 --
--- Diagnosed via EXPLAIN (ANALYZE, BUFFERS) at 200k document_chunks & 500k
--- audit_trace_logs scale:
---   1. Inlines non-recursive `EXISTS (SELECT 1 FROM case_members ...)` directly
---      into RLS policies so PostgreSQL's planner transforms RLS checks into an
---      index-backed Semi-Join (`idx_case_members_lawyer_case` ->
---      `idx_chunks_case_latest`) instead of invoking an opaque SQL function on
---      tens of thousands of filtered HNSW candidates (386ms -> <1ms).
---   2. Optimizes `hybrid_legal_search()` with explicit `authorized_cases` CTE
---      (preserving SECURITY INVOKER + FORCE RLS + hnsw.iterative_scan).
---   3. Adds covering time-ordered indexes on `audit_trace_logs`, `cases`,
---      `entity_relations`, `fee_invoices`, and `document_chunks` for sub-ms
---      top-N workbench pagination under 10k-500k row tables.
+-- 在 20 万行 document_chunks 与 50 万行 audit_trace_logs 规模下经
+-- EXPLAIN (ANALYZE, BUFFERS) 诊断定位并优化：
+--   1. 将非递归的 `EXISTS (SELECT 1 FROM case_members ...)` 直接内联到 RLS 策略中，
+--      使 PostgreSQL 查询规划器能够将 RLS 检查转换为基于索引的半连接（Semi-Join，
+--      走 `idx_case_members_lawyer_case` -> `idx_chunks_case_latest`），避免对数万条
+--      HNSW 候选行逐行调用不透明的 SQL 函数（查询耗时由 386ms 降至 <1ms）。
+--   2. 在 `hybrid_legal_search()` 中引入显式物化的 `authorized_cases` CTE 优化
+--      （完整保留 SECURITY INVOKER + FORCE RLS + hnsw.iterative_scan 语义）。
+--   3. 为 `audit_trace_logs`、`cases`、`entity_relations`、`fee_invoices` 和
+--      `document_chunks` 补充按时间倒序的复合覆盖索引，支撑 1 万~50 万行数据规模下
+--      工作台 Top-N 分页亚毫秒级响应。
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. Inline Semi-Join RLS Policies (100% identical Chinese Wall semantics,
---    unlocking PostgreSQL Semi-Join pushdown on 200k+ tables)
+-- 1. 内联半连接（Semi-Join）RLS 策略（与原保密墙 Chinese Wall 语义 100% 等价，
+--    在 20 万+ 大表上解锁 PostgreSQL 半连接下推优化）
 -- ------------------------------------------------------------------------------
 DROP POLICY IF EXISTS rls_document_chunks_wall ON document_chunks;
 CREATE POLICY rls_document_chunks_wall ON document_chunks
@@ -152,7 +151,7 @@ WITH CHECK (
 );
 
 -- ------------------------------------------------------------------------------
--- 2. Scale-Optimized `hybrid_legal_search()` (SECURITY INVOKER + RLS + RRF k=60)
+-- 2. 大规模性能优化版 `hybrid_legal_search()`（SECURITY INVOKER + RLS + RRF k=60）
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION hybrid_legal_search(
     p_case_id          UUID,
@@ -175,7 +174,7 @@ LANGUAGE plpgsql
 VOLATILE
 AS $$
 BEGIN
-    -- Prevent HNSW over-filtering when filtered by case_id / effective_period
+    -- 启用严格有序迭代扫描，防止按 case_id / effective_period 过滤时出现 HNSW 过度过滤（Over-filtering）
     PERFORM set_config('hnsw.iterative_scan', 'strict_order', true);
 
     RETURN QUERY
@@ -302,7 +301,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 3. Covering Time-Ordered Indexes for 10k~500k Workbench Top-N Pagination
+-- 3. 面向 1 万~50 万行工作台 Top-N 分页的时间倒序覆盖索引
 -- ------------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_audit_firm_time
     ON audit_trace_logs (firm_id, created_at DESC);
@@ -319,5 +318,5 @@ CREATE INDEX IF NOT EXISTS idx_fee_invoices_firm_issued
 CREATE INDEX IF NOT EXISTS idx_chunks_case_created
     ON document_chunks (case_id, created_at DESC);
 
--- Re-grant execute on updated function to lexvault_app
+-- 为更新后的存储函数重新授予 lexvault_app 执行权限
 GRANT EXECUTE ON FUNCTION hybrid_legal_search(UUID, TEXT, vector, DATE, INT, BOOLEAN) TO lexvault_app;

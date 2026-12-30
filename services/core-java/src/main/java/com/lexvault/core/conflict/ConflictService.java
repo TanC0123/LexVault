@@ -95,8 +95,9 @@ public class ConflictService {
     }
 
     /**
-     * Live concurrency race demonstration: launches two barrier-synchronized threads simultaneously
-     * attempting opposite-side intake (A vs B) and (B vs A) under PostgreSQL {@code pg_advisory_xact_lock}.
+     * 实时并发抢单竞态演练：启动两条由屏障（{@code CyclicBarrier}）同步起跑的线程，
+     * 在同一时刻发起对立双方立项请求（A 诉 B 与 B 诉 A），
+     * 验证 PostgreSQL 事务级咨询锁 {@code pg_advisory_xact_lock} 下的互斥并发控制。
      */
     public ConflictDtos.ConcurrentDemoResponse runConcurrentDemo(
             AuthenticatedLawyer primaryLawyer,

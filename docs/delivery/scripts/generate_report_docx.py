@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Compile the LexVault Course Design Manual Markdown + auto-exported Data Dictionary
-into a publication-grade formal Word (.docx) document with embedded 300-DPI figures.
+"""将 LexVault 课程设计说明书 Markdown 文档与自动导出的数据字典编译为
+嵌入 300-DPI 高清图表的出版级正式 Word（.docx）文档。
 """
 from __future__ import annotations
 
@@ -76,8 +76,8 @@ def set_run_font(run, font_name="Microsoft YaHei", size_pt=10.5, bold=False, col
 
 
 def add_inline_formatted_runs(p, text: str, base_size=10.0, base_color=TEXT_RGB, base_bold=False):
-    """Parse lightweight inline Markdown (**bold**, `code`) into styled Word runs."""
-    # Clean basic LaTeX inline symbols for readable Word prose
+    """将轻量级行内 Markdown 语法（**加粗**、`行内代码`）解析为带样式的 Word 文本块（Run）。"""
+    # 清理基础 LaTeX 行内数学符号，转换为 Word 中清晰可读的纯文本排版
     text = text.replace(r"\mathcal{N}(0,\sigma^2 I)", "N(0, σ²I)")
     text = text.replace(r"\sigma\in[0.02,0.08]", "σ ∈ [0.02, 0.08]")
     text = text.replace(r"\text{RRF}(d) = \frac{1}{60 + r_{\text{fts}}(d)} + \frac{1}{60 + r_{\text{vec}}(d)}",
@@ -121,7 +121,7 @@ def add_page_number_field(paragraph):
 
 
 def build_cover_page(doc: Document):
-    # Top accent bar via single-cell shaded table
+    # 通过单单元格底纹表格绘制顶部深蓝强调横幅
     banner = doc.add_table(rows=1, cols=1)
     banner.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = banner.cell(0, 0)
@@ -196,7 +196,7 @@ def add_styled_table(doc: Document, headers: list[str], rows: list[list[str]], c
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_borders(tbl)
 
-    # Repeat header row on page breaks
+    # 跨页时自动重复显示表头行
     tr_pr = tbl.rows[0]._tr.get_or_add_trPr()
     tr_pr.append(OxmlElement("w:tblHeader"))
 
@@ -271,7 +271,7 @@ def add_heading_custom(doc: Document, text: str, level: int):
         p.paragraph_format.space_before = Pt(14)
         p.paragraph_format.space_after = Pt(6)
         p.paragraph_format.keep_with_next = True
-        # Add bottom border accent on H1
+        # 为一级标题（H1）添加底部深蓝下边框线强调
         pPr = p._p.get_or_add_pPr()
         pbdr = parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="{NAVY_HEX}"/></w:pBdr>')
         pPr.append(pbdr)
@@ -297,7 +297,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
     n = len(lines)
 
     if skip_title_block:
-        # Skip until first "## 摘要"
+        # 跳过前置元信息块，直到首个 "## 摘要" 标题开始正文渲染
         while i < n and not lines[i].startswith("## 摘要"):
             i += 1
 
@@ -309,7 +309,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
         line = lines[i]
         stripped = line.strip()
 
-        # Code block fence
+        # 代码块围栏（```）起止状态切换
         if stripped.startswith("```"):
             if not in_code:
                 in_code = True
@@ -329,12 +329,12 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             i += 1
             continue
 
-        # Skip horizontal rules and blank lines
+        # 跳过水平分隔线（---）与空行
         if not stripped or stripped == "---":
             i += 1
             continue
 
-        # Image syntax: ![caption](relative_path)
+        # 图片语法：![图注](相对路径)
         img_m = re.match(r"^!\[(.*?)\]\((.*?)\)$", stripped)
         if img_m:
             caption, rel_path = img_m.group(1), img_m.group(2)
@@ -357,7 +357,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             i += 1
             continue
 
-        # Headings
+        # 各级标题解析（H2/H3/H4）
         if stripped.startswith("## "):
             title = stripped[3:].strip()
             if title.startswith("第 ") or title.startswith("附录 "):
@@ -374,7 +374,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             i += 1
             continue
 
-        # Markdown Table
+        # Markdown 表格解析与渲染
         if stripped.startswith("|") and i + 1 < n and re.match(r"^\|[\s:\-\|]+\|$", lines[i + 1].strip()):
             headers = [c.strip() for c in stripped.strip("|").split("|")]
             i += 2
@@ -386,7 +386,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             add_styled_table(doc, headers, rows, compact=compact_tables)
             continue
 
-        # Blockquote
+        # 引用块（Blockquote）解析
         if stripped.startswith(">"):
             quote_text = stripped.lstrip(">").strip()
             p = doc.add_paragraph()
@@ -397,7 +397,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             i += 1
             continue
 
-        # Bullet or numbered list
+        # 无序列表或有序编号列表解析
         list_m = re.match(r"^(\s*)(-|\d+\.)\s+(.*)$", line)
         if list_m:
             indent_spaces = len(list_m.group(1))
@@ -415,7 +415,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
             i += 1
             continue
 
-        # Regular paragraph
+        # 普通正文段落解析
         p = doc.add_paragraph()
         p.paragraph_format.line_spacing = 1.28
         p.paragraph_format.space_before = Pt(2)
@@ -428,7 +428,7 @@ def render_markdown_to_doc(doc: Document, md_text: str, base_dir: Path, compact_
 def main():
     doc = Document()
 
-    # Page setup: A4, clean academic margins
+    # 页面设置：A4 纸张，标准学术页边距
     for section in doc.sections:
         section.page_width = Cm(21.0)
         section.page_height = Cm(29.7)
@@ -438,24 +438,24 @@ def main():
         section.right_margin = Cm(2.2)
         section.different_first_page_header_footer = True
 
-        # Header
+        # 页眉设置
         hp = section.header.paragraphs[0]
         hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         hr = hp.add_run("LexVault · 《数据库应用系统课程设计》课程设计说明书（v1.0-defense）")
         set_run_font(hr, "Microsoft YaHei", 8.5, color=MUTED_RGB)
 
-        # Footer with page numbers
+        # 带页码域的页脚设置
         fp = section.footer.paragraphs[0]
         fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_page_number_field(fp)
 
     build_cover_page(doc)
 
-    # Render Main Manual
+    # 渲染课程设计说明书主正文
     main_md = MD_PATH.read_text(encoding="utf-8")
     render_markdown_to_doc(doc, main_md, DELIVERY_DIR, compact_tables=False, skip_title_block=True)
 
-    # Append Appendix B: Auto-exported Zero-Error Full Data Dictionary
+    # 追加附录 B：系统目录自动导出的零误差完整数据字典
     doc.add_page_break()
     add_heading_custom(doc, "附录 B：PostgreSQL 17 实时导出零误差完整数据字典（22 张表全明细）", 1)
     p_note = doc.add_paragraph()
@@ -467,7 +467,7 @@ def main():
         base_color=MUTED_RGB,
     )
     dict_md = DICT_PATH.read_text(encoding="utf-8")
-    # Strip the top H1 heading from dictionary so it nests cleanly under Appendix B
+    # 剥离数据字典顶部 H1 标题，使其整洁嵌套在附录 B 下方
     dict_lines = [ln for ln in dict_md.splitlines() if not ln.startswith("# ")]
     render_markdown_to_doc(doc, "\n".join(dict_lines), DICT_PATH.parent, compact_tables=True, skip_title_block=False)
 

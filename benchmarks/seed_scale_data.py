@@ -1,34 +1,32 @@
 #!/usr/bin/env python3
 """
-LexVault Sprint 5 — Three-Tier Enterprise Scale Data Builder (W5.1)
+LexVault Sprint 5 — 三级企业规模海量数据构建引擎（W5.1）
 
-Builds the complete L1 + L2 + L3 dataset defined in `docs/03_海量数据构建与合成方案.md`
-without touching any S001 golden demo accounts, cases, clients, invoices, or L1 statutes:
+严格按照 `docs/03_海量数据构建与合成方案.md` 构建完整的 L1 + L2 + L3 三层压测数据集，
+同时完全保留 S001 黄金演示账号、演示案件、客户、账单与 L1 核心法条数据不被破坏：
 
-  - L1 (Golden Demo & Temporal Statutes): ensured via `seed_statutes_l1.py`
-  - L2 (Enterprise OLTP & Equity Graph via psycopg3 COPY):
-      * 12 synthetic scale lawyers (preserving 3 golden demo lawyers)
-      * 5,000 clients/entities (incl. 50 near-duplicate names for pg_trgm testing)
-      * 12,000 entity_relations (incl. 200 3-4 hop chains & 10 explicit shareholding cycles)
-      * 10,000 cases + 10,000 case_members
-      * 50,000 time_entries (with historical rate_snapshot)
-      * 10,000 billing_agreements + 15,000 fee_invoices
-      * 15,000 payment_ledger (13,500 RECEIPT + 1,500 REVERSAL_RED_INK) + 15,000 invoice_allocations
-        strictly conserving SUM(allocated_amount) == paid_amount <= total_amount
-  - L3 (Scale Vector & Partitioned Audit Logs):
-      * 10,000 documents + 10,000 document_versions + 200,000 document_chunks
-        with Perturbed Real 1024-dim Embeddings (anchored to real L1 legal vectors +
-        controlled Gaussian noise sigma in [0.02, 0.08] + L2 normalization) streamed
-        via PostgreSQL BINARY COPY, followed by bulk HNSW / GIN index build
-      * 500,000 audit_trace_logs spread evenly across 12 monthly partitions (2026-01..2026-12)
-        generated in-DB via `generate_series`
+  - L1（黄金演示与时态多版本法条库）：通过调用 `seed_statutes_l1.py` 幂等保障就绪
+  - L2（基于 psycopg3 COPY 协议的企业级 OLTP 业务与股权关联图谱）：
+      * 12 名合成规模化压测律师（完整保留 3 名黄金演示律师）
+      * 5,000 家客户/自然人实体（内含 50 条近似重名企业，专用于 pg_trgm 模糊实体检索评测）
+      * 12,000 条 `entity_relations` 股权关联边（内含 200 条 3~4 跳穿透股权链与 10 组显式交叉持股成环结构）
+      * 10,000 件案件 `cases` + 10,000 条承办授权记录 `case_members`
+      * 50,000 条律师工时记录 `time_entries`（含历史费率快照 `rate_snapshot`）
+      * 10,000 份收费协议 `billing_agreements` + 15,000 张应收账单 `fee_invoices`
+      * 15,000 条财务收支流水 `payment_ledger`（13,500 条正向收款 `RECEIPT` + 1,500 条红冲冲正 `REVERSAL_RED_INK`）
+        及 15,000 条核销明细 `invoice_allocations`，严格满足全局账务守恒 `SUM(allocated_amount) == paid_amount <= total_amount`
+  - L3（海量高维向量切片与按月分区审计日志）：
+      * 10,000 份文书 `documents` + 10,000 条版本 `document_versions` + 200,000 条切片 `document_chunks`
+        采用“基于真实向量的高斯扰动合成（Perturbed Real 1024-dim Embeddings）”策略（以真实 L1 法律向量为聚类锚点，
+        叠加可控高斯噪声 sigma ∈ [0.02, 0.08] 并做 L2 单位归一化），通过 PostgreSQL BINARY COPY 高速流式灌库，
+        随后统一批量并行构建 HNSW 与 GIN 索引
+      * 500,000 条 `audit_trace_logs` 审计追踪日志，在库内通过 `generate_series` 高效生成并均匀分布于 12 个按月分区（2026-01..2026-12）
 
-All synthetic rows use deterministic UUID prefixes (`a000000*` / `22222222-...23xx`) and
-historical timestamps (`2025-01 ~ 2026-11` for business records, `2026-01 ~ 2026-12-07` for
-audit logs) so golden demo data always stays at the top of UI listings and `--reset-scale`
-can cleanly wipe and rebuild synthetic data idempotently.
+所有合成数据均采用确定性 UUID 前缀（`a000000*` / `22222222-...23xx`）以及历史时间戳
+（业务记录落于 `2025-01 ~ 2026-11`，审计日志落于 `2026-01 ~ 2026-12-07`），确保黄金演示数据始终排在前端列表最顶部，
+并支持以幂等方式清理与重建合成数据集（默认执行 `--reset-scale` 语义清理后重建）。
 
-Usage:
+使用方式：
   services/ai-python/.venv/bin/python benchmarks/seed_scale_data.py
   services/ai-python/.venv/bin/python benchmarks/seed_scale_data.py --scale-factor 0.05
   services/ai-python/.venv/bin/python benchmarks/seed_scale_data.py --clean-only
@@ -74,7 +72,7 @@ DEMO_PASSWORD_HASH = "$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd
 PG_EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 CN_TZ = timezone(timedelta(hours=8))
 
-# Deterministic UUID namespace prefixes for clean idempotent teardown
+# 确定性 UUID 命名空间前缀，用于支持无副作用的幂等清理与重建
 PFX_CLIENT = "a0000001-0000-4000-8000-"
 PFX_RELATION = "a0000002-0000-4000-8000-"
 PFX_CASE = "a0000003-0000-4000-8000-"
@@ -133,7 +131,7 @@ GIVEN_NAMES = [
     "欣怡", "雨桐", "致远", "承安", "俊杰", "雪晴", "志强", "雅静",
 ]
 
-# Near-duplicate company groups intentionally seeded for pg_trgm fuzzy search tests
+# 刻意预置的近似重名企业分组，专用于 pg_trgm 三元组模糊实体检索评测
 TRGM_NEAR_DUPLICATES = [
     ("星耀智造科技有限公司", "智能装备"),
     ("星耀智能制造技术有限公司", "智能装备"),
@@ -162,7 +160,7 @@ TRGM_NEAR_DUPLICATES = [
     ("云帆数字科技股份有限公司", "云计算"),
 ]
 
-# Realistic Chinese legal clause templates aligned with L1 statutory clusters
+# 与 L1 核心法条语义簇对齐的逼真中文法律条款模板
 CLAUSE_TEMPLATES = [
     "第{art}条（逾期交货与违约金条款）：若卖方{party_b}未能于{dt}前完成合同项下设备交付及调试，每逾期一日按合同总价款{amt}万元的0.08%支付违约金；逾期超过30日的，买方{party_a}有权主张合同总价款30%的违约金并要求赔偿可得利益损失。",
     "第{art}条（注册资本认缴与实缴承诺）：目标公司{party_a}全体股东确认，依据公司章程约定认缴出资额人民币{amt}万元，应自公司成立之日起五年内按期足额缴足；若公司不能清偿到期债务，债权人有权依法要求未届出资期限股东提前缴纳出资。",
@@ -225,7 +223,7 @@ def connect_migrator(autocommit: bool = False) -> psycopg.Connection:
 
 
 def clean_scale_data(conn: psycopg.Connection) -> dict[str, int]:
-    """Idempotently remove ONLY synthetic scale rows while preserving S001 golden demo data."""
+    """幂等清理所有合成规模化压测数据，同时完整保留 S001 黄金演示数据。"""
     counts: dict[str, int] = {}
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("DELETE FROM audit_trace_logs WHERE detail_json ? 'synthetic_scale'")
@@ -234,7 +232,7 @@ def clean_scale_data(conn: psycopg.Connection) -> dict[str, int]:
         cur.execute("DELETE FROM invoice_allocations WHERE allocation_id::text LIKE 'a000000b-%'")
         counts["invoice_allocations"] = cur.rowcount
 
-        # Temporarily bypass immutability trigger inside this maintenance tx to clean synthetic rows
+        # 在当前维护事务内临时禁用不可变触发器，以便清理历史合成压测流水
         cur.execute("ALTER TABLE payment_ledger DISABLE TRIGGER trg_payment_ledger_immutable")
         try:
             cur.execute("DELETE FROM payment_ledger WHERE ledger_id::text LIKE 'a000000a-%'")
@@ -275,7 +273,7 @@ def clean_scale_data(conn: psycopg.Connection) -> dict[str, int]:
 
 
 def _fetch_real_anchor_vectors(conn: psycopg.Connection) -> np.ndarray:
-    """Load real 1024-dim L1 legal vectors from statute_versions + golden document_chunks."""
+    """从 statute_versions 与黄金演示 document_chunks 加载真实的 1024 维 L1 法律锚点向量。"""
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -290,7 +288,7 @@ def _fetch_real_anchor_vectors(conn: psycopg.Connection) -> np.ndarray:
         raise RuntimeError("No real L1 anchor vectors found. Run seed_statutes_l1.py first.")
     vecs = [np.fromstring(r[0].strip("[]"), sep=",", dtype=np.float32) for r in rows]
     mat = np.vstack(vecs)
-    # Guarantee L2 unit norm
+    # 强制执行 L2 单位向量归一化
     norms = np.linalg.norm(mat, axis=1, keepdims=True)
     mat = mat / np.maximum(norms, 1e-12)
     return mat
@@ -362,8 +360,8 @@ def _build_clients_and_relations(
         )
         return True
 
-    # 1. Inject 10 explicit cyclic shareholding loops (3-node and 4-node rings)
-    #    starting at client indices 100..139 so WITH RECURSIVE cycle-safety can be benchmarked directly!
+    # 1. 显式注入 10 组交叉持股闭环（3 节点与 4 节点环形结构），
+    #    起始客户索引位于 100..139，便于直接对 WITH RECURSIVE 防成环死循环机制进行基准评测！
     num_cycles = min(10, max(1, n_clients // 50))
     for c_idx in range(num_cycles):
         ring_len = 3 if c_idx % 2 == 0 else 4
@@ -383,7 +381,7 @@ def _build_clients_and_relations(
             }
         )
 
-    # 2. Inject up to 200 deterministic 3-4 hop equity chains (starting at index 200)
+    # 2. 注入最多 200 条确定性的 3~4 跳股权穿透链（起始客户索引位于 200）
     num_chains = min(200, max(5, (n_clients - 250) // 5))
     for ch in range(num_chains):
         base = 200 + ch * 5
@@ -394,10 +392,10 @@ def _build_clients_and_relations(
         add_edge(base + 2, base + 3, "AFFILIATE", Decimal("40.00"))
         add_edge(base + 3, base + 4, "GUARANTOR", None)
 
-    # 3. Fill remaining edges with scale-free corporate ownership / affiliate graph
+    # 3. 以无标度（scale-free）企业控股/关联图谱结构填充其余关联边
     hub_count = max(10, n_clients // 10)
     while rel_idx < n_relations:
-        # 40% edges attach to hub parent groups, 60% uniform corporate relations
+        # 40% 的边连接至核心枢纽母集团节点，60% 为均匀分布的企业间关联关系
         if rng.random() < 0.40:
             u = rng.randint(1, hub_count)
             v = rng.randint(1, n_clients)
@@ -420,18 +418,18 @@ def seed_scale_database(
     total_t0 = time.perf_counter()
     timings: dict[str, float] = {}
 
-    # Scale targets (at scale_factor=1.0: exact W5.1 & 03_海量数据构建与合成方案 targets!)
+    # 规模化目标量级（当 scale_factor=1.0 时，严格对齐 W5.1 与 03_海量数据构建与合成方案 的全量目标！）
     n_clients = max(60, int(round(5_000 * scale_factor)))
     n_relations = max(120, int(round(12_000 * scale_factor)))
     n_cases = max(100, int(round(10_000 * scale_factor)))
     n_time_entries = max(500, int(round(50_000 * scale_factor)))
-    n_agreements = n_cases  # 10,000
+    n_agreements = n_cases  # 10,000 份收费协议
     n_invoices = max(150, int(round(15_000 * scale_factor)))
     n_chunks_per_case = 20
-    n_chunks = n_cases * n_chunks_per_case  # 200,000 at scale=1.0
+    n_chunks = n_cases * n_chunks_per_case  # scale=1.0 时为 200,000 条向量切片
     n_audit_logs = max(5_000, int(round(500_000 * scale_factor)))
 
-    # 1. Ensure L1 Golden Statutes & real embeddings are present
+    # 1. 确保 L1 黄金时态法条库与真实 1024 维向量已就绪
     t0 = time.perf_counter()
     l1_info = seed_l1_statutes(reembed_demo_chunks=True)
     timings["l1_statutes_sec"] = round(time.perf_counter() - t0, 2)
@@ -447,12 +445,12 @@ def seed_scale_database(
                     acur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_firm_kpi_summary;")
                 return {"action": "clean_only", "removed": removed, "timings": timings}
 
-        # Fetch real 1024-dim L1 anchor vectors
+        # 加载真实的 1024 维 L1 法律锚点向量
         anchor_vecs = _fetch_real_anchor_vectors(conn)
         n_anchors = anchor_vecs.shape[0]
         print(f"[W5.1] Loaded {n_anchors} real 1024-dim L1 anchor vectors for perturbed clustering.")
 
-        # 2. Seed 12 synthetic scale lawyers
+        # 2. 写入 12 名合成规模化压测律师账号
         rng = random.Random(20261208)
         np_rng = np.random.default_rng(20261208)
         lawyer_ids = [UUID(l[0]) for l in SCALE_LAWYERS]
@@ -470,7 +468,7 @@ def seed_scale_database(
                     (lid, str(FIRM_ID), bar_no, full_name, email, role, dept, rate, DEMO_PASSWORD_HASH),
                 )
 
-        # 3. L2 Layer: 5,000 clients + 12,000 entity_relations via COPY
+        # 3. L2 数据层：通过 COPY 协议高速灌入 5,000 家客户实体与 12,000 条股权关联边
         t0 = time.perf_counter()
         clients, relations, cycle_groups = _build_clients_and_relations(n_clients, n_relations, rng)
         client_names = [c[3] for c in clients]
@@ -489,10 +487,10 @@ def seed_scale_database(
         timings["l2_clients_relations_sec"] = round(time.perf_counter() - t0, 2)
         print(f"[W5.1] Loaded {n_clients:,} clients & {n_relations:,} entity_relations in {timings['l2_clients_relations_sec']}s")
 
-        # 4. L2 Layer: 10,000 cases + case_members + 50,000 time_entries + 10,000 agreements + 15,000 invoices + 15,000 ledger/allocations
+        # 4. L2 数据层：灌入 10,000 件案件、case_members、50,000 条工时、10,000 份协议、15,000 张账单与 15,000 条流水/核销
         t0 = time.perf_counter()
         case_base_ts = datetime(2025, 1, 1, 9, 0, 0, tzinfo=CN_TZ)
-        case_lead_map: list[int] = []  # lawyer index 0..11 per case
+        case_lead_map: list[int] = []  # 记录每件案件对应的主办律师索引（0..11）
         case_parties: list[tuple[str, str]] = []
 
         with conn.transaction(), conn.cursor() as cur:
@@ -512,8 +510,8 @@ def seed_scale_database(
                     case_parties.append((cname, oname))
                     ctype = CASE_TYPES[i % len(CASE_TYPES)]
                     status = CASE_STATUSES[i % len(CASE_STATUSES)]
-                    is_conf = (i % 10 == 0)  # 10% confidential cases
-                    opened = case_base_ts + timedelta(minutes=i * 68)  # lands in 2025-01 .. 2026-04
+                    is_conf = (i % 10 == 0)  # 10% 比例设为绝密案件
+                    opened = case_base_ts + timedelta(minutes=i * 68)  # 立案时间落于 2025-01 .. 2026-04 区间
                     closed = opened + timedelta(days=95) if status == "CLOSED" else None
                     year = opened.year
                     case_no = f"LX-SCALE-{year}-{i:05d}"
@@ -545,7 +543,7 @@ def seed_scale_database(
                         (_uid(PFX_CASE, i), lawyer_ids[l_idx], FIRM_ID, "LEAD", True, opened)
                     )
 
-            # 50,000 time_entries
+            # 50,000 条律师工时记录（time_entries）
             te_statuses = ("APPROVED", "BILLED", "BILLED", "APPROVED", "SUBMITTED")
             with cur.copy(
                 "COPY time_entries (entry_id, firm_id, case_id, lawyer_id, work_date, billable_hours, rate_snapshot, description, approval_status, source_proposal_id, created_at) FROM STDIN"
@@ -555,7 +553,7 @@ def seed_scale_database(
                     l_idx = case_lead_map[case_num - 1]
                     wdate = date(2025, 1, 5) + timedelta(days=(j * 3) % 680)
                     hours = Decimal(f"{((j % 16) + 1) * 0.5:.2f}")
-                    # Historical rate snapshot variation (-10% in 2025, current in 2026)
+                    # 模拟历史费率快照变动（2025 年按当前费率 9 折计费，2026 年按当前标准费率）
                     base_rate = lawyer_rates[l_idx]
                     snap_rate = (base_rate * Decimal("0.90")).quantize(Decimal("0.01")) if wdate.year == 2025 else base_rate
                     desc = TIME_DESCS[j % len(TIME_DESCS)]
@@ -565,7 +563,7 @@ def seed_scale_database(
                         (_uid(PFX_TIME, j), FIRM_ID, _uid(PFX_CASE, case_num), lawyer_ids[l_idx], wdate, hours, snap_rate, desc, st, None, ts)
                     )
 
-            # 10,000 billing_agreements
+            # 10,000 份收费协议（billing_agreements）
             billing_modes = ("FIXED_STAGE", "HOURLY", "CONTINGENCY")
             with cur.copy(
                 "COPY billing_agreements (agreement_id, firm_id, case_id, billing_mode, contract_amount, terms_json, signed_at, created_at) FROM STDIN"
@@ -587,11 +585,11 @@ def seed_scale_database(
                         )
                     )
 
-            # 15,000 fee_invoices + 15,000 payment_ledger (13,500 RECEIPT + 1,500 REVERSAL_RED_INK) + 15,000 invoice_allocations
-            n_full = int(n_invoices * 8 / 15)          # 8,000 PAID
-            n_partial = int(n_invoices * 4 / 15)       # 4,000 PARTIAL_PAID
-            n_reversed = int(n_invoices * 1.5 / 15)    # 1,500 PAID -> REVERSED -> ISSUED
-            # Remaining ~1,500 ISSUED unpaid
+            # 15,000 张应收账单 + 15,000 条收支流水（13,500 条 RECEIPT 正向收款 + 1,500 条 REVERSAL_RED_INK 红冲冲正）+ 15,000 条核销明细
+            n_full = int(n_invoices * 8 / 15)          # 8,000 张已全额结清（PAID）
+            n_partial = int(n_invoices * 4 / 15)       # 4,000 张部分回款（PARTIAL_PAID）
+            n_reversed = int(n_invoices * 1.5 / 15)    # 1,500 张先入账后红冲恢复待收（PAID -> REVERSED -> ISSUED）
+            # 剩余约 1,500 张为未回款待收账单（ISSUED）
 
             ledger_rows: list[tuple] = []
             alloc_rows: list[tuple] = []
@@ -632,7 +630,7 @@ def seed_scale_database(
                         alloc_seq += 1
                         alloc_rows.append((_uid(PFX_ALLOC, alloc_seq), lid, inv_id, paid_amt, issued_dt + timedelta(days=12)))
                     elif k <= n_full + n_partial + n_reversed:
-                        # Receipt + Red-Ink Reversal -> net paid_amount == 0.00!
+                        # 正向收款后叠加全额红冲冲正 -> 净已付金额 paid_amount 严格归零（0.00）！
                         paid_amt = Decimal("0.00")
                         inv_status = "ISSUED"
                         orig_amt = (total_amt * Decimal("0.50")).quantize(Decimal("0.01"))
@@ -675,7 +673,7 @@ def seed_scale_database(
             f"{n_invoices:,} invoices, {len(ledger_rows):,} payment_ledger in {timings['l2_cases_finance_sec']}s"
         )
 
-        # 5. L3 Layer: 10,000 documents + 10,000 document_versions + 200,000 document_chunks (BINARY COPY + post-load HNSW/GIN)
+        # 5. L3 数据层：10,000 份文书 + 10,000 条版本 + 200,000 条文档切片（采用 BINARY COPY 流式灌库 + 灌库后批量重建 HNSW/GIN 索引）
         t0 = time.perf_counter()
         with conn.transaction(), conn.cursor() as cur:
             with cur.copy(
@@ -721,19 +719,19 @@ def seed_scale_database(
                     )
         timings["l3_docs_versions_sec"] = round(time.perf_counter() - t0, 2)
 
-        # Pre-tokenize legal clause templates ONCE via jieba for fast Chinese FTS population
+        # 使用 jieba 预先对法律条款模板分词一次，以大幅加速 20 万条中文全文检索字段填充
         tpl_preseg: list[tuple[str, str]] = []
         for tpl in CLAUSE_TEMPLATES:
             sample = tpl.format(art="十", party_a="甲方企业", party_b="乙方企业", dt="2026-06-30", amt="500")
             toks = [w.strip() for w in jieba.cut(sample) if w.strip() and len(w.strip()) >= 2]
             tpl_preseg.append((tpl, " ".join(toks)))
 
-        # Zipf anchor sampling weights (mimics real legal clause frequency distribution)
+        # 按齐夫（Zipf）分布计算锚点抽样权重（贴合真实法律条文与合同条款的词频长尾分布）
         ranks = np.arange(1, n_anchors + 1, dtype=np.float64)
         zipf_probs = (1.0 / np.power(ranks, 0.75))
         zipf_probs /= zipf_probs.sum()
 
-        # Drop heavy indexes on document_chunks BEFORE 200k bulk load ("load first, build HNSW after")
+        # 在 20 万条向量切片批量灌库前先卸载重型索引（遵循“先灌库、后并行建 HNSW/GIN 索引”最佳实践）
         t_drop = time.perf_counter()
         with conn.transaction(), conn.cursor() as cur:
             cur.execute("DROP INDEX IF EXISTS idx_chunks_embedding_hnsw")
@@ -741,7 +739,7 @@ def seed_scale_database(
             cur.execute("DROP INDEX IF EXISTS idx_chunks_raw_trgm")
         timings["l3_drop_indexes_sec"] = round(time.perf_counter() - t_drop, 2)
 
-        # Stream 200,000 document_chunks via PostgreSQL BINARY COPY
+        # 通过 PostgreSQL BINARY COPY 二进制协议高速流式写入 200,000 条 document_chunks
         t_copy = time.perf_counter()
         firm_bytes = FIRM_ID.bytes
         true_byte = b"\x01"
@@ -750,7 +748,7 @@ def seed_scale_database(
         pg_bin_header = b"PGCOPY\n\xff\r\n\x00" + struct.pack(">II", 0, 0)
         pg_bin_trailer = struct.pack(">h", -1)
 
-        batch_cases = 250  # 250 cases * 20 chunks = 5,000 chunks per vectorized batch
+        batch_cases = 250  # 每批次向量化处理 250 件案件 × 20 条切片 = 5,000 条切片
         chunk_seq = 0
         with conn.transaction(), conn.cursor() as cur:
             copy_sql = (
@@ -767,11 +765,11 @@ def seed_scale_database(
                     b_cases = c_end - c_start + 1
                     b_chunks = b_cases * n_chunks_per_case
 
-                    # Vectorized Perturbed Real Embeddings:
-                    # v_hat = normalize(anchor[idx] + N(0, sigma^2 I)), sigma ~ U[0.02, 0.08]
+                    # 向量化批量生成“真实锚点扰动向量（Perturbed Real Embeddings）”：
+                    # v_hat = normalize(anchor[idx] + N(0, sigma^2 I))，其中噪声标准差 sigma ~ U[0.02, 0.08]
                     a_idx = np_rng.choice(n_anchors, size=b_chunks, p=zipf_probs)
                     base_vecs = anchor_vecs[a_idx]
-                    # 20% multi-topic blend with a secondary legal anchor
+                    # 20% 的切片按 0.78:0.22 权重与第二法律主题锚点融合，模拟跨主题复合条款
                     blend_mask = np_rng.random(b_chunks) < 0.20
                     if np.any(blend_mask):
                         sec_idx = np_rng.choice(n_anchors, size=int(blend_mask.sum()), p=zipf_probs)
@@ -783,7 +781,7 @@ def seed_scale_database(
                     perturbed = base_vecs + noise
                     norms = np.linalg.norm(perturbed, axis=1, keepdims=True)
                     perturbed /= np.maximum(norms, 1e-12)
-                    # Convert entire batch to big-endian float32 once in C speed!
+                    # 以 C 级别数组内存转换一次性将整批向量转为大端序 float32（>f4）供 PG BINARY COPY 写入！
                     be_vecs = np.ascontiguousarray(perturbed, dtype=">f4")
                     vec_mem = memoryview(be_vecs.reshape(b_chunks, 1024)).cast("B")
 
@@ -843,7 +841,7 @@ def seed_scale_database(
         timings["l3_chunks_binary_copy_sec"] = round(time.perf_counter() - t_copy, 2)
         print(f"[W5.1] Streamed {n_chunks:,} 1024-dim vectors via BINARY COPY in {timings['l3_chunks_binary_copy_sec']}s")
 
-        # Rebuild GIN + Trigram + HNSW indexes AFTER bulk load with tuned maintenance_work_mem
+        # 批量灌库完成后，调大 maintenance_work_mem 并行重建 GIN、Trigram 与 HNSW 索引
         with conn.transaction(), conn.cursor() as cur:
             cur.execute("SET LOCAL maintenance_work_mem = '1GB'")
             cur.execute("SET LOCAL max_parallel_maintenance_workers = 4")
@@ -869,7 +867,7 @@ def seed_scale_database(
             timings["l3_build_hnsw_sec"] = round(time.perf_counter() - t_hnsw, 2)
             print(f"[W5.1] Built idx_chunks_embedding_hnsw (m=16, ef_construction=64) in {timings['l3_build_hnsw_sec']}s")
 
-        # 6. L3 Layer: 500,000 partitioned audit_trace_logs across 12 months (2026-01..2026-12) in-DB
+        # 6. L3 数据层：在数据库内核中生成 500,000 条跨 12 个月（2026-01..2026-12）按月分区的 audit_trace_logs 审计日志
         t_aud = time.perf_counter()
         lawyer_uuid_arr = [str(l) for l in lawyer_ids]
         with conn.transaction(), conn.cursor() as cur:
@@ -907,7 +905,7 @@ def seed_scale_database(
         timings["l3_audit_500k_sec"] = round(time.perf_counter() - t_aud, 2)
         print(f"[W5.1] Generated {n_audit_logs:,} 12-month partitioned audit_trace_logs in {timings['l3_audit_500k_sec']}s")
 
-    # 7. VACUUM ANALYZE & lock-free CONCURRENTLY refresh of mv_firm_kpi_summary
+    # 7. 执行 VACUUM ANALYZE 更新统计信息，并无锁并发刷新（CONCURRENTLY）物化视图 mv_firm_kpi_summary
     with connect_migrator(autocommit=True) as aconn, aconn.cursor() as acur:
         t_vac = time.perf_counter()
         for tbl in (
@@ -923,7 +921,7 @@ def seed_scale_database(
         acur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_firm_kpi_summary;")
         timings["refresh_mv_concurrently_sec"] = round(time.perf_counter() - t_mv, 2)
 
-        # Collect exact row counts, partition distribution, and accounting conservation check
+        # 采集全库各核心表精确行数、月度分区分布统计以及全局账务守恒核验结果
         table_counts: dict[str, int] = {}
         for tbl in (
             "lawyers", "clients", "entity_relations", "cases", "case_members",

@@ -54,4 +54,4 @@ cd frontend && pnpm run dev
 - **已完成（Sprint 1~6 全绿结项 + V010 加固 + DeepSeek-V4 + 官方模板报告与答辩复习套件）**：
   - **内核与后端**：22 表内核与 9 表 `FORCE RLS`（`V010` 封堵 `case_members` 自提权并修正 MV 合同额聚合，DB 内核 **11 项全绿**）、Java 核心服务（`FinanceMapper`/`OutboxMapper` 继承 `cases` RLS、`can_view_finance` 校验、`demo-switch` 限定 3 黄金律师、回滚清理孤儿文件、6 项集成全绿）、Python AI（实测接通 DeepSeek-V4 `deepseek-flash` 流式 RAG 与 JSON Mode Agent，6 项集成全绿）、`V008` 调优与 4 组压测验收（详见 `docs/sprints/Sprint_01~06_交付与交接文档.md`）。
   - **前端 3 层体验**：7 幕品牌门面首页 → 独立登录页（底部 3 角色快捷通道）→ 7 页专注工作台（股权穿透 / 并发抢单 / 时态审理 / AI 审批 / 红冲财务 / 保密墙含「承办律师授权管理」 / 系统评测）+ `Engine X-Ray` 解说抽屉 + 浏览器刷新/一键复原数据（右上角头像菜单可开关）。
-  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、根目录 3 份离线 HTML 指南（含 `LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html`）、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`）及 Sprint 6 归档套件（`docs/delivery/`）。
+  - **正式提交与答辩交付**：官方 2026 模板实验报告（`数据库应用系统课设报告_谭超_241210400309_LexVault.docx`）、`docs/delivery/html_guides/` 离线 HTML 指南（含 `docs/delivery/html_guides/LexVault_数据库课设答辩全考点精讲与代码深度辅导手册.html`）、一键启停脚本（`一键启动LexVault.bat` / `一键停止LexVault.bat`）及 Sprint 6 归档套件（`docs/delivery/`）。

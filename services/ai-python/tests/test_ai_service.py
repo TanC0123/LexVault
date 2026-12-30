@@ -1,13 +1,13 @@
 """
-LexVault Sprint 3 — L2 Async Integration Test Suite (`services/ai-python`)
+LexVault Sprint 3 —— L2 级异步集成测试套件（`services/ai-python`）
 
-Verifies:
-  P01. Health check (`lexvault_app`), shared HS256 JWT auth, and Base64 `X-Engine-Trace` header
-  P02. Concurrent async connection-pool (`max_size=3`) `SET LOCAL` RLS zero cross-leakage
-  P03. Redis Stream Outbox Worker (.pdf & .docx parsing, jieba + 1024-dim vectors, idempotent replay)
-  P04. Temporal Legal RAG (2018 vs 2023 Company Law), Citation Guardrail, and SSE event stream
-  P05. Redis Semantic Cache (exact + semantic neighbor <30ms, zero tokens) & RLS cache isolation
-  P06. Case Review Agent 4-step PG Checkpoint persistence, reload recovery, HITL frozen schemas & RLS block
+核心验证清单：
+  P01. 健康检查（确认非特权账号 `lexvault_app`）、共享 HS256 JWT 鉴权与 Base64 编码的 `X-Engine-Trace` 响应头
+  P02. 异步连接池并发压力（`max_size=3`）下 `SET LOCAL` RLS 零跨租户/跨律师串话泄漏
+  P03. Redis Stream Outbox Worker（`.pdf` 与 `.docx` 解析、jieba 分词 + 1024 维向量索引及幂等重放）
+  P04. 时态法律 RAG（2018 版与 2023 版《公司法》切换）、后端引文护栏与 SSE 事件流推送
+  P05. Redis 语义缓存（精确命中 + 语义近邻命中 <30ms、零 Token 消耗）与缓存级 RLS 安全隔离
+  P06. 案件审查 Agent 4 步 PostgreSQL 检查点持久化、刷新恢复、HITL 冻结 Schema 校验及 RLS 越权拦截
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def _ensure_l1_corpus():
 
 @pytest.fixture
 async def ai_client():
-    # Intentionally constrain pool to max=3 to stress-test SET LOCAL RLS reuse!
+    # 刻意将连接池上限限制为 max=3，以高强度压测复用连接时 `SET LOCAL` RLS 的隔离安全性！
     settings = Settings(
         PG_POOL_MIN_SIZE=1,
         PG_POOL_MAX_SIZE=3,
@@ -113,7 +113,7 @@ def _auth_headers(lawyer: AuthenticatedLawyer, settings: Settings) -> dict[str, 
 
 
 # ---------------------------------------------------------------------------
-# P01: Health, non-privileged lexvault_app, JWT auth, and X-Engine-Trace
+# P01：健康检查、非特权账号 lexvault_app 校验、JWT 鉴权与 X-Engine-Trace 追踪头
 # ---------------------------------------------------------------------------
 async def test_p01_health_jwt_and_xray(ai_client):
     client, _, settings = ai_client
@@ -130,11 +130,11 @@ async def test_p01_health_jwt_and_xray(ai_client):
     assert xray["service"] == "ai-python"
     assert "latency_ms" in xray
 
-    # Missing JWT -> 401
+    # 缺少 JWT 令牌 -> 返回 401 未认证
     r_unauth = await client.post("/api/v1/ai/rag/search", json={"query": "违约金"})
     assert r_unauth.status_code == 401
 
-    # Invalid JWT -> 401
+    # 非法 JWT 令牌 -> 返回 401 未认证
     r_bad = await client.post(
         "/api/v1/ai/rag/search",
         headers={"Authorization": "Bearer invalid.jwt.token"},
@@ -142,7 +142,7 @@ async def test_p01_health_jwt_and_xray(ai_client):
     )
     assert r_bad.status_code == 401
 
-    # Valid JWT -> 200 + RLS trace
+    # 合法 JWT 令牌 -> 返回 200 并附带 RLS 追踪上下文
     r_ok = await client.post(
         "/api/v1/ai/rag/search",
         headers=_auth_headers(ZHANG, settings),
@@ -155,7 +155,7 @@ async def test_p01_health_jwt_and_xray(ai_client):
 
 
 # ---------------------------------------------------------------------------
-# P02: Concurrent connection pool (max=3) SET LOCAL RLS zero cross-leakage
+# P02：连接池并发复用（max=3）下 SET LOCAL RLS 零跨用户串话泄漏验证
 # ---------------------------------------------------------------------------
 async def test_p02_concurrent_pool_rls_zero_cross_leakage(ai_client):
     client, _, settings = ai_client
@@ -165,7 +165,7 @@ async def test_p02_concurrent_pool_rls_zero_cross_leakage(ai_client):
 
     async def probe(idx: int):
         if idx % 3 == 0:
-            # Authorized 张伟 -> MUST see Project Falcon / 3.85亿元
+            # 已获授权的张伟 -> 必须能够检索到 Project Falcon / 3.85亿元 绝密内容
             resp = await client.post(
                 "/api/v1/ai/rag/search",
                 headers=h_zhang,
@@ -179,7 +179,7 @@ async def test_p02_concurrent_pool_rls_zero_cross_leakage(ai_client):
             hits = resp.json()["data"]["hits"]
             assert any("3.85亿元" in h["content"] for h in hits), f"Zhang missed secret in task {idx}"
         elif idx % 3 == 1:
-            # Unauthorized 李敏 -> MUST receive 0 rows from Case B!
+            # 未获授权的李敏 -> 查询绝密案件 B 必须严格返回 0 行！
             resp = await client.post(
                 "/api/v1/ai/rag/search",
                 headers=h_li,
@@ -193,7 +193,7 @@ async def test_p02_concurrent_pool_rls_zero_cross_leakage(ai_client):
             hits = resp.json()["data"]["hits"]
             assert hits == [], f"RLS LEAK to Li Min in task {idx}: {hits}"
         else:
-            # Unauthorized 风控官王合规 (global search case_id=None) -> MUST NEVER see Case B!
+            # 未获授权的风控官王合规（全局检索 case_id=None）-> 绝不允许命中案件 B 任何绝密内容！
             resp = await client.post(
                 "/api/v1/ai/rag/search",
                 headers=h_wang,
@@ -211,7 +211,7 @@ async def test_p02_concurrent_pool_rls_zero_cross_leakage(ai_client):
 
 
 # ---------------------------------------------------------------------------
-# P03: Redis Stream Worker (.pdf + .docx parsing, indexing, idempotent replay)
+# P03：Redis Stream Worker（.pdf 与 .docx 文档解析、向量索引与幂等重放）
 # ---------------------------------------------------------------------------
 async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
     client, app, settings = ai_client
@@ -219,7 +219,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
     redis = app.state.redis
     h_zhang = _auth_headers(ZHANG, settings)
 
-    # Create a real 2-page PDF and a real DOCX in shared storage/
+    # 在共享 storage/ 目录下生成真实的 2 页 PDF 文件与真实的 DOCX 文件
     doc_pdf_id = uuid.uuid4()
     ver_pdf_id = uuid.uuid4()
     pdf_rel = f"cases/{CASE_A}/{ver_pdf_id}/test_ruling_v1.pdf"
@@ -249,7 +249,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
     ev_pdf_id = uuid.uuid4()
     ev_docx_id = uuid.uuid4()
 
-    # Insert documents, document_versions, outbox_events (simulating Java DocumentService TX)
+    # 写入 documents、document_versions 与 outbox_events（模拟 Java DocumentService 事务落库）
     async with db.lawyer_transaction(ZHANG) as conn:
         for did, vid, title, fname, rel, sha, eid in (
             (doc_pdf_id, ver_pdf_id, "测试PDF裁定书", "test_ruling_v1.pdf", pdf_rel, pdf_sha, ev_pdf_id),
@@ -304,7 +304,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
             )
 
     try:
-        # Trigger ingestion via API
+        # 通过管理 API 触发一次异步摄取轮询
         r_poll = await client.post("/api/v1/ai/ingest/poll-once", headers=h_zhang)
         assert r_poll.status_code == 200
         poll_data = r_poll.json()["data"]
@@ -324,7 +324,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
                 (str(ver_pdf_id),),
             )
             pdf_chunks_first = (await cur_cnt.fetchone())["cnt"]
-            assert pdf_chunks_first >= 2  # 2 pages parsed!
+            assert pdf_chunks_first >= 2  # 已成功解析全部 2 页内容！
 
             cur_ob = await conn.execute(
                 "SELECT status FROM outbox_events WHERE event_id = %s",
@@ -332,7 +332,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
             )
             assert (await cur_ob.fetchone())["status"] == "DONE"
 
-        # Replay the exact same PDF Outbox event -> chunk count MUST NOT duplicate!
+        # 重放完全相同的 PDF Outbox 事件 -> document_chunks 切片数量绝不能重复增长！
         replay_payload = {
             "firm_id": str(FIRM_ID),
             "case_id": str(CASE_A),
@@ -366,7 +366,7 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
             )
             assert (await cur_cnt2.fetchone())["cnt"] == pdf_chunks_first
     finally:
-        # Clean up test documents & temp files
+        # 清理本次测试创建的文档记录与临时文件
         async with db.lawyer_transaction(ZHANG) as conn:
             await conn.execute(
                 "DELETE FROM documents WHERE doc_id = ANY(%s::uuid[])",
@@ -381,16 +381,16 @@ async def test_p03_redis_stream_ingest_pdf_docx_and_idempotency(ai_client):
 
 
 # ---------------------------------------------------------------------------
-# P04: Temporal RAG switch (2018 vs 2023), Citation Guardrail, and SSE Stream
+# P04：时态 RAG 法条版本切换（2018 版 vs 2023 版）、引文护栏与 SSE 流式响应
 # ---------------------------------------------------------------------------
 async def test_p04_temporal_rag_citation_guardrail_and_sse(ai_client):
     client, _, settings = ai_client
     h_zhang = _auth_headers(ZHANG, settings)
 
-    # Clear cache first for clean temporal test
+    # 先清空语义缓存，确保时态切换测试不受历史缓存干扰
     await client.delete("/api/v1/ai/rag/cache", headers=h_zhang)
 
-    # 1. Temporal switch: 2023-05-01 -> 2018 Company Law ONLY
+    # 1. 时态切换：基准日 2023-05-01 -> 仅应命中 2018 修正版《公司法》
     r_2023 = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -408,7 +408,7 @@ async def test_p04_temporal_rag_citation_guardrail_and_sse(ai_client):
     assert len(d2023["verified_citation_labels"]) >= 1
     assert d2023["stripped_hallucinated_labels"] == []
 
-    # 2. Temporal switch: 2025-05-01 -> 2023 Company Law (5年内缴足) ONLY
+    # 2. 时态切换：基准日 2025-05-01 -> 仅应命中 2023 修订版《公司法》（5年内缴足）
     r_2025 = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -425,7 +425,7 @@ async def test_p04_temporal_rag_citation_guardrail_and_sse(ai_client):
     assert not any("2018修正版" in lbl for lbl in labels_2025)
     assert "五年内" in d2025["answer"]
 
-    # 3. Backend Citation Guardrail unit verification against hallucinated citations
+    # 3. 后端引文护栏单元测试：验证对模型捏造幻觉引文的精准剔除能力
     fake_answer = (
         "依据 [卷宗 P.3 §2] 与 [卷宗 P.99 §5] 以及 [中华人民共和国公司法(2099幻想版) 第九百条]，建议调减。"
     )
@@ -446,7 +446,7 @@ async def test_p04_temporal_rag_citation_guardrail_and_sse(ai_client):
     assert verified == ["卷宗 P.3 §2"]
     assert len(stripped) == 2
 
-    # 4. SSE Streaming Chat endpoint
+    # 4. SSE 流式问答端点验证
     r_sse = await client.post(
         "/api/v1/ai/rag/chat/stream",
         headers=h_zhang,
@@ -468,7 +468,7 @@ async def test_p04_temporal_rag_citation_guardrail_and_sse(ai_client):
 
 
 # ---------------------------------------------------------------------------
-# P05: Redis Semantic Cache (<30ms exact + semantic hit) & RLS isolation
+# P05：Redis 语义缓存（<30ms 精确命中与语义近邻命中）及 RLS 缓存安全隔离
 # ---------------------------------------------------------------------------
 async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
     client, _, settings = ai_client
@@ -477,7 +477,7 @@ async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
 
     await client.delete("/api/v1/ai/rag/cache", headers=h_zhang)
 
-    # 1. Cold query -> MISS
+    # 1. 冷启动首次查询 -> 缓存未命中（MISS）
     r1 = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -491,7 +491,7 @@ async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
     d1 = r1.json()["data"]
     assert d1["cache_hit"] is False
 
-    # 2. Exact repeat -> EXACT_HIT (<30ms, 0 tokens)
+    # 2. 完全相同的重复提问 -> 精确命中（EXACT_HIT，<30ms，0 Token 消耗）
     r2 = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -508,7 +508,7 @@ async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
     assert d2["token_in"] == 0 and d2["token_out"] == 0
     assert d2["latency_ms"] < 30.0
 
-    # 3. Paraphrased repeat -> SEMANTIC_HIT (<30ms)
+    # 3. 同义改写后的重复提问 -> 向量语义近邻命中（SEMANTIC_HIT，<30ms）
     r3 = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -524,7 +524,7 @@ async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
     assert d3["cache_mode"].startswith("SEMANTIC_HIT")
     assert d3["latency_ms"] < 30.0
 
-    # 4. RLS isolation in cache: Zhang warms Case B secret -> Li Min MUST NOT hit Zhang's cache!
+    # 4. 缓存级 RLS 隔离验证：张伟预热绝密案件 B 缓存后，无权律师李敏绝不可命中张伟的缓存！
     r_z_secret = await client.post(
         "/api/v1/ai/rag/chat",
         headers=h_zhang,
@@ -559,7 +559,7 @@ async def test_p05_redis_semantic_cache_and_rls_isolation(ai_client):
 
 
 # ---------------------------------------------------------------------------
-# P06: Case Review Agent (PG Checkpoints + Frozen HITL Schemas + RLS Block)
+# P06：案件审查 Agent（PG 检查点持久化 + HITL 冻结 Schema + RLS 越权拦截）
 # ---------------------------------------------------------------------------
 async def test_p06_case_review_agent_checkpoints_hitl_and_rls(ai_client):
     client, app, settings = ai_client
@@ -567,12 +567,12 @@ async def test_p06_case_review_agent_checkpoints_hitl_and_rls(ai_client):
     h_zhang = _auth_headers(ZHANG, settings)
     h_li = _auth_headers(LI, settings)
 
-    # Record core table counts before Agent runs (verify dual-service write boundary!)
+    # 在 Agent 运行前记录核心业务表行数（用于验证双服务写边界不变量！）
     async with db.lawyer_transaction(ZHANG) as conn:
         ms_before = (await (await conn.execute("SELECT count(*) AS c FROM case_milestones WHERE case_id = %s", (str(CASE_A),))).fetchone())["c"]
         te_before = (await (await conn.execute("SELECT count(*) AS c FROM time_entries WHERE case_id = %s", (str(CASE_A),))).fetchone())["c"]
 
-    # 1. Run FULL_REVIEW on Case A as Zhang Wei
+    # 1. 以张伟身份对案件 A 执行 FULL_REVIEW 全量审查
     r_rev = await client.post(
         "/api/v1/ai/agents/review",
         headers=h_zhang,
@@ -586,11 +586,11 @@ async def test_p06_case_review_agent_checkpoints_hitl_and_rls(ai_client):
     data = r_rev.json()["data"]
     session_id = data["session_id"]
 
-    # Verify 4 persisted PG checkpoints
+    # 校验 4 个已落库持久化到 PostgreSQL 的检查点记录
     assert len(data["checkpoints"]) == 4
     assert [c["step_no"] for c in data["checkpoints"]] == [1, 2, 3, 4]
 
-    # Verify all 3 HITL proposal types generated with frozen Sprint 2 Pydantic schemas!
+    # 校验全部 3 类 HITL 待审批提案均生成并严格通过 Sprint 2 冻结 Pydantic Schema 校验！
     proposals = data["proposals"]
     types_created = {p["proposal_type"] for p in proposals}
     assert types_created == {"CONTRACT_RISK_FLAG", "ADD_MILESTONE", "DRAFT_TIME_ENTRY"}
@@ -604,21 +604,21 @@ async def test_p06_case_review_agent_checkpoints_hitl_and_rls(ai_client):
         elif p["proposal_type"] == "CONTRACT_RISK_FLAG":
             ContractRiskFlagPayload.model_validate(p["structured_payload"])
 
-    # Verify dual-service write boundary: Python Agent MUST NOT touch core business tables!
+    # 校验双服务写边界：Python Agent 严禁直接修改任何核心业务表！
     async with db.lawyer_transaction(ZHANG) as conn:
         ms_after = (await (await conn.execute("SELECT count(*) AS c FROM case_milestones WHERE case_id = %s", (str(CASE_A),))).fetchone())["c"]
         te_after = (await (await conn.execute("SELECT count(*) AS c FROM time_entries WHERE case_id = %s", (str(CASE_A),))).fetchone())["c"]
         assert ms_after == ms_before
         assert te_after == te_before
 
-    # 2. Simulate page reload -> restore checkpoints & proposals from PostgreSQL
+    # 2. 模拟浏览器页面刷新 -> 从 PostgreSQL 完整恢复历史检查点与提案列表
     r_restore = await client.get(f"/api/v1/ai/agents/sessions/{session_id}", headers=h_zhang)
     assert r_restore.status_code == 200
     restored = r_restore.json()["data"]
     assert len(restored["checkpoints"]) == 4
     assert len(restored["proposals"]) == len(proposals)
 
-    # 3. Unauthorized Li Min trying to run Agent on secret Case B -> 404 RLS blocked!
+    # 3. 未获授权的李敏尝试对绝密案件 B 启动 Agent 审查 -> 触发 RLS 拦截并返回 404！
     r_attack = await client.post(
         "/api/v1/ai/agents/review",
         headers=h_li,
@@ -631,7 +631,7 @@ async def test_p06_case_review_agent_checkpoints_hitl_and_rls(ai_client):
     assert r_attack.status_code == 404
     assert r_attack.json()["code"] == "CASE_NOT_FOUND_OR_RLS_HIDDEN"
 
-    # Cleanup test session checkpoints & proposals so DB stays tidy
+    # 清理本次测试会话的检查点与提案数据，保持数据库整洁
     async with db.lawyer_transaction(ZHANG) as conn:
         await conn.execute("DELETE FROM ai_action_proposals WHERE session_id = %s", (session_id,))
         await conn.execute("DELETE FROM ai_agent_checkpoints WHERE session_id = %s", (session_id,))

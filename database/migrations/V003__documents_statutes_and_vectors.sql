@@ -1,11 +1,11 @@
 -- ==============================================================================
--- V003: Immutable Case Documents, Temporal Statutes, and 1024-dim BGE-M3 Vectors
--- Tables: (9) documents, (10) document_versions, (11) document_chunks,
---         (12) statutes, (13) statute_versions
+-- V003：不可变案件卷宗文书、时态法律法规库及 1024 维 BGE-M3 语义向量表
+-- 包含表：(9) documents、(10) document_versions、(11) document_chunks、
+--         (12) statutes、(13) statute_versions
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- Table 9: documents (案件卷宗与合同主表 — 启用 RLS)
+-- 表 9：documents（案件卷宗与合同主表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE documents (
     doc_id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -24,7 +24,7 @@ CREATE INDEX idx_documents_case_cat ON documents (case_id, doc_category);
 COMMENT ON TABLE documents IS '案件卷宗与合同文书主表（支持多版本不可变归档）';
 
 -- ------------------------------------------------------------------------------
--- Table 10: document_versions (不可变文书版本与 SHA-256 指纹表 — 启用 RLS)
+-- 表 10：document_versions（不可变文书版本与 SHA-256 指纹表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE document_versions (
     version_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -48,8 +48,8 @@ COMMENT ON TABLE  document_versions             IS '文书不可变历史版本�
 COMMENT ON COLUMN document_versions.sha256_hash IS '文书二进制内容 SHA-256 摘要，保障电子证据完整性';
 
 -- ------------------------------------------------------------------------------
--- Table 11: document_chunks (结构化段落切片与多模向量/全文检索表 — 启用 RLS)
--- Vector dimension = 1024 (BAAI/bge-m3)
+-- 表 11：document_chunks（结构化段落切片与多模向量/全文检索表 — 启用行级安全策略 RLS）
+-- 向量维度 = 1024（对齐 BAAI/bge-m3 模型）
 -- ------------------------------------------------------------------------------
 CREATE TABLE document_chunks (
     chunk_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -85,7 +85,7 @@ COMMENT ON COLUMN document_chunks.segmented_text IS '由 Python Worker 使用 ji
 COMMENT ON COLUMN document_chunks.embedding      IS 'BAAI/bge-m3 1024 维语义向量，建 HNSW 余弦距离索引';
 
 -- ------------------------------------------------------------------------------
--- Table 12: statutes (法律法规主表 — 公共只读知识库)
+-- 表 12：statutes（法律法规主表 — 公共只读知识库）
 -- ------------------------------------------------------------------------------
 CREATE TABLE statutes (
     statute_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -100,7 +100,7 @@ CREATE TABLE statutes (
 COMMENT ON TABLE statutes IS '国家公开法律法规主档（公共只读，供时态混合检索关联）';
 
 -- ------------------------------------------------------------------------------
--- Table 13: statute_versions (法条时态版本表 — GIST 排除约束防时间重叠)
+-- 表 13：statute_versions（法条时态版本表 — GIST 排除约束防时间重叠）
 -- ------------------------------------------------------------------------------
 CREATE TABLE statute_versions (
     statute_ver_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),

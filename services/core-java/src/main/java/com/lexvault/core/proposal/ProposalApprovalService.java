@@ -27,10 +27,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Human-in-the-Loop (HITL) Proposal Approval Engine:
- * Java is the sole ACID writer to {@code case_milestones} and {@code time_entries}.
- * Python AI agents only write {@code PENDING} rows to {@code ai_action_proposals};
- * lawyers review and approve here to commit structured proposals atomically with full provenance.
+ * 人机协同（Human-in-the-Loop, HITL）AI 提案审批引擎：
+ * Java 服务是 {@code case_milestones} 与 {@code time_entries} 核心业务表的唯一 ACID 写入源。
+ * Python AI 智能体仅向 {@code ai_action_proposals} 写入 {@code PENDING} 状态的待审提案；
+ * 律师在此审阅并批准后，系统以原子事务提交结构化提案并完整保留溯源链路（provenance）。
  */
 @Service
 public class ProposalApprovalService {

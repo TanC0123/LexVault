@@ -4,9 +4,9 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Thread-local holder carrying the authenticated lawyer's PostgreSQL RLS session context.
- * Consumed by {@link com.lexvault.core.config.RlsDataSourceTransactionManager} on transaction begin
- * to execute transaction-scoped {@code set_config('app.current_*', ..., true)} (SET LOCAL).
+ * 承载已认证律师 PostgreSQL RLS 会话上下文的线程局部（ThreadLocal）容器。
+ * 由 {@link com.lexvault.core.config.RlsDataSourceTransactionManager} 在事务开启阶段消费，
+ * 以执行事务作用域的 {@code set_config('app.current_*', ..., true)}（等价于 SET LOCAL）。
  */
 public final class RlsContextHolder {
 
@@ -36,8 +36,8 @@ public final class RlsContextHolder {
     }
 
     /**
-     * Executes system-level non-RLS operations (e.g., Outbox Relay, Login) with no RLS context,
-     * keeping PostgreSQL RLS strictly Fail-Closed on all protected tables.
+     * 在不携带用户 RLS 上下文的模式下执行系统级非 RLS 操作（例如 Outbox 发件箱中继、用户登录），
+     * 同时确保所有受保护表上的 PostgreSQL RLS 策略严格保持 Fail-Closed（默认拒绝）状态。
      */
     public static <T> T runWithoutRlsContext(Supplier<T> supplier) {
         RlsContext previous = CONTEXT.get();

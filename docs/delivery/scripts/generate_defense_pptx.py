@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the 14-slide LexVault Defense PPTX (`docs/delivery/LexVault_答辩.pptx`).
+"""生成 14 页 LexVault 结项答辩演示文稿 PPTX（`docs/delivery/LexVault_答辩.pptx`）。
 
-Design system: "Chambers & Steel" (16:9 widescreen, deep navy #0F1D32, slate #F8FAFC,
-steel blue #1E3A5F, legal brass gold #B58428, emerald teal #0F766E, crimson #B91C1C).
-All figures are embedded at 300 DPI from `docs/delivery/figures/`.
+视觉设计体系："Chambers & Steel"（16:9 宽屏，深海蓝 #0F1D32、浅岩灰 #F8FAFC、
+精钢蓝 #1E3A5F、法务黄铜金 #B58428、翡翠青 #0F766E、警示绯红 #B91C1C）。
+所有图表均从 `docs/delivery/figures/` 以 300 DPI 分辨率嵌入。
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FIG_DIR = ROOT / "docs" / "delivery" / "figures"
 OUT_PPTX = ROOT / "docs" / "delivery" / "LexVault_答辩.pptx"
 
-# Palette
+# 配色方案定义
 NAVY = RGBColor(0x0F, 0x1D, 0x32)
 NAVY_LIGHT = RGBColor(0x1B, 0x2E, 0x4B)
 STEEL = RGBColor(0x1E, 0x3A, 0x5F)
@@ -117,14 +117,14 @@ def add_bullets(slide, left, top, width, height, items: list[tuple[str, str]],
 
 def add_header(slide, title: str, subtitle: str, page_num: int, total_pages: int = 14):
     set_slide_bg(slide, SLATE_BG)
-    # Top navy bar
+    # 顶部深蓝标题通栏
     add_rect(slide, 0, 0, 13.333, 0.92, NAVY)
     add_rect(slide, 0, 0.92, 13.333, 0.045, GOLD)
     add_text(slide, 0.45, 0.10, 10.6, 0.44, title, size=22, bold=True, color=WHITE)
     add_text(slide, 0.45, 0.54, 10.8, 0.32, subtitle, size=11, color=GOLD_LIGHT)
     add_text(slide, 11.7, 0.25, 1.2, 0.4, f"{page_num:02d} / {total_pages:02d}", size=13, bold=True,
              color=GOLD_LIGHT, align=PP_ALIGN.RIGHT, font_name=FONT_MONO)
-    # Bottom subtle footer
+    # 底部精致页脚信息
     add_text(slide, 0.45, 7.18, 8.5, 0.24,
              "LexVault · 面向星辰律师事务所的智能案件协作、合规台账与法律 RAG 审理系统（校企题 #47）",
              size=8.5, color=MUTED)
@@ -166,7 +166,7 @@ def build_deck():
     blank = prs.slide_layouts[6]
 
     # =========================================================================
-    # SLIDE 1: Cover
+    # 第 1 页：封面页
     # =========================================================================
     s1 = prs.slides.add_slide(blank)
     set_slide_bg(s1, NAVY)
@@ -182,7 +182,7 @@ def build_deck():
              "依托校企融合参考题 #47《律师事务所案件与收费台账管理系统》（AI-Native 深度升维版）\n基于 PostgreSQL 17 多模一体化引擎与内核级 FORCE RLS 法律防火墙",
              size=14, color=RGBColor(0xCB, 0xD5, 0xE1), line_spacing=1.35)
 
-    # Bottom metrics strip on cover
+    # 封面底部核心指标卡片带
     badges = [
         ("22 张核心表 + 1 MV", "V001~V008 版本化 DDL\n9 表 FORCE RLS 硬隔离"),
         ("84 万+ 满载压测", "20 万 1024 维向量\n50 万按月分区审计日志"),
@@ -202,7 +202,7 @@ def build_deck():
     set_notes(s1, "【0:00-0:20】各位评委老师好！今天汇报的是校企题 #47 的 AI-Native 升维重构项目 LexVault——面向律师事务所的智能案件协作、合规台账与法律 RAG 审理系统。全栈基于 PostgreSQL 17 多模一体化引擎构建，已完成 84 万记录满载压测与 4 组硬核量化实验。")
 
     # =========================================================================
-    # SLIDE 2: Pain Points & Course Alignment
+    # 第 2 页：律所执业痛点与课程评分目标对齐
     # =========================================================================
     s2 = prs.slides.add_slide(blank)
     add_header(s2, "律所真实执业四大痛点与课程评分目标对齐", "为什么传统 CRUD 无法满足律师事务所刚性合规要求？", 2)
@@ -224,7 +224,7 @@ def build_deck():
         add_text(s2, cx + 0.14, 1.32, 2.7, 0.34, t, size=12.5, bold=True, color=WHITE)
         add_text(s2, cx + 0.16, 1.84, 2.66, 2.15, body, size=11, color=TEXT, line_spacing=1.35)
 
-    # Bottom alignment banner
+    # 底部课程评分目标映射横幅
     add_rect(s2, 0.45, 4.38, 12.43, 2.52, WHITE, border_color=NAVY, border_pt=1.3, rounded=True)
     add_rect(s2, 0.45, 4.38, 12.43, 0.42, NAVY)
     add_text(s2, 0.62, 4.44, 12.0, 0.32, "课程设计评分标准 5 大目标精准映射（满分 100 分观测点全覆盖）", size=12.5, bold=True, color=GOLD_LIGHT)
@@ -239,7 +239,7 @@ def build_deck():
     set_notes(s2, "【0:20-0:45】律所业务的核心不在简单记账，而在四条合规红线：利益冲突穿透、绝密并购案防火墙、新旧法条时态准确、以及财务不可篡改守恒。我们把这四大痛点全部下沉到 PostgreSQL 17 内核层解决。")
 
     # =========================================================================
-    # SLIDE 3: Architecture & Trade-off Arguments
+    # 第 3 页：总体系统架构与四大技术路线权衡论证
     # =========================================================================
     s3 = prs.slides.add_slide(blank)
     add_header(s3, "总体系统架构与四大技术路线论证", "为什么选择 PostgreSQL 17 多模一体化 + 双服务写边界架构？", 3)
@@ -257,7 +257,7 @@ def build_deck():
     set_notes(s3, "【0:45-1:10】重点汇报四个架构选型理由：第一，为什么不用 MySQL 加独立向量库？因为律所撤权和换合同版本必须强一致，单 PG 引擎能在同一事务里完成 RLS 和向量/全文检索。第二，严格双服务写边界，Python AI 绝不裸写核心业务表，全部经 HITL 提案表人工审批后由 Java 落库。")
 
     # =========================================================================
-    # SLIDE 4: Concept & Logical Design + 3NF / Denormalization
+    # 第 4 页：概念与逻辑设计（22 表）及 3NF / 反范式权衡
     # =========================================================================
     s4 = prs.slides.add_slide(blank)
     add_header(s4, "数据库概念与逻辑设计：22 表六大域 + 3NF 推导与反范式", "全量字段由 PG17 系统目录自动导出零误差数据字典（379 行）", 4)
@@ -276,7 +276,7 @@ def build_deck():
     set_notes(s4, "【1:10-1:45】数据库共 22 张核心表加 1 个无锁物化视图，涵盖六大域。逻辑设计主体严格满足 3NF，同时为合规刚性与高并发性能精心保留了 4 处受控反范式，并全部有触发器、外键或存储过程保底一致性。")
 
     # =========================================================================
-    # SLIDE 5: 5 Core PG17 Kernel Pillars
+    # 第 5 页：PostgreSQL 17 内核五大硬核数据库对象
     # =========================================================================
     s5 = prs.slides.add_slide(blank)
     add_header(s5, "PostgreSQL 17 内核五大硬核数据库对象", "V001~V008 版本化脚本将合规与一致性锁死在数据库引擎层", 5)
@@ -293,7 +293,7 @@ def build_deck():
         ("05 · 按月分区 + 无锁物化视图", NAVY, "V004 + V008",
          "• audit_trace_logs 按月 Range 分区（15 子分区）\n• Partition Pruning 削减单月 I/O 块 91.21%\n• idx_audit_firm_time 实现 50 万行 Top-40 0.268ms\n• mv_firm_kpi_summary 唯一索引支持 CONCURRENTLY"),
     ]
-    # 2x3 grid (first 3 top, last 2 bottom wider)
+    # 2x3 宫格布局（上排 3 张等宽卡片，下排 2 张加宽卡片）
     for i in range(3):
         t, col, tag, body = pillars[i]
         lx = 0.45 + i * 4.22
@@ -314,12 +314,12 @@ def build_deck():
     set_notes(s5, "【1:45-2:25】这是本项目的数据库内核五大硬核支柱：FORCE RLS、3跳递归与咨询锁、时态排除约束与单SQL RRF、不可变红冲存储过程、以及按月分区和无锁物化视图。所有关键逻辑都经受了 L1 10 项内核自动化测试验证。")
 
     # =========================================================================
-    # SLIDE 6: Full-Stack Engineering & Engine X-Ray
+    # 第 6 页：双服务全栈闭环与 Engine X-Ray 数据库透视抽屉
     # =========================================================================
     s6 = prs.slides.add_slide(blank)
     add_header(s6, "双服务全栈闭环与 Engine X-Ray 数据库透视抽屉", "Java 强事务 + Python AI/Worker + React 19 五大工作台零报错 E2E 验收", 6)
 
-    # Top 3 service columns
+    # 上方三列服务架构卡片
     cols = [
         ("Java 核心服务 (Spring Boot 3.4)", STEEL, [
             ("RlsDataSourceTxManager", "重写 doBegin() 原子注入 SET LOCAL，8 线程复用 4 连接零串号"),
@@ -347,7 +347,7 @@ def build_deck():
         add_text(s6, lx + 0.14, 1.30, 3.72, 0.34, head, size=12, bold=True, color=WHITE)
         add_bullets(s6, lx + 0.12, 1.80, 3.76, 3.72, items, title_size=10.6, body_size=9.7, accent_color=col)
 
-    # Bottom X-Ray telemetry sample bar
+    # 底部 Engine X-Ray 实时遥测协议样例条
     add_rect(s6, 0.45, 5.84, 12.43, 1.15, NAVY, border_color=GOLD, border_pt=1.3, rounded=True)
     add_text(s6, 0.65, 5.92, 12.0, 0.28, "Engine X-Ray 实时遥测协议样例（Java REST Header & Python SSE 同构 JSON）", size=11, bold=True, color=GOLD_LIGHT)
     add_text(s6, 0.65, 6.24, 12.0, 0.68,
@@ -357,7 +357,7 @@ def build_deck():
     set_notes(s6, "【2:25-3:00】在工程实现上，Java 和 Python 均实现了连接池安全的事务级 SET LOCAL 注入，并通过全局 Engine X-Ray 透视抽屉把每次请求的 RLS 身份、SQL、索引路径和毫秒耗时实时投射到前端界面，一会儿现场演示老师可以一目了然地看到底层执行细节。")
 
     # =========================================================================
-    # SLIDE 7: Scale Data Seeding (840k records)
+    # 第 7 页：三层海量数据金字塔构建（~84 万条满载记录）
     # =========================================================================
     s7 = prs.slides.add_slide(blank)
     add_header(s7, "三层海量数据金字塔构建（~84 万条满载基准库）", "全量通过 BINARY COPY 与库内 generate_series 灌库，84.76 秒完成且 0 错账", 7)
@@ -367,7 +367,7 @@ def build_deck():
     add_kpi_card(s7, 6.75, 1.22, 2.95, 1.22, "80,002+ 笔", "工时与不可变财务流水", "15,001 账单借贷守恒 0 差额", accent=GOLD)
     add_kpi_card(s7, 9.90, 1.22, 2.98, 1.22, "84.76 秒", "全库灌入 + 建索引 + 分析", "零破坏 S001 金标准演示数据", accent=NAVY)
 
-    # 3-layer pyramid breakdown cards
+    # 三层数据金字塔明细卡片
     layers = [
         ("L1 · 金标准法条与演示层（0.47s）", TEAL,
          "• 4 部高频法规 35 条时态版本（含 2018 vs 2023《公司法》3 组完整对照）\n"
@@ -391,13 +391,13 @@ def build_deck():
     set_notes(s7, "【3:00-3:30】为杜绝几十条玩具数据的自欺欺人，我们构建了三层数据金字塔共 84 万条记录，包括 20 万 1024 维向量和 50 万按月分区日志。特别值得一提的是，并行构建 1.56GB HNSW 索引时踩到了 Docker 默认 64MB 共享内存溢出的坑，调优 shm_size: 2gb 后 41.25 秒一次建成。")
 
     # =========================================================================
-    # SLIDE 8: Exp 1 — 200k HNSW & 500k Partition Pruning
+    # 第 8 页：实验 1 — 20 万向量 HNSW 调优与 50 万按月分区裁剪
     # =========================================================================
     s8 = prs.slides.add_slide(blank)
     add_header(s8, "实验 1：20 万向量 HNSW 参数调优与 50 万分区裁剪", "EXPLAIN (ANALYZE, BUFFERS) 量化验证多模索引与优化器行为", 8)
     fit_picture(s8, FIG_DIR / "fig3_exp1_vector_hnsw.png", 0.35, 1.08, 12.6, 4.18)
 
-    # Bottom 4 key takeaways
+    # 底部 4 项核心实验结论 KPI 卡片
     add_kpi_card(s8, 0.45, 5.42, 2.95, 1.52, "96.69x 加速", "HNSW (ef_search=64★)", "P95 571.5ms → 5.91ms\nI/O 906,841 → 1,213 块 (-99.87%)", accent=TEAL)
     add_kpi_card(s8, 3.60, 5.42, 2.95, 1.52, "I/O -91.21%", "50万日志按月分区裁剪", "15分区 10,645 块 → 单分区 936 块\n查询耗时 28.06ms → 11.48ms", accent=STEEL)
     add_kpi_card(s8, 6.75, 5.42, 2.95, 1.52, "138.5x / 10.8x", "无锁 MV 与 pg_trgm GIN", "KPI 49.85 → 0.36ms；查重 1.19ms\n3跳 10 环路 1.94ms 安全终止", accent=GOLD)
@@ -405,13 +405,13 @@ def build_deck():
     set_notes(s8, "【3:30-4:15】实验 1 展示了 20 万 1024 维向量的索引调优帕累托前沿：生产推荐 HNSW ef_search=64，P95 从 571.5ms 压到 5.91ms，提速 96.69 倍，I/O 块减少 99.87%。同时 50 万审计日志分区裁剪把扫描块数减少 91.21%。压测中还捕获了 psycopg3 自动切换 Generic Plan 导致 HNSW 退化回全表扫的经典优化器陷阱。")
 
     # =========================================================================
-    # SLIDE 9: V008 Scale Performance Tuning (217x & 228x)
+    # 第 9 页：V008 满载慢查询实战调优（217x 与 228x 提速）
     # =========================================================================
     s9 = prs.slides.add_slide(blank)
     add_header(s9, "满载慢查询实战诊断：V008 内核调优实现 217x / 228x 提速", "在 20 万向量与 50 万分区日志满载压测中暴露并根治两处真实性能瓶颈", 9)
     fit_picture(s9, FIG_DIR / "fig5_v008_perf_tuning.png", 0.45, 1.10, 12.4, 3.72)
 
-    # Two root-cause diagnosis boxes
+    # 左右两栏慢查询根因诊断与修复卡片
     add_rect(s9, 0.45, 4.98, 6.08, 2.02, WHITE, border_color=TEAL, border_pt=1.3, rounded=True)
     add_rect(s9, 0.45, 4.98, 6.08, 0.38, TEAL)
     add_text(s9, 0.60, 5.03, 5.8, 0.28, "瓶颈 1：hybrid_legal_search 844.70ms → 3.89ms（217x 加速）", size=11.5, bold=True, color=WHITE)
@@ -434,7 +434,7 @@ def build_deck():
     set_notes(s9, "【4:15-4:50】这一页是最体现 DBA 实战深度的 V008 调优案例。灌入 20 万向量后，混合检索突然飙升到 844ms，通过 EXPLAIN ANALYZE 定位到不透明 RLS 函数阻断 Semi-Join 下推与 LEFT JOIN 全表扫两大根因，内联重构后直接降到 3.89ms，提速 217 倍；50 万审计分页也从 61ms 降到 0.268ms，提速 228 倍。")
 
     # =========================================================================
-    # SLIDE 10: Exp 2 — 60-Question Temporal Legal RAG & Semantic Cache
+    # 第 10 页：实验 2 — 60 题时态法律 RAG 与 Redis 语义缓存评测
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
     add_header(s10, "实验 2：20 万满载库 60 题时态法律 RAG 与语义缓存评测", "全程运行于 lexvault_app + SET LOCAL FORCE RLS 隔离态", 10)
@@ -447,7 +447,7 @@ def build_deck():
     set_notes(s10, "【4:50-5:25】实验 2 在 20 万满载库上跑了 60 题法律评测集。纯全文检索在口语化纠纷题上只有 5% 召回，融合向量检索与领域 Rerank 后 Recall@5 达 98%、MRR 达 0.9217，且 P95 仅 9.34ms；新旧法条时态准确率 100%；Redis 语义缓存把高频问答降到 0.79ms，实现 177 倍加速和 100% Token 节省。")
 
     # =========================================================================
-    # SLIDE 11: Exp 3 — 50 / 100 Concurrency Stress Test
+    # 第 11 页：实验 3 — 50 / 100 真并发冲突立项与收款核销压测
     # =========================================================================
     s11 = prs.slides.add_slide(blank)
     add_header(s11, "实验 3：50 / 100 真并发冲突立项与收款核销压测", "基于 asyncio.Barrier 精准同步并发冲击，对比无锁对照组与 PG 锁机制", 11)
@@ -469,7 +469,7 @@ def build_deck():
     set_notes(s11, "【5:25-6:00】实验 3 用 asyncio.Barrier 制造了 50 和 100 真并发冲击。无锁对照组在立项中直接穿透 25 笔对立脏案，在收款核销中造成 122.5 万元账实差额；而 LexVault 凭借事务咨询锁和 FOR UPDATE 行锁，在 100 并发下做到 0 脏案、全库 15,001 张账单 0 元差额，且超额请求快速失败使吞吐反而高达 221.8 QPS。")
 
     # =========================================================================
-    # SLIDE 12: Exp 4 — 200k RLS Red-Blue Security Replay
+    # 第 12 页：实验 4 — 20 万规模 RLS 法律防火墙红蓝安全回放
     # =========================================================================
     s12 = prs.slides.add_slide(blank)
     add_header(s12, "实验 4：20 万规模 RLS 法律防火墙红蓝攻防自动化回放", "在应用层漏洞、IDOR 直攻、Prompt 注入与连接池复用下验证内核零泄露", 12)
@@ -482,12 +482,12 @@ def build_deck():
     set_notes(s12, "【6:00-6:35】实验 4 是我们的安全红蓝演练结果：在 20 万条切片规模下执行 95 次自动化攻击探测，涵盖漏写 WHERE 全表扫、8 张核心表绝密案 ID 直攻、10 轮跨案 Prompt/SQL 注入，以及 100 并发挤压复用 5 条物理连接池，泄露行数全部严格为 0，合法用户误杀也为 0。")
 
     # =========================================================================
-    # SLIDE 13: Legal Compliance & Socio-Economic Value (Goal 3)
+    # 第 13 页：法规合规、知识产权与经济社会效益评价（评分目标 3）
     # =========================================================================
     s13 = prs.slides.add_slide(blank)
     add_header(s13, "法规合规、知识产权与经济社会效益评价", "紧扣《律师法》《数据安全法》《会计准则》与律所人效定量测算（目标 3）", 13)
 
-    # Left: Regulatory mapping
+    # 左栏：国家法律法规与技术标准内核级映射
     add_rect(s13, 0.45, 1.22, 6.35, 5.72, WHITE, border_color=NAVY, border_pt=1.2, rounded=True)
     add_rect(s13, 0.45, 1.22, 6.35, 0.46, NAVY)
     add_text(s13, 0.62, 1.30, 6.0, 0.32, "国家法律法规与技术标准内核级映射", size=12.5, bold=True, color=GOLD_LIGHT)
@@ -498,7 +498,7 @@ def build_deck():
         ("技术标准与知识产权合规", "遵循 SQL:2023 / OpenAPI 3.0 / RFC 7519；全栈依赖 PG/Apache-2.0/MIT 宽松开源协议，零 GPL 传染风险。"),
     ], title_size=11.2, body_size=10.3, accent_color=STEEL)
 
-    # Right: Socio-economic ROI model
+    # 右栏：律所经济社会效益定量 ROI 测算模型
     add_rect(s13, 7.05, 1.22, 5.83, 5.72, WHITE, border_color=GOLD, border_pt=1.2, rounded=True)
     add_rect(s13, 7.05, 1.22, 5.83, 0.46, GOLD)
     add_text(s13, 7.22, 1.30, 5.5, 0.32, "经济社会效益定量测算（100 人律所 / 年 1,500 案）", size=12.2, bold=True, color=WHITE)
@@ -518,7 +518,7 @@ def build_deck():
     set_notes(s13, "【6:35-7:15】从法规与经济社会效益来看，我们把《律师法》《数据安全法》《会计准则》直接写进了 PostgreSQL 内核约束，且支持零改动切换本地私有化大模型。按 100 人中型律所测算，每年可释放约 4,500 小时律师工时并显著压缩向量库与大模型成本。")
 
     # =========================================================================
-    # SLIDE 14: 8-Min Live Demo Roadmap & Q&A
+    # 第 14 页：8 分钟实机演示动线规划与答辩总结 Q&A
     # =========================================================================
     s14 = prs.slides.add_slide(blank)
     set_slide_bg(s14, NAVY)
@@ -541,7 +541,7 @@ def build_deck():
         add_text(s14, sx + 0.12, 2.18, 2.08, 0.42, t, size=12.5, bold=True, color=WHITE)
         add_text(s14, sx + 0.12, 2.68, 2.08, 1.38, desc, size=10.2, color=RGBColor(0xCB, 0xD5, 0xE1), line_spacing=1.35)
 
-    # Verification summary bar
+    # 五层测试金字塔验收总览横幅
     add_rect(s14, 0.55, 4.52, 12.23, 1.05, RGBColor(0x13, 0x29, 0x45), border_color=TEAL, border_pt=1.2, rounded=True)
     add_text(s14, 0.80, 4.65, 11.7, 0.32, "✅ L1~L5 五层测试金字塔验收全绿（v1.0-defense 可一键复现）", size=12.5, bold=True, color=RGBColor(0x5E, 0xEA, 0xD4))
     add_text(s14, 0.80, 5.04, 11.7, 0.42,

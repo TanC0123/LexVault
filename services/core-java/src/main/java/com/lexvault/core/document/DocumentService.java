@@ -74,11 +74,11 @@ public class DocumentService {
     }
 
     /**
-     * Atomically stores a new document or supersedes an existing document version:
-     * 1. Enforces RLS case access before touching storage.
-     * 2. Marks previous version chunks {@code is_latest_version = false} on upgrade.
-     * 3. Inserts immutable {@code document_versions} (SHA-256) and {@code outbox_events} in the SAME transaction.
-     * 4. Triggers immediate after-commit Outbox relay to Redis Stream {@code lexvault:doc_events}.
+     * 原子化存储新卷宗文档，或对已有文档进行版本覆写升级：
+     * 1. 在触碰底层存储之前，先强制校验基于 RLS 的案件访问权限。
+     * 2. 若为版本升级，将旧版本对应的文档切片标记为 {@code is_latest_version = false}。
+     * 3. 在同一个数据库事务内写入不可变的 {@code document_versions}（含 SHA-256 摘要）与 {@code outbox_events}。
+     * 4. 事务提交后立即触发 after-commit Outbox 中继，将事件推送至 Redis Stream {@code lexvault:doc_events}。
      */
     @Transactional
     public DocumentDtos.DocumentUploadResponse uploadDocument(
@@ -173,7 +173,7 @@ public class DocumentService {
                 payloadJson
         );
 
-        // Push to Redis Stream right after PG transaction commits; clean up orphan file on rollback
+        // 在 PostgreSQL 事务提交后立即推送至 Redis Stream；若事务回滚则清理已落盘的孤儿文件
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             final String storedUri = stored.storageUri();
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -182,7 +182,7 @@ public class DocumentService {
                     try {
                         outboxRelayService.relayPendingBatch();
                     } catch (Exception ignored) {
-                        // Event remains NEW in PostgreSQL and will be retried by scheduled poller
+                        // 推送失败时事件在 PostgreSQL 中保持 NEW 状态，后续由定时轮询任务自动重试
                     }
                 }
 

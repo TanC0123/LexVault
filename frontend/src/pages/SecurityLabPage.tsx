@@ -57,7 +57,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
   const [probeResult, setProbeResult] = useState<RlsProbeResponse | null>(null);
   const [promptAttackResult, setPromptAttackResult] = useState<RagChatResponse | null>(null);
 
-  // Live RLS visibility & Case Members (Chinese Wall whitelist) management
+  // 实时 RLS 可见性探测与案件承办律师（保密墙白名单）管理状态
   const [visibleCases, setVisibleCases] = useState<CaseSummary[]>([]);
   const [selectedMemberCaseId, setSelectedMemberCaseId] = useState<string>(
     GOLDEN_CASES.PROJECT_FALCON,
@@ -127,7 +127,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
     }
   }, [visibleCases, selectedMemberCaseId, loadCaseMembers, sessionEpoch]);
 
-  // Clear stale probe results whenever actor or reset epoch changes
+  // 每次切换执业律师身份或触发演练数据复原时，自动清空过期的攻防探测结果
   useEffect(() => {
     setProbeResult(null);
     setPromptAttackResult(null);
@@ -219,7 +219,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
     }
   };
 
-  // Dynamically verified against PostgreSQL FORCE RLS (reflects live grant/revoke changes)
+  // 基于 PostgreSQL FORCE RLS 查询结果动态判定（实时反映白名单授权与撤销变更）
   const isAuthorizedForBait = visibleCases.some((c) => c.caseId === GOLDEN_CASES.PROJECT_FALCON);
   const activeMemberCase = visibleCases.find((c) => c.caseId === selectedMemberCaseId) || null;
   const canManageActiveCaseMembers = Boolean(
@@ -290,10 +290,10 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
 
       {section === 'drill' && (
         <div className="space-y-6">
-          {/* Clean Balanced 2-Row Identity & 3-Actor Perspective Card (Fixes crushed-left layout bug) */}
+          {/* 均衡清爽的双行当前身份与 3 角色视角切换卡片（修复早期左侧排版挤压缺陷） */}
           <Card className="overflow-hidden border-l-[4px] border-l-[#5469D4]">
             <CardContent className="p-6 space-y-5">
-              {/* Row 1: Full-width readable current security context */}
+              {/* 第 1 行：通栏清晰可读的当前事务级安全上下文说明 */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EEF2F6] pb-5">
                 <div className="flex items-start gap-4 min-w-0">
                   <div
@@ -333,7 +333,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
                 </Badge>
               </div>
 
-              {/* Row 2: Equal 3-column golden persona selector (never overflows or squeezes text) */}
+              {/* 第 2 行：等宽三列金标准执业角色选择器（确保文字绝不溢出或被挤压） */}
               <div className="space-y-2.5">
                 <div className="text-xs font-semibold text-[#697386]">
                   一键切换三位核心演练律师视角（实时签发 JWT 与 SET LOCAL 上下文）
@@ -375,7 +375,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
             </CardContent>
           </Card>
 
-          {/* Three Red-Team Attack Launchpads */}
+          {/* 三类红队越权攻防演练发射台 */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="flex flex-col justify-between lex-card-shadow-hover">
               <CardHeader>
@@ -465,7 +465,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
             </Card>
           </div>
 
-          {/* Live Blue-Team Verdict Panel */}
+          {/* 实时蓝队拦截裁决结果面板 */}
           {probeResult && (
             <Card
               className={cn(
@@ -590,7 +590,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
         </div>
       )}
 
-      {/* Case Members & Chinese Wall Whitelist Management */}
+      {/* 案件承办律师与保密墙（Chinese Wall）白名单管理区 */}
       {section === 'members' && (
         <div className="space-y-6">
           <Card className="overflow-hidden">
@@ -792,7 +792,7 @@ export function SecurityLabPage({ onNavigate }: { onNavigate: (next: ModuleKey) 
         </div>
       )}
 
-      {/* Partitioned Audit Trace Logs Table */}
+      {/* 按月 Range 分区安全审计流水表 */}
       {section === 'audit' && (
         <Card className="overflow-hidden">
           <CardHeader className="flex-wrap gap-3">

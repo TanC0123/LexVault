@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-LexVault L1 Golden Public Statutes Seeder (Temporal Multi-Version Legal Corpus)
+LexVault L1 黄金公共法条库灌库脚本（支持时态多版本法律语料）
 
-Idempotently loads curated public Chinese statutory articles across 4 enterprise laws:
-  1. 中华人民共和国公司法 (2018 修正版 vs 2023 修订版 — Temporal RAG pairs)
-  2. 中华人民共和国民法典 (合同编 / 总则编 / 侵权责任编)
+幂等加载面向企业法务核心场景的 4 部精选中国公开法律法规条文：
+  1. 中华人民共和国公司法（2018 修正版 vs 2023 修订版 —— 时态 RAG 新旧法对照条文对）
+  2. 中华人民共和国民法典（合同编 / 总则编 / 侵权责任编）
   3. 中华人民共和国劳动合同法
   4. 中华人民共和国民事诉讼法
 
-Uses `lexvault_migrator` ONLY for corpus maintenance, embeds all statutes and demo
-document_chunks with the active 1024-dim EmbeddingProvider, and preserves all S001 UUIDs.
+仅使用迁移运维账号 `lexvault_migrator` 执行语料库维护，调用当前启用的 1024 维
+EmbeddingProvider 为全部法条及演示用例 `document_chunks` 计算向量，并完整保留所有 S001 预设 UUID。
 """
 
 from __future__ import annotations
@@ -42,8 +42,8 @@ STATUTES_MASTER = [
     (STATUTE_LABOR, "中华人民共和国劳动合同法", "CN-LAW-LABOR", "LABOR", "全国人民代表大会常务委员会"),
 ]
 
-# Deterministic UUIDs for reproducible L4 60-question benchmark ground truth
-# (First 5 IDs match S001__demo_and_statutes.sql exactly!)
+# 确定性 UUID 映射，确保 L4 60 题法律 RAG 评测真值（Ground Truth）完全可复现
+# （前 5 条法条版本 ID 与 S001__demo_and_statutes.sql 严格一致！）
 STATUTE_VERSIONS: list[tuple[str, str, str, str, str, bool, str]] = [
     # --- 公司法（2018 修正版 vs 2023 修订版 时态对照） ---
     (
@@ -377,7 +377,7 @@ def seed_l1_statutes(*, reembed_demo_chunks: bool = True) -> dict[str, int | str
     migrator_user = os.getenv("POSTGRES_MIGRATOR_USER", "lexvault_migrator")
     migrator_pwd = os.getenv("POSTGRES_MIGRATOR_PASSWORD", "lexvault_migrator_dev_pwd")
 
-    # Precompute segmented texts & embeddings in batch
+    # 批量预计算中文分词结果与 1024 维文本向量
     law_name_by_id = {sid: name for sid, name, *_ in STATUTES_MASTER}
     embed_inputs = [
         f"{law_name_by_id[s_id]} {vtag} {art} {content}"

@@ -108,10 +108,10 @@ function AuthenticatedShell({
     <div className="relative min-h-screen bg-[#F6F9FC] text-[#0A2540]">
       <div className="pointer-events-none fixed inset-0 lex-editorial-grid opacity-60" />
 
-      {/* Unified Sticky Enterprise Top Navigation Bar */}
+      {/* 统一的企业级顶部吸顶导航栏 */}
       <header className="sticky top-0 z-30 border-b border-[#E3E8EE] bg-white/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-5 sm:px-8">
-          {/* Brand Logo (clicks back to Brand Landing Showcase anytime) */}
+          {/* 品牌 Logo（随时点击可返回品牌门面展示首页） */}
           <button
             type="button"
             onClick={onBackToLanding}
@@ -129,7 +129,7 @@ function AuthenticatedShell({
             </div>
           </button>
 
-          {/* 7 Crisp Low-Density Navigation Items */}
+          {/* 7 个清爽低密度的主业务导航项 */}
           <nav aria-label="主业务导航" className="hidden xl:flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -158,7 +158,7 @@ function AuthenticatedShell({
             })}
           </nav>
 
-          {/* Right Utilities */}
+          {/* 右侧工具操作区 */}
           <div className="flex items-center gap-2 shrink-0">
             <Button
               size="sm"
@@ -188,7 +188,7 @@ function AuthenticatedShell({
               <span className="hidden sm:inline">引擎解说</span>
             </Button>
 
-            {/* Lawyer Account & 3-Actor Switcher Menu */}
+            {/* 执业律师账号与 3 角色切换菜单 */}
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
@@ -308,7 +308,7 @@ function AuthenticatedShell({
           </div>
         </div>
 
-        {/* Tablet / Laptop Compact Horizontal Navigation */}
+        {/* 平板 / 笔记本紧凑横向导航条 */}
         <div className="flex xl:hidden items-center gap-1 overflow-x-auto border-t border-[#EEF2F6] px-4 py-2 lex-scroll">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -333,7 +333,7 @@ function AuthenticatedShell({
         </div>
       </header>
 
-      {/* Spacious Editorial Main Canvas */}
+      {/* 宽敞的编辑风主内容画布 */}
       <main
         className={cn(
           'relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 py-8 transition-all',
@@ -389,11 +389,52 @@ function AuthenticatedShell({
   );
 }
 
+const VALID_MODULES: ModuleKey[] = [
+  'conflicts',
+  'concurrency',
+  'rag',
+  'hitl',
+  'finance',
+  'security',
+  'benchmarks',
+];
+
+function parseInitialHash(): { view: AppView; tab: ModuleKey } {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  if (hash === 'login') {
+    return { view: 'login', tab: 'conflicts' };
+  }
+  if (hash.startsWith('workbench')) {
+    const parts = hash.split('/');
+    const maybeTab = parts[1] as ModuleKey | undefined;
+    const tab = maybeTab && VALID_MODULES.includes(maybeTab) ? maybeTab : 'conflicts';
+    return { view: 'workbench', tab };
+  }
+  return { view: 'landing', tab: 'conflicts' };
+}
+
 function AppRouter() {
   const { lawyer, loading } = useAuth();
-  // Always start on the 7-screen Brand Landing Showcase first!
-  const [view, setView] = useState<AppView>('landing');
-  const [activeTab, setActiveTab] = useState<ModuleKey>('conflicts');
+  const initial = parseInitialHash();
+  // 首次访问根路径默认进入 7 幕品牌门面；进入工作台后写入 URL 哈希，刷新浏览器保持当前页不跳回首页！
+  const [view, setView] = useState<AppView>(initial.view);
+  const [activeTab, setActiveTab] = useState<ModuleKey>(initial.tab);
+
+  useEffect(() => {
+    const targetHash =
+      view === 'workbench'
+        ? `#workbench/${activeTab}`
+        : view === 'login'
+          ? '#login'
+          : '';
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(
+        null,
+        '',
+        targetHash || window.location.pathname + window.location.search,
+      );
+    }
+  }, [view, activeTab]);
 
   if (loading) {
     return (

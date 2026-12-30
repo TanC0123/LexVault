@@ -1,13 +1,13 @@
 -- ==============================================================================
--- V004: Time Billing, Immutable Red-Ink Finance, Outbox, AI HITL, Monthly Partitions
--- Tables: (14) time_entries, (15) billing_agreements, (16) fee_invoices,
---         (17) payment_ledger, (18) invoice_allocations, (19) outbox_events,
---         (20) ai_agent_checkpoints, (21) ai_action_proposals,
---         (22) audit_trace_logs (Partitioned) + MV mv_firm_kpi_summary
+-- V004：工时计费、不可变红冲财务流水、事务发件箱、AI 人工审批与按月分区日志
+-- 包含表：(14) time_entries、(15) billing_agreements、(16) fee_invoices、
+--         (17) payment_ledger、(18) invoice_allocations、(19) outbox_events、
+--         (20) ai_agent_checkpoints、(21) ai_action_proposals、
+--         (22) audit_trace_logs（按月分区表）+ 物化视图 mv_firm_kpi_summary
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- Table 14: time_entries (律师工时与费率快照表 — 启用 RLS)
+-- 表 14：time_entries（律师工时与费率快照表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE time_entries (
     entry_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -31,7 +31,7 @@ COMMENT ON TABLE  time_entries               IS '律师可计费工时记录表�
 COMMENT ON COLUMN time_entries.rate_snapshot IS '工时填报时的律师小时费率快照';
 
 -- ------------------------------------------------------------------------------
--- Table 15: billing_agreements (案件收费协议与阶段方案表)
+-- 表 15：billing_agreements（案件收费协议与阶段方案表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE billing_agreements (
     agreement_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -50,7 +50,7 @@ CREATE INDEX idx_billing_agreements_case ON billing_agreements (case_id);
 COMMENT ON TABLE billing_agreements IS '案件委托代理收费协议表（支持按小时、分阶段固定与风险代理模式）';
 
 -- ------------------------------------------------------------------------------
--- Table 16: fee_invoices (应收账单表)
+-- 表 16：fee_invoices（应收账单表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE fee_invoices (
     invoice_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -73,7 +73,7 @@ CREATE INDEX idx_fee_invoices_case        ON fee_invoices (case_id);
 COMMENT ON TABLE fee_invoices IS '律所应收账单表（受 CHECK 约束与存储过程 FOR UPDATE 保护，杜绝超额核销）';
 
 -- ------------------------------------------------------------------------------
--- Table 17: payment_ledger (不可变收款与红冲冲正流水表)
+-- 表 17：payment_ledger（不可变收款与红冲冲正流水表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE payment_ledger (
     ledger_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -105,7 +105,7 @@ COMMENT ON TABLE  payment_ledger                 IS '不可变财务收款与红
 COMMENT ON COLUMN payment_ledger.idempotency_key IS '并发收款核销幂等键，防止网络重试导致重复入账';
 
 -- ------------------------------------------------------------------------------
--- Table 18: invoice_allocations (收款-账单核销明细表)
+-- 表 18：invoice_allocations（收款-账单核销明细表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE invoice_allocations (
     allocation_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -121,7 +121,7 @@ CREATE INDEX idx_allocations_ledger  ON invoice_allocations (ledger_id);
 COMMENT ON TABLE invoice_allocations IS '收款/红冲流水与应收账单多对多核销关联表';
 
 -- ------------------------------------------------------------------------------
--- Table 19: outbox_events (事务发件箱表 — Java -> Redis Stream -> Python Worker)
+-- 表 19：outbox_events（事务发件箱表 — Java -> Redis Stream -> Python Worker）
 -- ------------------------------------------------------------------------------
 CREATE TABLE outbox_events (
     event_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -144,7 +144,7 @@ CREATE INDEX idx_outbox_pending
 COMMENT ON TABLE outbox_events IS 'Transactional Outbox 本地事务发件箱表，保障 Java 业务落库与 Python 向量化最终一致';
 
 -- ------------------------------------------------------------------------------
--- Table 20: ai_agent_checkpoints (Agent 会话与步骤持久化表 — 启用 RLS)
+-- 表 20：ai_agent_checkpoints（Agent 会话与步骤持久化表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE ai_agent_checkpoints (
     checkpoint_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -164,7 +164,7 @@ CREATE INDEX idx_checkpoints_case_session ON ai_agent_checkpoints (case_id, sess
 COMMENT ON TABLE ai_agent_checkpoints IS '办案 Agent 状态机检查点持久化表（支持断点续传与全流程回溯审计）';
 
 -- ------------------------------------------------------------------------------
--- Table 21: ai_action_proposals (HITL 人工审批提案表 — 启用 RLS)
+-- 表 21：ai_action_proposals（HITL 人工审批提案表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE ai_action_proposals (
     proposal_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -197,7 +197,7 @@ ALTER TABLE time_entries
 COMMENT ON TABLE ai_action_proposals IS 'AI 办案建议待人工审批表（禁止 AI 直接裸改核心表，经律师审批后由 Java ACID 事务正式入库）';
 
 -- ------------------------------------------------------------------------------
--- Table 22: audit_trace_logs (按月 Range Partitioning 审计与 AI 可观测日志表)
+-- 表 22：audit_trace_logs（按月范围分区 Range Partitioning 审计与 AI 可观测日志表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE audit_trace_logs (
     log_id         UUID        NOT NULL DEFAULT gen_random_uuid(),
@@ -244,7 +244,7 @@ CREATE INDEX idx_audit_firm_cat_time ON audit_trace_logs (firm_id, event_categor
 COMMENT ON TABLE audit_trace_logs IS '按月 Range 分区安全审计与 AI 可观测日志表（支持分区裁剪与冷分区归档）';
 
 -- ------------------------------------------------------------------------------
--- Materialized View: mv_firm_kpi_summary (支持无锁 CONCURRENTLY 刷新的合伙人经营看板)
+-- 物化视图：mv_firm_kpi_summary（支持无锁 CONCURRENTLY 刷新的合伙人经营看板）
 -- ------------------------------------------------------------------------------
 CREATE MATERIALIZED VIEW mv_firm_kpi_summary AS
 SELECT

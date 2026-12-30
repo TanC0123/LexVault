@@ -25,7 +25,7 @@
     </properties>
 
     <dependencies>
-        <!-- Spring Boot Core Web / Validation / Security / Actuator -->
+        <!-- Spring Boot 核心 Web / 参数校验 / 安全认证 / 运维监控（Actuator）模块 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -43,7 +43,7 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- MyBatis + PostgreSQL JDBC (HikariCP included) -->
+        <!-- MyBatis 持久层 + PostgreSQL JDBC 驱动（内置 HikariCP 连接池） -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
@@ -54,13 +54,13 @@
             <artifactId>postgresql</artifactId>
         </dependency>
 
-        <!-- Redis (Outbox -> Redis Stream lexvault:doc_events) -->
+        <!-- Redis 客户端（用于事务发件箱 Outbox 向 Redis Stream lexvault:doc_events 投递事件） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
-        <!-- JWT (JJWT 0.12.x) -->
+        <!-- JWT 令牌编解码库（JJWT 0.12.x） -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -79,14 +79,14 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- OpenAPI 3.0 / Swagger UI -->
+        <!-- OpenAPI 3.0 接口文档与 Swagger UI -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Testing -->
+        <!-- 单元测试与集成测试依赖 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

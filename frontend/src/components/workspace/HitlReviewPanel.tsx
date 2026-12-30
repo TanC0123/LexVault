@@ -68,7 +68,7 @@ export function HitlReviewPanel({
 }: HitlReviewPanelProps) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      {/* Left: AI Review Agent + PG Checkpoints + HITL Proposals */}
+      {/* 左侧：AI 办案审查代理 + PostgreSQL 检查点轨迹 + HITL 人工审批提案队列 */}
       <div className="xl:col-span-7 space-y-6">
         <Card>
           <CardHeader className="flex-wrap">
@@ -287,7 +287,7 @@ export function HitlReviewPanel({
         </Card>
       </div>
 
-      {/* Right: Live Litigation Milestones Docket */}
+      {/* 右侧：实时正式诉讼日程与法定时效台账 */}
       <Card className="xl:col-span-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

@@ -1,14 +1,14 @@
 -- ==============================================================================
--- V006: Core Triggers, PL/pgSQL Stored Procedures, and Hybrid Temporal Legal RAG
--- 1. trg_payment_ledger_immutable        (Audit immutability trigger)
--- 2. sp_check_and_create_case_conflict_safe (WITH RECURSIVE + Advisory Lock + Redaction)
--- 3. sp_allocate_payment                 (Idempotency + FOR UPDATE + Anti-overpay)
--- 4. sp_reverse_payment                  (Red-ink reversal + Anti-double-reversal)
--- 5. hybrid_legal_search                 (RLS + Temporal daterange + GIN + HNSW + RRF)
+-- V006：核心触发器、PL/pgSQL 存储过程与单引擎时态混合法律检索（Hybrid Temporal Legal RAG）
+-- 1. trg_payment_ledger_immutable          （财务流水审计不可变触发器）
+-- 2. sp_check_and_create_case_conflict_safe（WITH RECURSIVE 多层穿透 + 事务咨询锁 + 绝密脱敏）
+-- 3. sp_allocate_payment                   （幂等校验 + FOR UPDATE 行锁 + 防超额核销）
+-- 4. sp_reverse_payment                    （红冲冲正 + 防重复红冲）
+-- 5. hybrid_legal_search                   （RLS 隔离 + 时态 daterange + GIN 全文 + HNSW 向量 + RRF 融合）
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. Trigger: Hard Immutability on payment_ledger (No UPDATE / No DELETE)
+-- 1. 触发器：强制保证 payment_ledger 硬不可变（禁止 UPDATE / DELETE）
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_forbid_payment_ledger_mutation()
 RETURNS TRIGGER
@@ -25,10 +25,10 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_forbid_payment_ledger_mutation();
 
 -- ------------------------------------------------------------------------------
--- 2. Stored Procedure: Conflict-Safe Case Intake
---    Solves the Law Firm "Chinese Wall vs Conflict Check" paradox:
---    SECURITY DEFINER inspects firm-wide active cases & 3-hop equity graph under
---    pg_advisory_xact_lock, while REDACTING confidential case titles on conflict!
+-- 2. 存储过程：利益冲突安全立项（Conflict-Safe Case Intake）
+--    破解律所「保密墙（Chinese Wall）与全所利冲检索」的两难悖论：
+--    通过 SECURITY DEFINER 在 pg_advisory_xact_lock 事务级咨询锁保护下全所排查
+--    在办案件及 3 跳股权关联图谱，同时在命中绝密案件冲突时对其标题执行脱敏！
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_check_and_create_case_conflict_safe(
     p_firm_id            UUID,
@@ -58,7 +58,7 @@ DECLARE
     v_ctx_firm       UUID;
     v_ctx_lawyer     UUID;
 BEGIN
-    -- Verify caller identity if running under RLS context (prevents tenant spoofing)
+    -- 若在 RLS 会话上下文下调用，校验调用方身份一致性（防止租户或律师身份伪造）
     v_ctx_firm := app_current_firm_id();
     v_ctx_lawyer := app_current_lawyer_id();
     IF v_ctx_firm IS NOT NULL AND v_ctx_firm <> p_firm_id THEN
@@ -68,7 +68,7 @@ BEGIN
         RAISE EXCEPTION 'SECURITY_VIOLATION: Lawyer context mismatch.' USING ERRCODE = '42501';
     END IF;
 
-    -- Canonical pair advisory transaction lock prevents concurrent opposite-side intake
+    -- 规范化实体对事务级咨询锁（Advisory Lock），防止并发双向对立立项（如甲诉乙与乙诉甲同时提交）
     v_lock_key := hashtextextended(
         p_firm_id::text || ':' ||
         LEAST(p_client_entity_id::text, p_opponent_entity_id::text) || ':' ||
@@ -77,7 +77,7 @@ BEGIN
     );
     PERFORM pg_advisory_xact_lock(v_lock_key);
 
-    -- Bidirectional 3-hop equity/affiliate traversal with cycle protection
+    -- 双向 3 跳股权/关联方递归穿透查询，内置数组查重环路保护（Cycle Protection）
     WITH RECURSIVE opp_graph(entity_id, depth, path_ids, path_names) AS (
         SELECT
             c.entity_id,
@@ -139,7 +139,7 @@ BEGIN
           AND NOT (next_ent.entity_id = ANY(cg.path_ids))
     ),
     hits AS (
-        -- Conflict Type 1: Firm is currently representing the proposed opponent (or its affiliate)
+        -- 冲突类型 1：本所当前正在代理拟立项案件的对手方（或其关联方）
         SELECT
             cs.case_id,
             cs.case_no,
@@ -154,7 +154,7 @@ BEGIN
 
         UNION ALL
 
-        -- Conflict Type 2: Firm is currently acting AGAINST the proposed client (or its affiliate)
+        -- 冲突类型 2：本所当前正在作为对立方起诉/对抗拟立项案件的委托客户（或其关联方）
         SELECT
             cs.case_id,
             cs.case_no,
@@ -198,7 +198,7 @@ BEGIN
         RETURN;
     END IF;
 
-    -- No conflict -> atomically create case + lead case_members + CLEAR audit record
+    -- 无利益冲突 -> 原子化创建案件主记录 + 主办律师 case_members 授权 + CLEAR 核查审计单
     INSERT INTO cases (
         firm_id, case_no, title, case_type,
         client_entity_id, opponent_entity_id,
@@ -229,7 +229,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 3. Stored Procedure: Concurrent-Safe Idempotent Payment Allocation
+-- 3. 存储过程：并发安全的幂等收款核销（Concurrent-Safe Idempotent Payment Allocation）
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_allocate_payment(
     p_firm_id         UUID,
@@ -258,7 +258,7 @@ BEGIN
         RAISE EXCEPTION 'INVALID_AMOUNT: Payment amount must be positive.' USING ERRCODE = '22023';
     END IF;
 
-    -- Idempotency check
+    -- 幂等性校验：若幂等键已存在则直接返回原核销结果
     SELECT pl.ledger_id INTO v_existing_ledger
     FROM payment_ledger pl
     WHERE pl.idempotency_key = p_idempotency_key;
@@ -271,7 +271,7 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Row-level exclusive lock on target invoice prevents concurrent overpayment
+    -- 对目标应收账单加行级排他锁（FOR UPDATE），防止并发核销导致超额收款
     SELECT fi.invoice_id, fi.firm_id, fi.case_id, fi.total_amount, fi.paid_amount, fi.status
     INTO v_invoice
     FROM fee_invoices fi
@@ -325,7 +325,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 4. Stored Procedure: Red-Ink Reversal (红冲冲正)
+-- 4. 存储过程：红冲冲正（Red-Ink Reversal）
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_reverse_payment(
     p_firm_id         UUID,
@@ -375,7 +375,7 @@ BEGIN
     WHERE fi.invoice_id = v_alloc.invoice_id
     FOR UPDATE;
 
-    -- Insert negative red-ink reversal (unique index prevents double reversal)
+    -- 插入负金额红冲流水（部分唯一索引防止对同一笔原始收款重复红冲）
     INSERT INTO payment_ledger (
         firm_id, case_id, idempotency_key,
         entry_type, amount, ref_ledger_id,
@@ -407,9 +407,9 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 5. Stored Function: Single-Engine Temporal Hybrid Legal Search (RRF k=60)
---    SECURITY INVOKER (default) -> strictly enforces RLS Chinese Wall on document_chunks!
---    Enables pgvector 0.8+ hnsw.iterative_scan = strict_order against over-filtering.
+-- 5. 存储函数：单引擎时态混合法律检索（RRF 倒数排名融合，k=60）
+--    默认采用 SECURITY INVOKER -> 在 document_chunks 上严格强制执行 RLS 保密墙！
+--    启用 pgvector 0.8+ 的 hnsw.iterative_scan = strict_order，防止条件过滤引发 HNSW 过度过滤（Over-filtering）。
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION hybrid_legal_search(
     p_case_id         UUID,
@@ -432,7 +432,7 @@ LANGUAGE plpgsql
 VOLATILE
 AS $$
 BEGIN
-    -- Prevent HNSW over-filtering when filtered by case_id / effective_period
+    -- 启用严格有序迭代扫描，防止按 case_id / effective_period 过滤时出现 HNSW 召回不足（Over-filtering）
     PERFORM set_config('hnsw.iterative_scan', 'strict_order', true);
 
     RETURN QUERY

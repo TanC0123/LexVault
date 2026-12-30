@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Transactional Outbox Relay: polls {@code outbox_events} with {@code FOR UPDATE SKIP LOCKED},
- * publishes to Redis Stream {@code lexvault:doc_events} for the Sprint 3 Python ingestion worker,
- * and marks events {@code SENT}.
+ * 事务发件箱（Transactional Outbox）中继服务：使用 {@code FOR UPDATE SKIP LOCKED} 并发安全地轮询
+ * {@code outbox_events} 待发事件，发布至 Redis Stream {@code lexvault:doc_events} 供 Sprint 3
+ * Python 异步文档解析入库 Worker 消费，并在投递成功后将事件状态标记为 {@code SENT}。
  */
 @Service
 public class OutboxRelayService {

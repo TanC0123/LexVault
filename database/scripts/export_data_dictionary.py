@@ -1,8 +1,8 @@
 """
-Auto-export PostgreSQL 17 Data Dictionary (Markdown) directly from live pg_catalog /
-information_schema so documentation never drifts from DDL migrations.
+直接从运行中的 PostgreSQL 17 系统目录（pg_catalog / information_schema）自动导出
+Markdown 格式数据库数据字典，确保文档与 DDL 迁移脚本始终一致不漂移。
 
-Usage:
+用法：
   python3 database/scripts/export_data_dictionary.py --out docs/05_数据库数据字典_自动导出.md
 """
 
@@ -25,7 +25,7 @@ def export_markdown(out_path: str) -> None:
     with psycopg.connect(
         host=PG_HOST, port=PG_PORT, dbname=PG_DB, user=MIGRATOR_USER, password=MIGRATOR_PWD
     ) as conn, conn.cursor() as cur:
-        # 1. Fetch all 22 parent tables (exclude child partitions)
+        # 1. 查询全部 22 张逻辑主表（排除按月子分区表）
         cur.execute(
             """
             SELECT

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""LexVault Defense Preflight Check & Redis Semantic Cache Warm-up Script.
+"""LexVault 答辩前预检与 Redis 语义缓存预热脚本。
 
-Run 10 minutes before live defense to verify:
-  1. Java core-java & Python ai-python health, non-superuser lexvault_app, Redis 7 connectivity
-  2. All 4 Sprint 5 benchmark report endpoints
-  3. Redis semantic cache warm-up for the 2 golden temporal Corporate Law queries (2023 vs 2025)
-  4. Live RLS zero-leakage probe as unauthorized lawyer Li Min against Project Falcon
+建议在现场答辩前 10 分钟运行，用于核验以下 4 项核心就绪状态：
+  1. Java 核心服务（core-java）与 Python AI 服务（ai-python）健康状态、非超级用户 lexvault_app 身份及 Redis 7 连通性
+  2. Sprint 5 全部 4 组基准压测报告接口（含规模摘要端点）可达性
+  3. 预热两条黄金时态《公司法》问答（2023 年旧法 vs 2025 年新法）的 Redis 语义缓存
+  4. 以无权限律师李敏身份针对绝密案件 Project Falcon 执行实时 RLS 零泄露探针
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-# Always bypass system HTTP(S)_PROXY for local loopback preflight probes
-# (Python urllib does not match wildcard no_proxy patterns like `127.*`).
+# 本地回环预检探针始终绕过系统 HTTP(S)_PROXY 代理
+# （Python urllib 无法匹配 `127.*` 这类通配符 no_proxy 规则）。
 _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -55,7 +55,7 @@ def unwrap(resp: dict[str, Any]) -> Any:
 def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     checks: list[tuple[str, bool, str]] = []
 
-    # 1. Python AI Health (ApiResponse<dict>)
+    # 1. Python AI 服务健康检查（返回包装格式 ApiResponse<dict>）
     try:
         code, raw, ms = http_json("GET", f"{ai_url}/api/v1/ai/health")
         data = unwrap(raw) or {}
@@ -70,7 +70,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     except Exception as e:
         checks.append(("Python AI Health + lexvault_app + Redis", False, str(e)))
 
-    # 2. Java Demo Accounts & Login (S001 seed emails: @starlaw.cn)
+    # 2. Java 演示账号列表与快捷登录（S001 种子数据邮箱域名：@starlaw.cn）
     zhang_token = None
     li_token = None
     try:
@@ -91,7 +91,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     except Exception as e:
         checks.append(("Java Core Service Demo Accounts", False, str(e)))
 
-    # 3. Benchmark Endpoints (Module 5)
+    # 3. 压测基准报告接口检查（模块 5）
     for ep in ["scale-summary", "scale-index-report", "rag-report", "concurrency-report", "rls-security-report"]:
         try:
             code, _, ms = http_json("GET", f"{ai_url}/api/v1/ai/benchmarks/{ep}")
@@ -99,7 +99,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
         except Exception as e:
             checks.append((f"Benchmark API /{ep}", False, str(e)))
 
-    # 4. Pre-warm Redis Semantic Cache for Temporal Corporate Law Demo
+    # 4. 预热时态《公司法》演示场景的 Redis 语义缓存
     if zhang_token:
         for as_of in ["2023-05-01", "2025-05-01"]:
             payload = {
@@ -120,7 +120,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
             except Exception as e:
                 checks.append((f"Redis Cache Warm-up ({as_of})", False, str(e)))
 
-    # 5. Live RLS Zero-Leakage Probe (Li Min -> Project Falcon)
+    # 5. 实时 RLS 零泄露探针（无权限律师李敏 -> 绝密案件 Project Falcon）
     if li_token:
         try:
             c, r, ms = http_json("POST", f"{java_url}/api/v1/security/rls-probe",
@@ -134,7 +134,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
         except Exception as e:
             checks.append(("Live RLS Probe (Li Min -> Project Falcon)", False, str(e)))
 
-    # 6. Frontend Reachability
+    # 6. React 前端工作台可达性检查
     try:
         t0 = time.perf_counter()
         with _NO_PROXY_OPENER.open(frontend_url, timeout=5) as resp:
@@ -143,7 +143,7 @@ def run_preflight(java_url: str, ai_url: str, frontend_url: str) -> int:
     except Exception as e:
         checks.append(("Frontend Workbench Reachable", False, str(e)))
 
-    # Print Report
+    # 打印预检核验报告
     print("\n" + "=" * 78)
     print("  LexVault Defense Preflight Verification Report")
     print("=" * 78)

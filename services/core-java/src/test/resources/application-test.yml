@@ -1,11 +1,11 @@
 spring:
   datasource:
     hikari:
-      # Intentionally small pool size to aggressively force physical connection reuse across threads!
+      # 刻意设置极小连接池容量，以强制在多线程并发下高频复用物理连接！
       maximum-pool-size: 4
       minimum-idle: 2
 
 lexvault:
   outbox:
-    # Manual / afterCommit relay verified deterministically in tests
+    # 在集成测试中关闭定时轮询，改为通过手动触发与事务 afterCommit 钩子确定性验证 Outbox 中继
     enabled: false

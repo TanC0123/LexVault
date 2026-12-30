@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     (async () => {
       try {
-        // Trigger auto-reset at most once per page reload (StrictMode-safe: never skips setLoading(false))
+        // 每次页面刷新最多触发一次自动复原（兼容 React StrictMode 双挂载：绝不跳过 setLoading(false)）
         if (autoResetOnReload && isBrowserReload() && !autoResetTriggeredRef.current) {
           autoResetTriggeredRef.current = true;
           await resetDemoSandbox({
@@ -124,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-    // Intentionally run once on mount (StrictMode double-mount safe)
+    // 有意仅在组件首次挂载时执行一次（已做 React StrictMode 双重挂载防护）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

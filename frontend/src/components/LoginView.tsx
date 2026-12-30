@@ -20,9 +20,9 @@ interface LoginViewProps {
 }
 
 /**
- * Clean, authentic enterprise sign-in page (Layer 1).
- * Standard email/password login takes center stage; the 3-actor defense quick switcher
- * stays neatly tucked inside a collapsible drawer so the page looks like a real law-firm portal.
+ * 简洁、真实的企业级登录页（第 1 层体验）。
+ * 以标准执业邮箱/密码登录作为视觉核心；3 位答辩演示律师快捷切换通道
+ * 收纳在可折叠抽屉中，确保整体呈现如同真实律师事务所执业门户。
  */
 export function LoginView({ onBackHome, onLoginSuccess }: LoginViewProps) {
   const { demoAccounts, loginWithPassword, switchDemoAccount, switching } = useAuth();
@@ -56,12 +56,12 @@ export function LoginView({ onBackHome, onLoginSuccess }: LoginViewProps) {
 
   return (
     <div className="relative min-h-screen bg-[#F6F9FC] text-[#0A2540] flex flex-col justify-between overflow-hidden">
-      {/* Subtle architectural guide rails & top luminous aura */}
+      {/* 细腻的建筑感参考网格线与顶部柔光氛围层 */}
       <div className="pointer-events-none fixed inset-0 lex-editorial-grid opacity-75" />
       <div className="pointer-events-none absolute top-0 left-0 right-0 h-[360px] lex-brand-aura" />
       <div className="pointer-events-none absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#635BFF] via-[#EC4899] to-[#F59E0B]" />
 
-      {/* Minimal Top Bar */}
+      {/* 极简顶部导航栏 */}
       <header className="relative z-10 mx-auto flex h-18 w-full max-w-[1200px] items-center justify-between px-6 sm:px-10">
         <button
           type="button"
@@ -80,7 +80,7 @@ export function LoginView({ onBackHome, onLoginSuccess }: LoginViewProps) {
         </div>
       </header>
 
-      {/* Centered Enterprise Sign-In Card */}
+      {/* 居中企业级登录卡片 */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-10">
         <div className="w-full max-w-[450px] space-y-6">
           <div className="overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white p-8 sm:p-9 lex-elevated-shadow space-y-6">
@@ -102,7 +102,7 @@ export function LoginView({ onBackHome, onLoginSuccess }: LoginViewProps) {
               </div>
             )}
 
-            {/* Primary Enterprise Email + Password Form */}
+            {/* 核心企业级执业邮箱 + 密码登录表单 */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-[#425466]">
@@ -144,7 +144,7 @@ export function LoginView({ onBackHome, onLoginSuccess }: LoginViewProps) {
               </Button>
             </form>
 
-            {/* Collapsible Defense Quick-Switch Drawer (Hidden by default for real enterprise feel) */}
+            {/* 可折叠的答辩评委快捷切换抽屉（默认收起以保持真实企业级门户质感） */}
             <div className="border-t border-[#EEF2F6] pt-4">
               <button
                 type="button"

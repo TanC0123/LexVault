@@ -1,4 +1,4 @@
-"""FastAPI routers for Temporal Hybrid Legal RAG (search, sync chat, SSE streaming chat, cache admin)."""
+"""时态混合法律 RAG FastAPI 路由（混合检索、同步问答、SSE 流式问答与语义缓存管理）。"""
 
 from __future__ import annotations
 

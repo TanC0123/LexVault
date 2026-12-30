@@ -14,8 +14,8 @@ import java.util.Base64;
 import java.util.Map;
 
 /**
- * Injects Base64-encoded UTF-8 JSON {@code X-Engine-Trace} header before the HTTP response
- * body is flushed so every REST response (success or error) feeds the Engine X-Ray drawer.
+ * 在 HTTP 响应体刷出前注入经 Base64 编码的 UTF-8 JSON 格式 {@code X-Engine-Trace} 响应头，
+ * 确保每条 REST 响应（无论成功或异常）都能为前端 Engine X-Ray 透视抽屉提供追踪数据。
  */
 @RestControllerAdvice(basePackages = "com.lexvault.core")
 public class EngineTraceResponseAdvice implements ResponseBodyAdvice<Object> {
@@ -49,7 +49,7 @@ public class EngineTraceResponseAdvice implements ResponseBodyAdvice<Object> {
                 String encoded = Base64.getEncoder().encodeToString(jsonBytes);
                 response.getHeaders().set(HEADER_NAME, encoded);
             } catch (Exception ignored) {
-                // Never break business responses if trace serialization fails
+                // 即使追踪元数据序列化失败，也绝不破坏正常业务响应
             }
         }
         return body;

@@ -1,11 +1,11 @@
-"""Case Review Agent with PostgreSQL Checkpoint persistence & strict HITL Proposal schemas.
+"""基于 PostgreSQL 检查点持久化与严格人机协同（HITL）提案 Schema 的案件审查 Agent。
 
-Dual-service write boundary invariant:
-- This agent writes ONLY to `ai_agent_checkpoints`, `ai_action_proposals` (status='PENDING'),
-  and `audit_trace_logs` via `lexvault_app` + `SET LOCAL` RLS.
-- It NEVER writes directly to `case_milestones`, `time_entries`, or `cases`.
-- Every proposal's `structured_payload` is validated against the frozen Sprint 2 Pydantic
-  schemas so Java `POST /api/v1/proposals/{id}/approve` commits them atomically with zero friction.
+双服务写边界不变量：
+- 本 Agent 仅通过 `lexvault_app` 账号配合 `SET LOCAL` RLS 写入 `ai_agent_checkpoints`、
+  `ai_action_proposals`（状态为 `PENDING`）以及 `audit_trace_logs` 表。
+- 严禁直接写入 `case_milestones`、`time_entries` 或 `cases` 等核心业务表。
+- 每条提案的 `structured_payload` 均严格通过 Sprint 2 冻结的 Pydantic Schema 校验，
+  确保 Java 端 `POST /api/v1/proposals/{id}/approve` 审批接口能够无摩擦地原子化落库。
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ class _LLMProposalBundle(BaseModel):
 
 
 def _validate_frozen_payload(proposal_type: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Enforce Sprint 2 frozen JSON contract for Java ProposalApprovalService."""
+    """强制执行面向 Java ProposalApprovalService 的 Sprint 2 冻结 JSON 契约校验。"""
     if proposal_type == "ADD_MILESTONE":
         return AddMilestonePayload.model_validate(payload).model_dump()
     if proposal_type == "DRAFT_TIME_ENTRY":
@@ -92,7 +92,7 @@ class CaseReviewAgent:
         checkpoints: list[CheckpointView] = []
 
         # ------------------------------------------------------------------
-        # Step 1: LOAD_CASE_CONTEXT (strictly bound by PostgreSQL FORCE RLS)
+        # 步骤 1：LOAD_CASE_CONTEXT（严格受 PostgreSQL FORCE RLS 约束）
         # ------------------------------------------------------------------
         async with self._db.lawyer_transaction(lawyer) as conn:
             cur_case = await conn.execute(
@@ -155,7 +155,7 @@ class CaseReviewAgent:
             checkpoints.append(cp1)
 
         # ------------------------------------------------------------------
-        # Step 2: RETRIEVE_EVIDENCE_AND_STATUTES (Temporal Hybrid Search)
+        # 步骤 2：RETRIEVE_EVIDENCE_AND_STATUTES（时态混合检索）
         # ------------------------------------------------------------------
         search_queries = self._task_queries(req.task_type, req.instructions)
         evidence_map: dict[str, CitationItem] = {}
@@ -174,7 +174,7 @@ class CaseReviewAgent:
             for hit in res.hits:
                 evidence_map.setdefault(hit.citation_label, hit)
 
-        # Also ensure all loaded case chunks are addressable as verified citations
+        # 同时确保所有已加载的案件卷宗切片均可作为已核验引文被定位引用
         for ch in case_chunks:
             label = f"卷宗 P.{ch['page_no']} §{ch['para_index']}"
             if label not in evidence_map:
@@ -210,7 +210,7 @@ class CaseReviewAgent:
             checkpoints.append(cp2)
 
         # ------------------------------------------------------------------
-        # Step 3: ANALYZE_RISKS_AND_DEADLINES (LLM Structured Output / Fallback)
+        # 步骤 3：ANALYZE_RISKS_AND_DEADLINES（LLM 结构化输出 / 确定性兜底）
         # ------------------------------------------------------------------
         summary_text, validated_drafts, used_provider, tok_in, tok_out = (
             await self._analyze_and_build_proposals(
@@ -240,7 +240,7 @@ class CaseReviewAgent:
             checkpoints.append(cp3)
 
         # ------------------------------------------------------------------
-        # Step 4: PERSIST_HITL_PROPOSALS (`ai_action_proposals` status=PENDING)
+        # 步骤 4：PERSIST_HITL_PROPOSALS（写入 `ai_action_proposals`，状态为 PENDING）
         # ------------------------------------------------------------------
         persisted_proposals: list[ProposalSummaryView] = []
         async with self._db.lawyer_transaction(lawyer) as conn:
@@ -342,7 +342,7 @@ class CaseReviewAgent:
     async def get_session(
         self, lawyer: AuthenticatedLawyer, session_id: UUID
     ) -> dict[str, Any]:
-        """Restore Agent checkpoints and HITL proposals from PostgreSQL under `SET LOCAL` RLS."""
+        """在 `SET LOCAL` RLS 约束下从 PostgreSQL 恢复 Agent 检查点与 HITL 待审批提案。"""
         async with self._db.lawyer_transaction(lawyer) as conn:
             cur_cp = await conn.execute(
                 """
@@ -479,7 +479,7 @@ class CaseReviewAgent:
         case_chunks: list[dict[str, Any]],
         evidence_map: dict[str, CitationItem],
     ) -> tuple[str, list[GeneratedProposalDraft], str, int, int]:
-        # 1. Try real LLM structured output if configured
+        # 1. 若已配置远程/本地大模型，优先尝试调用 LLM 结构化 JSON 输出
         system_prompt = (
             "你是 LexVault 律所办案审查 Agent。请基于案件卷宗与基准日生效法条输出严格 JSON：\n"
             '{"summary": "...", "proposals": [{"proposal_type": "ADD_MILESTONE|CONTRACT_RISK_FLAG|DRAFT_TIME_ENTRY", '
@@ -525,7 +525,7 @@ class CaseReviewAgent:
             if validated:
                 return bundle.summary, validated, provider_name, tok_in, tok_out
 
-        # 2. Deterministic grounded legal analyzer fallback (100% schema-valid & citation-verified)
+        # 2. 确定性有据可查的法律分析兜底引擎（保证 100% 符合 Schema 校验且引文已核验）
         drafts = self._rule_based_proposals(
             case_row=case_row,
             req=req,
@@ -563,7 +563,7 @@ class CaseReviewAgent:
         ]
         all_doc_text = "\n".join(c["raw_content"] for c in case_chunks)
 
-        # 1. CONTRACT_RISK_FLAG
+        # 1. 合同风险标记提案（CONTRACT_RISK_FLAG）
         if req.task_type in {"FULL_REVIEW", "CONTRACT_RISK"}:
             penalty_chunk = next(
                 (c for c in case_chunks if "违约金" in c["raw_content"]), None
@@ -622,7 +622,7 @@ class CaseReviewAgent:
                     )
                 )
 
-        # 2. ADD_MILESTONE (statutory redlines & deadlines)
+        # 2. 新增诉讼节点提案（ADD_MILESTONE：法定时效红线与截止日期）
         if req.task_type in {"FULL_REVIEW", "DEADLINE_EXTRACT"}:
             appeal_chunk = next(
                 (
@@ -683,7 +683,7 @@ class CaseReviewAgent:
                     )
                 )
 
-        # 3. DRAFT_TIME_ENTRY
+        # 3. 工时草稿提案（DRAFT_TIME_ENTRY）
         if req.task_type in {"FULL_REVIEW", "TIME_ENTRY_DRAFT"}:
             hours = 2.0 if req.task_type == "FULL_REVIEW" else 1.5
             doc_ref = doc_items[0].citation_label if doc_items else "案件卷宗"

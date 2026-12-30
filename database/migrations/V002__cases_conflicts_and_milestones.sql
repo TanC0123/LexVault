@@ -1,10 +1,10 @@
 -- ==============================================================================
--- V002: Cases, Case Team Authorization (RLS Anchor), Conflict Checks, Milestones
--- Tables: (5) cases, (6) case_members, (7) conflict_checks, (8) case_milestones
+-- V002：案件主表、承办团队授权矩阵（RLS 判定锚点）、利益冲突审查单与诉讼节点
+-- 包含表：(5) cases、(6) case_members、(7) conflict_checks、(8) case_milestones
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- Table 5: cases (案件主表 — 启用 RLS)
+-- 表 5：cases（案件主表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE cases (
     case_id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -33,7 +33,7 @@ COMMENT ON TABLE  cases                 IS '律所案件主表（启用 PostgreS
 COMMENT ON COLUMN cases.is_confidential IS '绝密保密墙开关（Chinese Wall），开启后仅 case_members 显式授权成员可见';
 
 -- ------------------------------------------------------------------------------
--- Table 6: case_members (案件承办团队与 RLS 授权锚点表)
+-- 表 6：case_members（案件承办团队与 RLS 授权锚点表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE case_members (
     case_id          UUID        NOT NULL REFERENCES cases(case_id) ON DELETE CASCADE,
@@ -52,7 +52,7 @@ CREATE INDEX idx_case_members_firm        ON case_members (firm_id);
 COMMENT ON TABLE case_members IS '案件团队授权矩阵表（PostgreSQL RLS 策略核心判定锚点）';
 
 -- ------------------------------------------------------------------------------
--- Table 7: conflict_checks (利益冲突审查单表)
+-- 表 7：conflict_checks（利益冲突审查单表）
 -- ------------------------------------------------------------------------------
 CREATE TABLE conflict_checks (
     check_id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -73,7 +73,7 @@ COMMENT ON TABLE  conflict_checks                IS '立项前利益冲突核查
 COMMENT ON COLUMN conflict_checks.hit_paths_json IS 'WITH RECURSIVE 命中的多层关联方冲突路径 JSON';
 
 -- ------------------------------------------------------------------------------
--- Table 8: case_milestones (诉讼节点与法定时效表 — 启用 RLS)
+-- 表 8：case_milestones（诉讼节点与法定时效表 — 启用行级安全策略 RLS）
 -- ------------------------------------------------------------------------------
 CREATE TABLE case_milestones (
     milestone_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),

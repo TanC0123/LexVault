@@ -38,6 +38,7 @@ import {
 import { cn, formatDateTime, relationTypeLabel } from '@/lib/utils';
 import type {
   CaseIntakeResponse,
+  CaseSummary,
   ClientResponse,
   ConflictCheckRecord,
   ConflictHitPath,
@@ -73,10 +74,36 @@ function parseConflictPaths(raw: unknown): ConflictHitPath[] {
   return [];
 }
 
+function extractEntityNameFromStep(step: string): string {
+  const parts = step.split('->');
+  return parts[parts.length - 1].trim();
+}
+
+function formatRelationStep(step: string): string {
+  return step
+    .replace(/^PARENT_SUBSIDIARY\s*->\s*/i, '母子控股 → ')
+    .replace(/^ACTUAL_CONTROLLER\s*->\s*/i, '实控人 → ')
+    .replace(/^AFFILIATE\s*->\s*/i, '关联方 → ')
+    .replace(/^GUARANTOR\s*->\s*/i, '担保方 → ')
+    .replace(/^SPOUSE\s*->\s*/i, '配偶关联 → ');
+}
+
+function conflictReasonLabel(reason?: string): string {
+  switch (reason) {
+    case 'OPPONENT_IS_EXISTING_CLIENT':
+      return '拟相对方命中本所在办老客户（或其股权关联方）';
+    case 'CLIENT_IS_EXISTING_OPPONENT':
+      return '拟委托方正处于本所在办案对手方（或其股权关联方）';
+    default:
+      return reason || '命中利益冲突规则';
+  }
+}
+
 export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConflictPageProps) {
   const { sessionEpoch } = useAuth();
   const [section, setSection] = useState<'intake' | 'registry'>('intake');
   const [clients, setClients] = useState<ClientResponse[]>([]);
+  const [activeCases, setActiveCases] = useState<CaseSummary[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<ClientResponse[] | null>(null);
   const [relations, setRelations] = useState<EntityRelationResponse[]>([]);
@@ -102,14 +129,16 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
     setLoading(true);
     setBannerError(null);
     try {
-      const [cList, rList, chkList] = await Promise.all([
+      const [cList, rList, chkList, caseList] = await Promise.all([
         api.listClients(undefined, 80),
         api.listRelations(),
         api.listConflictChecks(25),
+        api.listCases().catch(() => [] as CaseSummary[]),
       ]);
       setClients(cList);
       setRelations(rList);
       setChecks(chkList);
+      setActiveCases(caseList.filter((cs) => cs.status === 'ACTIVE' || cs.status === 'DRAFT'));
     } catch (err) {
       setBannerError(err instanceof ApiError ? err.message : '加载客户与利益冲突数据失败');
     } finally {
@@ -192,6 +221,24 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
     [intakeResult],
   );
 
+  // Build maps of currently visible active-case clients & opponents (strictly RLS-filtered!)
+  const { activeClientCaseMap, activeOpponentCaseMap, goldenVisibleCases } = useMemo(() => {
+    const cMap = new Map<string, CaseSummary>();
+    const oMap = new Map<string, CaseSummary>();
+    for (const cs of activeCases) {
+      if (cs.clientEntityId && !cMap.has(cs.clientEntityId)) cMap.set(cs.clientEntityId, cs);
+      if (cs.opponentEntityId && !oMap.has(cs.opponentEntityId)) oMap.set(cs.opponentEntityId, cs);
+    }
+    const golden = activeCases
+      .filter((cs) => !cs.caseId.startsWith('a000000'))
+      .slice(0, 4);
+    return {
+      activeClientCaseMap: cMap,
+      activeOpponentCaseMap: oMap,
+      goldenVisibleCases: golden.length > 0 ? golden : activeCases.slice(0, 3),
+    };
+  }, [activeCases]);
+
   const highlightedEntityIds = useMemo(() => {
     const ids = new Set<string>();
     if (intakeResult?.resultStatus === 'CONFLICT_BLOCKED') {
@@ -201,11 +248,14 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
         if (Array.isArray(hit.path_ids)) {
           for (const id of hit.path_ids) ids.add(String(id));
         }
-        if (Array.isArray(hit.path_names)) {
-          for (const name of hit.path_names) {
-            const match = clients.find((c) => c.legalName === name);
-            if (match) ids.add(match.entityId);
-          }
+        const rawSteps = [
+          ...(Array.isArray(hit.path_names) ? hit.path_names : []),
+          ...(Array.isArray(hit.relation_path) ? hit.relation_path : []),
+        ];
+        for (const step of rawSteps) {
+          const cleanName = extractEntityNameFromStep(String(step));
+          const match = clients.find((c) => c.legalName === cleanName);
+          if (match) ids.add(match.entityId);
         }
       }
     }
@@ -258,10 +308,12 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
         const isConflict = highlightedEntityIds.has(client.entityId);
         const isSelectedParty =
           client.entityId === clientEntityId || client.entityId === opponentEntityId;
+        const existingClientCase = activeClientCaseMap.get(client.entityId);
+        const existingOpponentCase = activeOpponentCaseMap.get(client.entityId);
 
         nodes.push({
           id: client.entityId,
-          position: { x: 24 + col * 245, y: currentY + subRow * 116 },
+          position: { x: 24 + col * 245, y: currentY + subRow * 124 },
           data: {
             label: (
               <div className="text-left">
@@ -273,32 +325,58 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
                     <span className="inline-block h-2 w-2 rounded-full bg-[#DF1B41] shrink-0" />
                   )}
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#697386]">
-                  <span className="truncate">{client.industry || client.entityType}</span>
-                  {client.entityId === clientEntityId && (
-                    <span className="rounded-full bg-[#EEF2FF] px-2 py-0.2 text-[10px] font-semibold text-[#4F46E5]">
-                      委托方
-                    </span>
-                  )}
-                  {client.entityId === opponentEntityId && (
-                    <span className="rounded-full bg-[#FDF6E7] px-2 py-0.2 text-[10px] font-semibold text-[#9A6B21]">
-                      相对方
-                    </span>
-                  )}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#697386]">
+                  <span className="truncate max-w-[100px]">{client.industry || client.entityType}</span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {existingClientCase && (
+                      <span
+                        title={`本所在办老客户（${existingClientCase.caseNo}）`}
+                        className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-1.5 py-0.2 text-[9.5px] font-semibold text-[#0E7C66]"
+                      >
+                        本所在办客户
+                      </span>
+                    )}
+                    {existingOpponentCase && !existingClientCase && (
+                      <span
+                        title={`本所在办案对手方（${existingOpponentCase.caseNo}）`}
+                        className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-1.5 py-0.2 text-[9.5px] font-semibold text-[#B91C1C]"
+                      >
+                        在办案对手
+                      </span>
+                    )}
+                    {client.entityId === clientEntityId && (
+                      <span className="rounded-full bg-[#EEF2FF] px-1.5 py-0.2 text-[9.5px] font-semibold text-[#4F46E5]">
+                        拟委托方
+                      </span>
+                    )}
+                    {client.entityId === opponentEntityId && (
+                      <span className="rounded-full bg-[#FDF6E7] px-1.5 py-0.2 text-[9.5px] font-semibold text-[#9A6B21]">
+                        拟相对方
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             ),
           },
           style: {
-            width: 220,
+            width: 224,
             padding: '10px 12px',
             borderRadius: 12,
-            background: isConflict ? '#FEF2F2' : isSelectedParty ? '#FFFDF8' : '#FFFFFF',
+            background: isConflict
+              ? '#FEF2F2'
+              : existingClientCase
+                ? '#F4FBF8'
+                : isSelectedParty
+                  ? '#FFFDF8'
+                  : '#FFFFFF',
             border: isConflict
               ? '2px solid #DF1B41'
-              : isSelectedParty
-                ? '1.5px solid #635BFF'
-                : '1px solid #E3E8EE',
+              : existingClientCase
+                ? '1.5px solid #10B981'
+                : isSelectedParty
+                  ? '1.5px solid #635BFF'
+                  : '1px solid #E3E8EE',
             boxShadow: isConflict
               ? '0 0 0 4px rgba(223, 27, 65, 0.12)'
               : '0 2px 6px rgba(10, 37, 64, 0.05)',
@@ -357,7 +435,16 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
     }
 
     return { rfNodes: nodes, rfEdges: edges };
-  }, [clients, relations, highlightedEntityIds, clientEntityId, opponentEntityId, intakeResult]);
+  }, [
+    clients,
+    relations,
+    highlightedEntityIds,
+    clientEntityId,
+    opponentEntityId,
+    intakeResult,
+    activeClientCaseMap,
+    activeOpponentCaseMap,
+  ]);
 
   const displayedClients = searchResults ?? clients;
   const guide = DEFENSE_GUIDES.conflicts;
@@ -430,7 +517,11 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
                 <Building2 className="h-4.5 w-4.5 text-[#635BFF]" />
                 <CardTitle>全所客户股权与关联方穿透图谱</CardTitle>
               </div>
-              <div className="flex items-center gap-4 text-xs text-[#697386]">
+              <div className="flex flex-wrap items-center gap-3.5 text-xs text-[#697386]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
+                  本所在办客户
+                </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#DF1B41]" />
                   冲突穿透路径
@@ -441,7 +532,7 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
                 </span>
               </div>
             </CardHeader>
-            <div className="h-[540px] w-full bg-[#F9FBFD]">
+            <div className="h-[460px] w-full bg-[#F9FBFD]">
               <ReactFlow
                 nodes={rfNodes}
                 edges={rfEdges}
@@ -452,6 +543,44 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
                 <Background color="#CBD5E1" gap={22} size={1} />
                 <Controls showInteractive={false} />
               </ReactFlow>
+            </div>
+            {/* Active Case Baseline Strip (strictly RLS-visible!) */}
+            <div className="border-t border-[#EEF2F6] bg-[#F9FBFD] px-5 py-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#425466]">
+                <span>当前律师可见在办案件（利益冲突比对基准 · 受 RLS 隔离）</span>
+                <span className="font-normal text-[#8792A2]">
+                  立项时存储过程将同时扫描全所含绝密案并自动脱敏
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {goldenVisibleCases.map((cs) => (
+                  <div
+                    key={cs.caseId}
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E3E8EE] bg-white px-3 py-1.5 text-xs"
+                  >
+                    <span className="font-data font-semibold text-[#0A2540]">{cs.caseNo}</span>
+                    {cs.isConfidential && <Badge variant="crimson">绝密</Badge>}
+                    <span className="text-[#425466]">
+                      本所代理{' '}
+                      <strong className="text-[#0E7C66]">{cs.clientName}</strong>
+                      {cs.opponentName && (
+                        <>
+                          {' '}
+                          诉 <strong className="text-[#B91C1C]">{cs.opponentName}</strong>
+                        </>
+                      )}
+                    </span>
+                    <span className="text-[11px] text-[#8792A2] truncate max-w-[260px]">
+                      （{cs.title}）
+                    </span>
+                  </div>
+                ))}
+                {goldenVisibleCases.length === 0 && (
+                  <div className="text-xs text-[#8792A2]">
+                    当前角色下暂无可见在办案（绝密案已由 PostgreSQL RLS 隐藏，冲突核查仍由内核脱敏校验）
+                  </div>
+                )}
+              </div>
             </div>
           </Card>
 
@@ -603,26 +732,48 @@ export function CasesConflictPage({ onOpenCaseWorkspace, onNavigate }: CasesConf
 
                   {conflictHits.length > 0 && (
                     <div className="space-y-2">
-                      {conflictHits.map((hit, i) => (
-                        <div
-                          key={i}
-                          className="rounded-lg border border-[#FECACA] bg-white p-3 text-xs text-[#7F1D1D] space-y-1"
-                        >
-                          <div className="flex flex-wrap items-center gap-2 font-semibold">
-                            <span>冲突在办案：{hit.existing_case_no || '关联案件'}</span>
-                            <span>·</span>
-                            <span>{hit.existing_case_title || JSON.stringify(hit)}</span>
-                            {hit.is_confidential && (
-                              <Badge variant="crimson">保密墙已脱敏</Badge>
+                      {conflictHits.map((hit, i) => {
+                        const hitCaseNo = hit.conflict_case_no || hit.existing_case_no || '关联案件';
+                        const hitTitle = hit.case_title || hit.existing_case_title || '';
+                        const hitReason = hit.reason || hit.conflict_reason;
+                        const isRedacted =
+                          Boolean(hit.is_confidential) || hitTitle.includes('脱敏');
+                        const steps = Array.isArray(hit.relation_path)
+                          ? hit.relation_path.map((s) => formatRelationStep(String(s)))
+                          : Array.isArray(hit.path_names)
+                            ? hit.path_names.map((s) => String(s))
+                            : [];
+                        return (
+                          <div
+                            key={i}
+                            className="rounded-lg border border-[#FECACA] bg-white p-3 text-xs text-[#7F1D1D] space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-2 font-semibold">
+                              <span>冲突在办案：{hitCaseNo}</span>
+                              {hitTitle && (
+                                <>
+                                  <span>·</span>
+                                  <span>{hitTitle}</span>
+                                </>
+                              )}
+                              {isRedacted && <Badge variant="crimson">保密墙已脱敏</Badge>}
+                            </div>
+                            <div className="text-[#991B1B]">
+                              拦截原因：{conflictReasonLabel(hitReason)}
+                              {typeof hit.hop_depth === 'number' && (
+                                <span className="ml-1.5 font-data text-[11px] text-[#B91C1C]">
+                                  （穿透深度 {hit.hop_depth} 跳）
+                                </span>
+                              )}
+                            </div>
+                            {steps.length > 0 && (
+                              <div className="rounded-md bg-[#FEF2F2] px-2.5 py-1.5 font-data text-[11px] text-[#991B1B]">
+                                股权穿透链路：{steps.join('  →  ')}
+                              </div>
                             )}
                           </div>
-                          {Array.isArray(hit.path_names) && hit.path_names.length > 0 && (
-                            <div className="text-[#991B1B]">
-                              股权穿透路径：{hit.path_names.join(' → ')}
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

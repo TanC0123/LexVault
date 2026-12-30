@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Stripe-inspired 3D volumetric flowing silk ribbon sweeping diagonally down the right side.
- * Rendered at 60fps on high-DPI HTML5 Canvas using layered twisted Bézier ribbons with
- * indigo-violet -> sky -> warm amber-gold -> luminous rose-pink specular gradients.
+ * 灵感源自 Stripe 首页的 3D 立体流动丝绸彩带，沿画面右侧呈对角线倾泻而下。
+ * 基于高 DPI HTML5 Canvas 以 60fps 渲染多层扭转贝塞尔丝带束，
+ * 呈现靛紫 → 天蓝 → 暖琥珀金 → 亮玫粉的多段镜面高光渐变。
  */
 export function HeroSilkRibbon() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -45,7 +45,7 @@ export function HeroSilkRibbon() {
       const t = reducedMotion ? 0 : timeMs * 0.00055;
       ctx.clearRect(0, 0, width, height);
 
-      // Soft ambient glow behind the silk ribbon
+      // 丝绸彩带背后的柔和环境氛围光晕
       const glow = ctx.createRadialGradient(
         width * 0.72,
         height * 0.42,
@@ -61,17 +61,17 @@ export function HeroSilkRibbon() {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
 
-      // Render volumetric twisted silk ribbon as 46 finely layered luminous strands
+      // 将 3D 立体扭转丝绸彩带拆分为 46 条精细分层叠加的发光丝束进行渲染
       const steps = 64;
       for (let s = 0; s < strandCount; s++) {
-        const u = s / (strandCount - 1); // 0..1 across ribbon width
-        const centered = u - 0.5; // -0.5..0.5
+        const u = s / (strandCount - 1); // 横跨彩带宽度的归一化位置（0..1）
+        const centered = u - 0.5; // 相对彩带中心轴的对称偏移（-0.5..0.5）
 
         ctx.beginPath();
         for (let i = 0; i <= steps; i++) {
-          const p = i / steps; // 0 (top-center) -> 1 (bottom-right)
+          const p = i / steps; // 沿路径进度：0（中上部起点）→ 1（右下部终点）
 
-          // Primary sweeping diagonal spine from top-center-right curving smoothly to bottom-right
+          // 主干对角线脊柱：从中偏右上方平滑弯曲延伸至右下方
           const baseX =
             width * (0.42 + p * 0.52) +
             Math.sin(p * Math.PI * 1.45 + t * 1.15 - scrollFactor * 0.8) * width * 0.095;
@@ -79,15 +79,15 @@ export function HeroSilkRibbon() {
             height * (-0.08 + p * 1.18) +
             Math.cos(p * Math.PI * 1.1 + t * 0.8) * height * 0.03;
 
-          // 3D ribbon twist: ribbon rotates smoothly along its length so strands fold over each other
+          // 3D 丝带扭转计算：彩带沿长度方向平滑旋转，使各丝束相互交叠翻转
           const twistAngle = p * Math.PI * 1.35 + t * 0.95 + scrollFactor * 0.65;
           const ribbonHalfWidth = width * (0.145 + 0.055 * Math.sin(p * Math.PI));
 
-          // Project twisted 3D offset onto 2D plane
+          // 将扭转后的 3D 横向偏移投影到 2D 画布平面
           const offsetX = Math.cos(twistAngle) * centered * ribbonHalfWidth * 1.55;
           const offsetY = Math.sin(twistAngle) * centered * ribbonHalfWidth * 0.42;
 
-          // Gentle silk flutter ripple
+          // 轻柔的丝绸飘动波纹扰动
           const ripple = Math.sin(p * 7.0 - t * 2.1 + u * 4.5) * 7;
 
           const x = baseX + offsetX + ripple;
@@ -97,7 +97,7 @@ export function HeroSilkRibbon() {
           else ctx.lineTo(x, y);
         }
 
-        // Rich multi-stop silk gradient per strand (Sky -> Violet -> Rose -> Warm Amber Gold)
+        // 为每条丝束配置丰富的多色标丝绸渐变（天蓝 → 靛紫 → 玫红 → 暖琥珀金）
         const grad = ctx.createLinearGradient(width * 0.34, 0, width * 0.98, height);
         if (u < 0.28) {
           grad.addColorStop(0, 'rgba(99, 179, 237, 0.55)');
@@ -116,7 +116,7 @@ export function HeroSilkRibbon() {
           grad.addColorStop(1, 'rgba(99, 91, 255, 0.52)');
         }
 
-        // Specular highlight in the center of the ribbon gives true 3D silk sheen
+        // 彩带中轴区域的镜面高光加权，呈现真实的 3D 丝绸光泽质感
         const sheen = 1 - Math.abs(centered) * 1.4;
         ctx.strokeStyle = grad;
         ctx.lineWidth = Math.max(2.2, (width / 170) * (0.7 + sheen * 0.55));
@@ -125,7 +125,7 @@ export function HeroSilkRibbon() {
         ctx.stroke();
       }
 
-      // Crisp luminous silk specular highlight spine
+      // 清晰明亮的丝绸中轴高光脊线
       ctx.globalAlpha = 0.45;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {

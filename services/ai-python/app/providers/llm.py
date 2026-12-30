@@ -1,7 +1,7 @@
-"""Unified LLM Provider abstraction: OpenAI-compatible API, local Ollama, and grounded fallback.
+"""统一大语言模型（LLM）提供方抽象层：支持 OpenAI 兼容 API、本地 Ollama 与有据可查的确定性兜底引擎。
 
-Supports streaming SSE generation and Pydantic-validated Structured Outputs with retry
-(mitigating Risk R06 JSON drift and Risk R08 offline / API timeout resilience).
+支持 SSE 流式生成及带自动重试的 Pydantic 校验结构化输出
+（用于缓释风险 R06 的 JSON 结构漂移，以及风险 R08 的离线/API 超时高可用保障）。
 """
 
 from __future__ import annotations
@@ -44,19 +44,19 @@ def _strip_json_fences(raw: str) -> str:
 
 
 def _estimate_tokens(text: str) -> int:
-    # Reasonable approximation for mixed Chinese/English legal text
+    # 面向中英混合法律文本的合理 Token 数量近似估算
     return max(1, int(len(text) * 0.65))
 
 
 class LLMClient:
-    """Environment-switchable LLM gateway with streaming, structured output retry, and grounded fallback."""
+    """支持环境变量动态切换的 LLM 网关，具备流式输出、结构化输出自动纠错重试与确定性兜底能力。"""
 
     def __init__(self, settings: Optional[Settings] = None) -> None:
         self._settings = settings or get_settings()
 
     @property
     def active_backend(self) -> tuple[str, str, str, str]:
-        """Returns (mode, base_url, api_key, model_name)."""
+        """返回四元组 `(mode, base_url, api_key, model_name)`。"""
         cfg = self._settings
         if cfg.llm_provider == "mock":
             return ("mock", "", "", "lexvault-grounded-fallback")
@@ -67,7 +67,7 @@ class LLMClient:
                 "ollama",
                 cfg.llm_fallback_ollama_model,
             )
-        # openai_compatible
+        # OpenAI 兼容接口模式（openai_compatible）
         if cfg.llm_api_key.strip() in _PLACEHOLDER_KEYS:
             return ("mock", "", "", "lexvault-grounded-fallback")
         return (
@@ -90,7 +90,7 @@ class LLMClient:
         citations: list[CitationItem],
         rls_blocked_notice: Optional[str] = None,
     ) -> AsyncIterator[tuple[str, Optional[LLMGenerationResult]]]:
-        """Yields `(delta_text, None)` chunks followed by `("", final_result)`."""
+        """逐块产出 `(delta_text, None)` 增量文本，最终产出 `("", final_result)` 完整生成结果。"""
         mode, base_url, api_key, model = self.active_backend
         system_prompt, user_prompt = self._build_rag_prompts(
             query=query,
@@ -130,14 +130,14 @@ class LLMClient:
                     exc,
                 )
 
-        # Grounded deterministic legal synthesizer (zero hallucination, strict citations)
+        # 有据可查的确定性法律综合回答引擎（零幻觉，严格遵循证据角标）
         synthesized = self._synthesize_grounded_rag_answer(
             query=query,
             as_of_date=as_of_date,
             citations=citations,
             rls_blocked_notice=rls_blocked_notice,
         )
-        # Stream smoothly in small natural chunks for SSE UI responsiveness
+        # 按自然小片段平滑流式输出，保障前端 SSE 交互响应流畅度
         step = 18
         for i in range(0, len(synthesized), step):
             yield (synthesized[i : i + step], None)
@@ -179,7 +179,7 @@ class LLMClient:
         user_prompt: str,
         response_model: type[ModelT],
     ) -> Optional[tuple[ModelT, str, int, int]]:
-        """Call remote LLM with JSON schema instructions + 1 automatic corrective retry on ValidationError."""
+        """附带 JSON Schema 指令调用远程 LLM，在发生 ValidationError 时自动执行 1 次纠错重试。"""
         mode, base_url, api_key, model = self.active_backend
         if mode not in {"openai_compatible", "ollama"}:
             return None
@@ -358,7 +358,7 @@ class LLMClient:
                 lines.append(f"- **[{item.citation_label}]**：{snippet}")
             lines.append("")
 
-        # Concise actionable legal synthesis
+        # 简明可落地的法律实务审理建议综合生成
         lines.append("#### 实务审理建议")
         combined_text = " ".join(c.content for c in citations)
         if "45%" in combined_text or "过分高于" in combined_text:

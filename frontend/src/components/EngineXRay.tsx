@@ -250,12 +250,12 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
         open ? (tallMode ? 'h-[520px]' : 'h-[390px]') : 'h-12',
       )}
     >
-      {/* Subtle brand top hairline when expanded */}
+      {/* 面板展开时顶部显示的细腻品牌渐变细线 */}
       {open && (
         <div className="pointer-events-none h-[2px] w-full shrink-0 bg-gradient-to-r from-[#5469D4] via-[#38BDF8] to-[#C6923A]" />
       )}
 
-      {/* Persistent Editorial Status Bar (always clear & readable for live defense) */}
+      {/* 常驻编辑风状态栏（在答辩现场演示中始终保持清晰可读） */}
       <div className="mx-auto flex h-12 w-full max-w-[1380px] shrink-0 items-center justify-between gap-4 px-5 sm:px-8">
         <button
           type="button"
@@ -272,7 +272,7 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
           </span>
         </button>
 
-        {/* Human-Readable Live Ticker of Latest Operation */}
+        {/* 最新业务操作的人类可读实时播报条 */}
         {latest && latestNarration ? (
           <button
             type="button"
@@ -302,7 +302,7 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
           </div>
         )}
 
-        {/* Right Controls */}
+        {/* 右侧控制按钮区 */}
         <div className="flex items-center gap-1.5 shrink-0">
           {open && (
             <>
@@ -368,11 +368,11 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
         </div>
       </div>
 
-      {/* Expanded Editorial Dual-Pane Explanation & SQL Inspector */}
+      {/* 展开后的编辑风双栏引擎解说与 SQL 检查器 */}
       {open && (
         <div className="flex-1 min-h-0 border-t border-[#EEF2F6] bg-[#F9FBFD]">
           <div className="mx-auto grid h-full max-w-[1380px] grid-cols-1 lg:grid-cols-12">
-            {/* Left: Clean Chronological Operation Feed */}
+            {/* 左侧：按时间顺序排列的清爽业务操作流列表 */}
             <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E3E8EE] bg-white overflow-y-auto lex-scroll divide-y divide-[#F1F5F9]">
               {filtered.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center p-8 text-center text-xs leading-relaxed text-[#697386]">
@@ -450,11 +450,11 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
               )}
             </div>
 
-            {/* Right: Richly Annotated Defense-Ready Detail View */}
+            {/* 右侧：带详尽中文注解的答辩级详情视图 */}
             <div className="lg:col-span-8 overflow-y-auto lex-scroll p-5 sm:p-6 space-y-4">
               {activeEntry && activeNarration ? (
                 <>
-                  {/* 1. Plain-Chinese Presenter Narration Callout */}
+                  {/* 1. 面向答辩演讲者的白话中文解说卡片 */}
                   <div className="rounded-xl border border-[#D8E0FF] bg-gradient-to-r from-[#F5F7FF] via-white to-[#FDF9F0] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -474,7 +474,7 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
                     </p>
                   </div>
 
-                  {/* 2. Three Clear Structured Telemetry Cards */}
+                  {/* 2. 三张清晰的结构化遥测指标卡片 */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="rounded-xl border border-[#E3E8EE] bg-white p-3.5">
                       <div className="flex items-center gap-1.5 text-xs font-medium text-[#697386]">
@@ -524,7 +524,7 @@ export function EngineXRay({ open, onToggle }: EngineXRayProps) {
                     </div>
                   </div>
 
-                  {/* 3. Clean Light-Slate SQL & Index Explanation Card */}
+                  {/* 3. 清爽浅灰岩色风格的 SQL 与索引路径说明卡片 */}
                   <div className="rounded-xl border border-[#E3E8EE] bg-white overflow-hidden">
                     <div className="flex items-center justify-between border-b border-[#EEF2F6] bg-[#F6F9FC] px-4 py-2.5">
                       <span className="flex items-center gap-2 text-xs font-semibold text-[#0A2540]">

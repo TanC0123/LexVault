@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-LexVault L4 Offline Legal RAG & RLS Firewall Evaluation Harness (60 Questions)
+LexVault L4 离线法律 RAG 与 RLS 防火墙评测框架（60 题测试集）
 
-Evaluates 4 retrieval strategies strictly under `lexvault_app` + `SET LOCAL` RLS:
-  1. `fts_only`          : PostgreSQL GIN `to_tsvector('simple', ...)` only
-  2. `vector_only`       : PostgreSQL `pgvector` HNSW cosine (`hnsw.iterative_scan = strict_order`) only
-  3. `hybrid_rrf`        : Single-SQL `hybrid_legal_search()` (FTS + HNSW + Temporal daterange + RRF)
-  4. `hybrid_rrf_rerank` : `hybrid_legal_search()` + LexVault domain Reranker
+严格在非特权业务账号 `lexvault_app` 与事务内 `SET LOCAL` 行级安全策略（RLS）约束下，
+对比评测以下 4 种法律检索策略：
+  1. `fts_only`          ：仅使用 PostgreSQL GIN 倒排索引 `to_tsvector('simple', ...)` 全文检索
+  2. `vector_only`       ：仅使用 PostgreSQL `pgvector` HNSW 余弦相似度向量检索（开启 `hnsw.iterative_scan = strict_order`）
+  3. `hybrid_rrf`        ：单条 SQL 内核函数 `hybrid_legal_search()`（全文检索 FTS + HNSW 向量 + daterange 时态法条过滤 + RRF 倒数排名融合）
+  4. `hybrid_rrf_rerank`：`hybrid_legal_search()` + LexVault 法律领域重排器（Reranker）
 
-Also benchmarks Redis Semantic Cache (cold MISS vs exact HIT vs semantic neighbor HIT)
-and writes structured JSON results to `benchmarks/results/rag_eval_report.json`.
+同时压测 Redis 语义缓存性能（冷启动未命中 Cold MISS、完全一致精准命中 Exact HIT 与改写问法语义近邻命中 Semantic Neighbor HIT），
+并将结构化 JSON 评测报告输出至 `benchmarks/results/rag_eval_report.json`。
 """
 
 from __future__ import annotations
@@ -357,7 +358,7 @@ async def run_evaluation(
                 "by_category": cat_summary,
             }
 
-        # --- Redis Semantic Cache Benchmark (cold vs exact hit vs paraphrased semantic hit) ---
+        # --- Redis 语义缓存基准测试（冷启动未命中 vs 完全匹配精准命中 vs 同义改写语义近邻命中） ---
         await cache.clear_all()
         partner = LAWYERS["PARTNER"]
         cache_queries = [

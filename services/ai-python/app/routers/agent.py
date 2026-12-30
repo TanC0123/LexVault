@@ -1,4 +1,4 @@
-"""FastAPI routers for Case Review Agent (PG Checkpoints + HITL Proposals)."""
+"""案件审查 Agent（PostgreSQL 检查点持久化 + HITL 待审批提案）FastAPI 路由。"""
 
 from __future__ import annotations
 

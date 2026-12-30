@@ -1,24 +1,23 @@
 -- ==============================================================================
--- V010: Database Kernel Security, RLS Privilege Hardening & KPI Correctness
+-- V010：数据库内核安全加固、RLS 权限收紧与 KPI 聚合正确性修正
 --
--- Fixes:
---   1. Closes RLS privilege escalation on `case_members` (prevents unauthorized
---      associates / risk officers from self-enrolling into confidential cases).
---   2. Tightens `time_entries` RLS so non-member Partners/Admins cannot read or
---      insert time entries belonging to confidential cases.
---   3. Enforces fail-closed RLS context check inside SECURITY DEFINER
---      `sp_check_and_create_case_conflict_safe()`, handles NULL opponent lock
---      key safely, and enforces `valid_from <= CURRENT_DATE` on equity edges.
---   4. Enforces `cases` Chinese Wall visibility & tenant-scoped idempotency
---      inside `sp_allocate_payment()` and `sp_reverse_payment()`, plus VOID /
---      negative balance guards.
---   5. Fixes silent ~33x understatement bug in `mv_firm_kpi_summary` caused by
---      `SUM(DISTINCT ba.contract_amount)` collapsing equal contract amounts.
---   6. Fixes dead row-count placeholder in `sp_reset_demo_sandbox()`.
+-- 修复项清单：
+--   1. 封堵 `case_members` 上的 RLS 自我提权漏洞（防止未授权的执业律师或风控合规官
+--      自行将本人加入绝密案件成员表）。
+--   2. 收紧 `time_entries` 的 RLS 策略，禁止非案件成员的合伙人/管理员读取或写入
+--      属于绝密案件的工时记录。
+--   3. 在 SECURITY DEFINER 存储过程 `sp_check_and_create_case_conflict_safe()` 内部
+--      强制执行默认拒绝（Fail-Closed）的 RLS 上下文检查，安全处理对手方为 NULL 时的
+--      咨询锁键，并对股权关联边强制校验 `valid_from <= CURRENT_DATE` 生效起始日。
+--   4. 在 `sp_allocate_payment()` 与 `sp_reverse_payment()` 中强制校验 `cases`
+--      保密墙可见性与租户级幂等隔离，并补充作废账单（VOID）及负余额下溢防护。
+--   5. 修复 `mv_firm_kpi_summary` 中因 `SUM(DISTINCT ba.contract_amount)` 将等额
+--      合同金额去重合并而导致的静默低估约 33 倍（~33x）的统计缺陷。
+--   6. 修复 `sp_reset_demo_sandbox()` 中无效的删除行数统计占位符。
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. Non-recursive SECURITY DEFINER helpers for strict Chinese Wall policies
+-- 1. 用于严格保密墙（Chinese Wall）策略的非递归 SECURITY DEFINER 辅助函数
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION app_can_manage_case_members(p_case_id UUID)
 RETURNS BOOLEAN
@@ -71,7 +70,7 @@ $$;
 GRANT EXECUTE ON FUNCTION app_can_manage_case_members(UUID) TO lexvault_app;
 GRANT EXECUTE ON FUNCTION app_is_case_non_confidential(UUID) TO lexvault_app;
 
--- Replace overly permissive `rls_case_members_write` with strict per-command policies
+-- 使用按 DML 操作细分的严格策略替换过于宽松的 `rls_case_members_write`
 DROP POLICY IF EXISTS rls_case_members_write ON case_members;
 DROP POLICY IF EXISTS rls_case_members_insert ON case_members;
 DROP POLICY IF EXISTS rls_case_members_update ON case_members;
@@ -103,7 +102,7 @@ USING (
 );
 
 -- ------------------------------------------------------------------------------
--- 2. Tighten `time_entries` RLS against non-member confidential access
+-- 2. 收紧 `time_entries` 的 RLS 策略，阻断非案件成员越权访问绝密案件工时
 -- ------------------------------------------------------------------------------
 DROP POLICY IF EXISTS rls_time_entries_wall ON time_entries;
 
@@ -138,7 +137,7 @@ WITH CHECK (
 );
 
 -- ------------------------------------------------------------------------------
--- 3. Harden `sp_check_and_create_case_conflict_safe()` (Fail-Closed + valid_from)
+-- 3. 加固 `sp_check_and_create_case_conflict_safe()`（默认拒绝 Fail-Closed + valid_from 生效日校验）
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_check_and_create_case_conflict_safe(
     p_firm_id            UUID,
@@ -169,7 +168,7 @@ DECLARE
     v_ctx_lawyer     UUID;
     v_opp_key        TEXT;
 BEGIN
-    -- Fail-Closed context enforcement for runtime app role `lexvault_app`
+    -- 对运行时应用角色 `lexvault_app` 强制执行默认拒绝（Fail-Closed）的会话上下文校验
     v_ctx_firm := app_current_firm_id();
     v_ctx_lawyer := app_current_lawyer_id();
     IF session_user = 'lexvault_app' AND (v_ctx_firm IS NULL OR v_ctx_lawyer IS NULL) THEN
@@ -183,7 +182,7 @@ BEGIN
         RAISE EXCEPTION 'SECURITY_VIOLATION: Lawyer context mismatch.' USING ERRCODE = '42501';
     END IF;
 
-    -- Canonical pair advisory transaction lock (NULL-safe if opponent is omitted)
+    -- 规范化实体对事务级咨询锁（若对手方为空则做 NULL 安全兜底）
     v_opp_key := COALESCE(p_opponent_entity_id::text, 'NONE');
     v_lock_key := hashtextextended(
         p_firm_id::text || ':' ||
@@ -193,7 +192,7 @@ BEGIN
     );
     PERFORM pg_advisory_xact_lock(v_lock_key);
 
-    -- Bidirectional 3-hop equity/affiliate traversal with cycle & validity window protection
+    -- 双向 3 跳股权/关联方递归穿透查询，具备防环路与有效期窗口（valid_from/valid_to）保护
     WITH RECURSIVE opp_graph(entity_id, depth, path_ids, path_names) AS (
         SELECT
             c.entity_id,
@@ -347,7 +346,7 @@ $$;
 GRANT EXECUTE ON FUNCTION sp_check_and_create_case_conflict_safe(UUID, UUID, VARCHAR, VARCHAR, VARCHAR, UUID, UUID, BOOLEAN) TO lexvault_app;
 
 -- ------------------------------------------------------------------------------
--- 4. Harden `sp_allocate_payment()` & `sp_reverse_payment()` with RLS Case Check
+-- 4. 为 `sp_allocate_payment()` 与 `sp_reverse_payment()` 增加 RLS 案件可见性校验加固
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_allocate_payment(
     p_firm_id         UUID,
@@ -391,7 +390,7 @@ BEGIN
         RAISE EXCEPTION 'INVALID_AMOUNT: Payment amount must be positive.' USING ERRCODE = '22023';
     END IF;
 
-    -- Row-level exclusive lock on target invoice FIRST so concurrent idempotency & overpayment serialize cleanly
+    -- 优先对目标应收账单加行级排他锁（FOR UPDATE），确保并发幂等重试与超额核销校验有序串行化
     SELECT fi.invoice_id, fi.firm_id, fi.case_id, fi.total_amount, fi.paid_amount, fi.status
     INTO v_invoice
     FROM fee_invoices fi
@@ -404,13 +403,13 @@ BEGIN
             USING ERRCODE = 'P0002';
     END IF;
 
-    -- SECURITY INVOKER query against RLS-protected `cases` enforces Chinese Wall
+    -- 通过 SECURITY INVOKER 查询受 RLS 保护的 `cases` 表，内核级强制执行保密墙（Chinese Wall）
     IF NOT EXISTS (SELECT 1 FROM cases c WHERE c.case_id = v_invoice.case_id) THEN
         RAISE EXCEPTION 'CASE_ACCESS_DENIED: Invoice belongs to a case hidden by PostgreSQL RLS Chinese Wall.'
             USING ERRCODE = '42501';
     END IF;
 
-    -- Tenant-scoped idempotency check (after row lock -> concurrent same-key retries return cleanly)
+    -- 租户级幂等性校验（置于行锁之后 -> 并发同幂等键重试可干净返回已有流水）
     SELECT pl.ledger_id INTO v_existing_ledger
     FROM payment_ledger pl
     WHERE pl.firm_id = p_firm_id
@@ -537,8 +536,8 @@ BEGIN
         RAISE EXCEPTION 'INVOICE_VOID: Cannot reverse payment on a VOID invoice.' USING ERRCODE = 'P0001';
     END IF;
 
-    -- Insert negative red-ink reversal FIRST so partial unique index (`uq_payment_ledger_single_reversal`)
-    -- raises UniqueViolation (23505) on duplicate reversal attempts before balance checks.
+    -- 先插入负金额红冲流水，确保部分唯一索引（`uq_payment_ledger_single_reversal`）
+    -- 在余额校验前即对重复红冲请求抛出唯一约束冲突异常（UniqueViolation，SQLSTATE 23505）。
     INSERT INTO payment_ledger (
         firm_id, case_id, idempotency_key,
         entry_type, amount, ref_ledger_id,
@@ -578,7 +577,7 @@ GRANT EXECUTE ON FUNCTION sp_allocate_payment(UUID, UUID, NUMERIC, VARCHAR, UUID
 GRANT EXECUTE ON FUNCTION sp_reverse_payment(UUID, UUID, VARCHAR, UUID, TEXT) TO lexvault_app;
 
 -- ------------------------------------------------------------------------------
--- 5. Fix `mv_firm_kpi_summary` SUM(DISTINCT) 33x Contract Understatement Bug
+-- 5. 修复 `mv_firm_kpi_summary` 中 SUM(DISTINCT) 导致合同总额低估约 33 倍的缺陷
 -- ------------------------------------------------------------------------------
 DROP MATERIALIZED VIEW IF EXISTS mv_firm_kpi_summary;
 
@@ -654,7 +653,7 @@ GRANT SELECT ON mv_firm_kpi_summary TO lexvault_app;
 COMMENT ON MATERIALIZED VIEW mv_firm_kpi_summary IS '律所合伙人创收/回款/工时/AI 成本聚合看板（V010 修正合同总额预聚合，支持 CONCURRENTLY 无锁刷新）';
 
 -- ------------------------------------------------------------------------------
--- 6. Clean up dead row-count placeholder in `sp_reset_demo_sandbox()`
+-- 6. 清理 `sp_reset_demo_sandbox()` 中无效的删除行数统计占位符
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_reset_demo_sandbox()
 RETURNS JSONB
@@ -812,7 +811,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 7. Extend audit_trace_logs event_category CHECK to distinguish baseline probes
+-- 7. 扩展 audit_trace_logs 的 event_category CHECK 约束，以区分基线探测事件
 -- ------------------------------------------------------------------------------
 ALTER TABLE audit_trace_logs
     DROP CONSTRAINT IF EXISTS audit_trace_logs_event_category_check;

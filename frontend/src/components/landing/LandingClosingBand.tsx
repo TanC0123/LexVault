@@ -6,12 +6,12 @@ interface LandingClosingBandProps {
 }
 
 /**
- * Stripe Screenshot-7 inspired spacious editorial quote + crisp midnight closing band.
+ * 灵感源自 Stripe 参考图 7 的宽敞编辑风引言区与深午夜蓝收尾横幅。
  */
 export function LandingClosingBand({ onGoLogin, onGoBenchmarks }: LandingClosingBandProps) {
   return (
     <div className="relative z-10">
-      {/* Spacious White Editorial Pillars + Authoritative Quote */}
+      {/* 宽敞纯白编辑风核心支柱 + 权威架构引言区 */}
       <section className="bg-white py-20 lg:py-28 border-t border-[#EEF2F6]">
         <div className="mx-auto max-w-[1240px] px-6 sm:px-10 space-y-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
@@ -45,7 +45,7 @@ export function LandingClosingBand({ onGoLogin, onGoBenchmarks }: LandingClosing
             })}
           </div>
 
-          {/* Centered Keynote Quote */}
+          {/* 居中主旨引言 */}
           <div className="mx-auto max-w-3xl text-center space-y-5 py-6">
             <blockquote className="font-legal text-xl sm:text-2xl leading-[1.7] text-[#425466]">
               “真正面向律师事务所的核心系统，必须同时守住两条底线：前台像现代企业工作台一样从容清晰，后台由数据库内核以数学般的严谨保证零冲突、零篡改、零泄密。”
@@ -57,7 +57,7 @@ export function LandingClosingBand({ onGoLogin, onGoBenchmarks }: LandingClosing
         </div>
       </section>
 
-      {/* Crisp Deep Midnight Closing Band (exact Screenshot-7 Keynote finale) */}
+      {/* 利落深午夜蓝收尾横幅（精确复刻参考图 7 发布会终幕质感） */}
       <section className="bg-[#0A2540] text-white py-20 lg:py-24">
         <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
           <div className="max-w-3xl space-y-6">

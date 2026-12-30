@@ -34,8 +34,8 @@ interface CaseWorkspacePageProps {
 }
 
 /**
- * Focused Temporal Legal RAG & Dossier Reader Page (Page 3 of 7).
- * Cleanly separated from HITL Agent Review so both pages stay spacious and calm.
+ * 聚焦式时态法律 RAG 与卷宗原文阅读页面（工作台 7 页中的第 3 页）。
+ * 与 HITL 人工审批审查页清晰拆分，确保两个工作区都保持宽敞从容的视觉节奏。
  */
 export function CaseWorkspacePage({
   selectedCaseId,
@@ -62,7 +62,7 @@ export function CaseWorkspacePage({
   const [messages, setMessages] = useState<WorkspaceChatMessage[]>([]);
   const [streaming, setStreaming] = useState<boolean>(false);
 
-  // Upload Document Modal
+  // 文书上传与版本升级弹窗状态
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadCategory, setUploadCategory] = useState('CONTRACT');

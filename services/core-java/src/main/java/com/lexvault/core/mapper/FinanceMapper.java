@@ -14,7 +14,7 @@ import java.util.UUID;
 @Mapper
 public interface FinanceMapper {
 
-    // --- Time Entries (RLS enabled) ---
+    // --- 工时记录（已启用 RLS 行级安全保护） ---
 
     @Select("""
             SELECT te.entry_id, te.firm_id, te.case_id, te.lawyer_id,
@@ -88,7 +88,7 @@ public interface FinanceMapper {
             """)
     int markTimeEntryBilled(@Param("entryId") UUID entryId, @Param("caseId") UUID caseId);
 
-    // --- Billing Agreements (enforces cases RLS Chinese Wall via JOIN) ---
+    // --- 计费协议（通过 JOIN cases 表强制继承 RLS 保密墙隔离策略） ---
 
     @Select("""
             SELECT ba.agreement_id, ba.firm_id, ba.case_id, ba.billing_mode, ba.contract_amount,
@@ -123,7 +123,7 @@ public interface FinanceMapper {
             @Param("signedAt") LocalDate signedAt
     );
 
-    // --- Fee Invoices ---
+    // --- 律师费账单 / 发票 ---
 
     @Select("""
             SELECT fi.invoice_id, fi.firm_id, fi.case_id,
@@ -171,7 +171,7 @@ public interface FinanceMapper {
             @Param("dueDate") LocalDate dueDate
     );
 
-    // --- Stored Procedures: Payment Allocation & Red-Ink Reversal ---
+    // --- 存储过程：回款核销分配与红字冲正 ---
 
     @Select("""
             SELECT ledger_id, invoice_status, new_paid_amount, was_idempotent
@@ -222,7 +222,7 @@ public interface FinanceMapper {
             @Param("caseId") UUID caseId
     );
 
-    // --- Lock-Free Materialized View KPI + Realtime Firm Summary ---
+    // --- 无锁物化视图 KPI 统计与律所实时财务汇总 ---
 
     @Select("""
             SELECT firm_id, lawyer_id, lawyer_name, department,

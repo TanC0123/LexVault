@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Generate the official university template-compliant Course Design Report DOCX:
-  Input template : 数据库应用系统课设报告（含任务书）模板2026.docx
-  Output report  : 数据库应用系统课设报告_谭超_241210400309_LexVault.docx
+"""生成严格符合高校官方 2026 模板规范的课程设计报告 DOCX 文档：
+  输入模板：数据库应用系统课设报告（含任务书）模板2026.docx
+  输出报告：数据库应用系统课设报告_谭超_241210400309_LexVault.docx
 
-Strictly preserves the official cover page (logo, title, student info, advisor)
-and Task Assignment Sheet (Table T0), fixes the cover date typo (2024->2026),
-removes all blue/red template instructional hints, inserts an auto-updating TOC
-and Arabic footer page numbers, and populates all 8 required chapters with:
-  - 22-table live-exported 5-column data dictionary (exact template Table 1.1 format)
-  - Standard DFD, Chen E-R (3 elements), Functional Module, UML Sequence, UI figures
-  - Real SQL (DDL, RLS, Views, Stored Procedures, Triggers, V008 tuning) & Java/Python/React excerpts
-  - L1/L2 software test tables + 4 scale experiments (840k-row PostgreSQL 17 real JSON metrics)
-  - 100% black print-ready formatting: Heading1 黑体小三加粗, Heading2 黑体四号加粗,
-    Body 宋体小四 1.5x line spacing, Table/Caption 宋体五号居中 + Times New Roman.
+严格保留官方封面页（校徽、标题、学生信息、指导教师）与任务书（表格 T0），
+修正封面日期笔误（2024->2026），清除全部蓝色/红色模板填写提示文字，
+插入可自动更新的目录域与正文阿拉伯数字页脚页码，并完整填充全部 8 章要求内容：
+  - 22 张表实时导出的 5 列完整数据字典（严格对齐模板表 1.1 格式）
+  - 标准 DFD、陈氏三要素 E-R 图、系统功能模块图、UML 时序图与界面布局图
+  - 真实 SQL（DDL、RLS、视图、存储过程、触发器、V008 调优）及 Java/Python/React 核心代码片段
+  - L1/L2 软件功能测试表与 4 组大规模实验（84 万行 PostgreSQL 17 实测 JSON 指标）
+  - 100% 纯黑可打印排版规范：一级标题黑体小三加粗、二级标题黑体四号加粗、
+    正文宋体小四 1.5 倍行距、表格与图题表题宋体五号居中 + Times New Roman。
 """
 from __future__ import annotations
 
@@ -40,7 +39,7 @@ BLACK = RGBColor(0x00, 0x00, 0x00)
 
 
 # ------------------------------------------------------------------------------
-# Low-level DOCX formatting helpers (strictly black print-ready template style)
+# 底层 DOCX 排版辅助函数（严格遵循模板纯黑打印规范样式）
 # ------------------------------------------------------------------------------
 def set_run_font(run, cn_font: str = "宋体", en_font: str = "Times New Roman",
                  size_pt: float = 12.0, bold: bool = False):
@@ -73,7 +72,7 @@ def add_h1(doc: Document, text: str, page_break: bool = False):
         doc.add_page_break()
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before = Pt(9)   # ~0.5 line
+    p.paragraph_format.space_before = Pt(9)   # 段前约 0.5 行间距
     p.paragraph_format.space_after = Pt(9)
     p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.keep_with_next = True
@@ -178,7 +177,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
     tbl.autofit = False
     set_cell_borders(tbl)
 
-    # Header
+    # 表头行样式与跨页重复设置
     hdr_row = tbl.rows[0]
     set_repeat_header(hdr_row)
     for j, h in enumerate(headers):
@@ -197,6 +196,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
 
     for i, row_vals in enumerate(rows):
         row = tbl.rows[i + 1]
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         for j, val in enumerate(row_vals):
             cell = row.cells[j]
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
@@ -210,7 +210,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
             r = p.add_run(str(val))
             set_run_font(r, cn_font="宋体", en_font="Times New Roman", size_pt=font_pt, bold=False)
 
-    # Tiny spacer after table
+    # 表格下方微间距空段
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)
     sp.paragraph_format.space_after = Pt(4)
@@ -286,16 +286,15 @@ def add_field(p, field_instruction: str):
 
 
 def configure_body_footer_page_numbers(doc: Document):
-    # Template has 2 sections (Sec 0: cover+task sheet, Sec 1: main body).
-    # IMPORTANT: The official 2026 template wraps its default page number inside a
-    # `<w:sdt>` content control in footer1.xml, which `sec.footer.paragraphs` does NOT
-    # clear. Removing ALL child XML nodes of the footer first eliminates duplicate page numbers!
+    # 确保全部前置节（封面、任务书、目录页）不显示任何页码，
+    # 仅在最后一节正文部分（目录后自第 1 章起始）显示居中阿拉伯数字页码，
+    # 且页码从 1 重新编号（<w:pgNumType w:start="1"/>）。
     for idx, sec in enumerate(doc.sections):
+        sec.different_first_page_header_footer = False
         sec.footer.is_linked_to_previous = False
         ftr_el = sec.footer._element
         for child in list(ftr_el):
             ftr_el.remove(child)
-        # Only place Arabic page numbers on the main body section (last section)
         if idx == len(doc.sections) - 1:
             fp = sec.footer.add_paragraph()
             fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -304,19 +303,27 @@ def configure_body_footer_page_numbers(doc: Document):
             add_field(fp, "PAGE")
             for r in fp.runs:
                 set_run_font(r, cn_font="宋体", en_font="Times New Roman", size_pt=10.5)
+            pg = sec._sectPr.find(qn("w:pgNumType"))
+            if pg is None:
+                pg = OxmlElement("w:pgNumType")
+                sec._sectPr.append(pg)
+            pg.set(qn("w:fmt"), "decimal")
+            pg.set(qn("w:start"), "1")
         else:
-            # Keep an empty valid paragraph on non-body footer so Word never complains
             sec.footer.add_paragraph()
+            pg = sec._sectPr.find(qn("w:pgNumType"))
+            if pg is not None:
+                sec._sectPr.remove(pg)
 
 
 # ------------------------------------------------------------------------------
-# Parse live 22-table Data Dictionary Markdown into structured 5-column rows
+# 将实时导出的 22 表数据字典 Markdown 解析为结构化 5 列数据行
 # ------------------------------------------------------------------------------
 def parse_data_dictionary() -> list[tuple[str, str, list[list[str]]]]:
     text = DATA_DICT_MD.read_text(encoding="utf-8")
     sections = re.split(r"\n### `([^`]+)`\n", text)
     tables: list[tuple[str, str, list[list[str]]]] = []
-    # Map short Chinese descriptions for table titles
+    # 映射各数据表对应的简明中文表题说明
     cn_names = {
         "firms": "律所租户主表",
         "lawyers": "律师档案与费率表",
@@ -374,11 +381,11 @@ def read_excerpt(rel_path: str, start_line: int, end_line: int) -> str:
 def build_report():
     doc = Document(str(TEMPLATE_PATH))
 
-    # 1. Fix the obvious cover date typo (2024.12.18 -> 2026.12.18) across arbitrarily split XML runs
+    # 1. 修正封面明显日期笔误（2024.12.18 -> 2026.12.18），兼容文本被拆分至多个 XML Run 的情况
     for p in doc.paragraphs[:20]:
         if "2024.12.18" in p.text:
             runs = list(p.runs)
-            # Collapse runs after the colon into the first post-colon run to keep exact underline style
+            # 将冒号后的所有 Run 合并到冒号后的第一个 Run 中，以精确保留原有的下划线样式
             colon_idx = next((i for i, r in enumerate(runs) if "：" in r.text or ":" in r.text), -1)
             if colon_idx >= 0 and colon_idx + 1 < len(runs):
                 tail = "".join(r.text for r in runs[colon_idx + 1 :]).replace("2024.12.18", "2026.12.18")
@@ -386,13 +393,13 @@ def build_report():
                 for r in runs[colon_idx + 2 :]:
                     r.text = ""
             else:
-                # Replace inside full text fallback
+                # 回退方案：在完整段落文本中直接替换并清空后续冗余 Run
                 p.runs[0].text = p.text.replace("2024.12.18", "2026.12.18")
                 for r in runs[1:]:
                     r.text = ""
 
-    # 2. Remove all template body elements starting from the template's placeholder TOC `<w:sdt>`
-    #    (right after the section-break paragraph P22) while preserving Cover, Task Sheet, and sectPr!
+    # 2. 移除从模板占位目录 `<w:sdt>`（紧随分节符段落 P22 之后）开始的全部模板正文元素，
+    #    同时完整保留封面页、任务书及末尾 sectPr 节点！
     body = doc.element.body
     keep_until_elem = doc.paragraphs[22]._element
     removing = False
@@ -402,8 +409,7 @@ def build_report():
         if child is keep_until_elem:
             removing = True
 
-    # Set Arabic footer page numbers on main body section
-    configure_body_footer_page_numbers(doc)
+    # （页脚页码将在下文插入目录后的分节符之后统一配置）
 
     # --------------------------------------------------------------------------
     # 目 录 页
@@ -424,10 +430,24 @@ def build_report():
     rh = toc_hint.add_run("（在 Word 中右键本目录选择“更新域”或按 F9 即可自动生成精确页码）")
     set_run_font(rh, cn_font="宋体", en_font="Times New Roman", size_pt=9.5)
 
+    # 在目录后插入下一页分节符，使正文从阿拉伯数字第 1 页起编且前置页无页码
+    from docx.enum.section import WD_SECTION
+    body_sec = doc.add_section(WD_SECTION.NEW_PAGE)
+    prev_sec = doc.sections[-2]
+    body_sec.page_width = prev_sec.page_width
+    body_sec.page_height = prev_sec.page_height
+    body_sec.top_margin = prev_sec.top_margin
+    body_sec.bottom_margin = prev_sec.bottom_margin
+    body_sec.left_margin = prev_sec.left_margin
+    body_sec.right_margin = prev_sec.right_margin
+    body_sec.header_distance = prev_sec.header_distance
+    body_sec.footer_distance = prev_sec.footer_distance
+    configure_body_footer_page_numbers(doc)
+
     # ==========================================================================
     # 第 1 章 需求分析
     # ==========================================================================
-    add_h1(doc, "1 需求分析", page_break=True)
+    add_h1(doc, "1 需求分析", page_break=False)
 
     add_h2(doc, "1.1 需求分析概述")
     add_body(
@@ -438,14 +458,48 @@ def build_report():
         doc,
         "通过对律师事务所执业规范（《中华人民共和国律师法》《律师事务所管理办法》《数据安全法》及《企业会计准则》）的深入调研，识别出传统 CRUD 律所系统难以根治的四大核心痛点：（1）多层股权穿透利益冲突隐患：对方当事人常通过母子公司或实际控制人交叉持股隐藏关联，手工查重极易漏检，高并发立项时存在同时代理原被告双方的高危风险；（2）涉密案件“法律防火墙（Chinese Wall）”隔离刚性不足：常规应用层 WHERE 条件过滤在研发疏漏、IDOR 越权传参或引入 AI 检索后的跨案件 Prompt 注入场景下极易击穿；（3）海量卷宗溯源困难与法条时态漂移：《民法典》与 2023 修订（2024 年 7 月 1 日生效）《公司法》存在新旧版本交替，普通全文或向量检索易错误引用已废止旧法条；（4）财务台账高并发核销与不可篡改审计要求：律师小时费率动态调整不能污染历史账单，高并发收款核销必须杜绝超额核销，错账只能通过红字冲正（红冲）留痕而严禁物理修改或删除。"
     )
+
+    add_h3(doc, "1.1.1 与原选题要求的功能对比及核心创新拓展")
     add_body(
         doc,
-        "为满足任务书（1）中“详细列出需求源数据表”的要求，现将本系统涵盖的 4 类核心角色（主管合伙人 PARTNER、执业律师 ASSOCIATE/SENIOR、风控合规官 RISK_OFFICER、系统管理员 ADMIN）及 6 大业务域源数据需求归纳如表 1.1 所示。"
+        "2026 年校企融合选题清单中，参考题 #47《律师事务所案件与收费台账管理系统》的基础业务要求明确为：“面向××律师事务所，管理案件立项、承办律师、诉讼节点、文书归档、工时与收费”。常规课程设计往往仅停留在 5~6 张业务表的单机增删改查（CRUD）层面，难以应对真实律师事务所面临的关联方穿透冲突、涉密并购案硬隔离、新旧法条交替漂移与高并发账务守恒等复杂工程挑战。"
+    )
+    add_body(
+        doc,
+        "针对课程评价目标 1（创新意识与应用价值）与目标 2（复杂工程问题求解）的考核导向，本系统（LexVault）在 100% 完整覆盖原选题全部基础台账功能之上，基于 PostgreSQL 17 多模一体化引擎进行了六大维度的深度创新拓展，将核心合规红线全面下沉至数据库内核层，并在 84 万满载业务与高维向量基准库上完成实证验证。本系统与原选题 #47 基础要求的逐项功能对比及创新成果汇总如表 1.1 所示。"
+    )
+    add_table(
+        doc,
+        "表1.1 LexVault 系统与原选题 #47 基础要求的功能对比及核心创新拓展表",
+        ["业务模块维度", "原选题 #47 基础要求", "LexVault 核心创新与工程拓展", "关键数据库技术与量化成效"],
+        [
+            ["1. 案件立项与\n利益冲突核查", "管理案件立项基础登记、客户与相对方信息录入", "新增多主体股权穿透图谱与高并发抢单仲裁：支持模糊查重、3 跳母子股权递归穿透（防循环持股死循环）及命中绝密案自动脱敏阻断", "pg_trgm GIN 索引（10.8x 提速）；WITH RECURSIVE + 有序对 pg_advisory_xact_lock，100 并发下对立脏案严格为 0"],
+            ["2. 承办律师与\n保密墙权限隔离", "维护案件与承办律师的常规分配关系", "将 case_members 升维为内核级法律防火墙（Chinese Wall）判定锚点；新增可视化承办律师白名单动态授权与 V010 防自我提权守卫", "非特权账号 lexvault_app + 9 表 FORCE RLS + 事务级 SET LOCAL；95 次红蓝越权探针 0 行泄露、100 并发连接池 0 串号"],
+            ["3. 诉讼节点与\nAI 协同治理", "手工录入诉讼节点、开庭时间与静态提醒", "首创 4 步 PostgreSQL Checkpoint 办案审查 Agent（接入 DeepSeek-V4 JSON Mode），自动从卷宗提取法定时效与红线，经 HITL 人工审批后原子入库", "严格划分 Java 单一写源与 Python AI 提案边界；批准入库保留外键溯源 source_proposal_id，杜绝大模型幻觉污染主表"],
+            ["4. 文书归档与\n时态法律 RAG", "案件文书文件上传与静态归档检索", "构建 SHA-256 不可变版本链与 Transactional Outbox 异步向量化管道；首创时态法规检索（精准切换 2018/2023《公司法》）与原文荧光溯源高亮", "btree_gist 排除约束护航 daterange；20 万 1024 维 HNSW（96.69x 加速）；V008 调优单 SQL 混合检索提速 217x（3.89 ms）；语义缓存 0.79 ms（177x）"],
+            ["5. 工时计费与\n不可变收费台账", "记录律师工时、开票应收与收费明细", "工时固化 rate_snapshot 费率快照防调薪污染历史账单；收款核销防高并发超核；收款流水强制不可篡改，错账严格走负向红冲并配套合伙人 KPI 看板", "FOR UPDATE 行锁 + 唯一幂等键（15,001 张账单差额 ¥0.00）；REVOKE + 禁改删触发器 + 防二次红冲索引；无锁物化视图 138.5x 提速"],
+            ["6. 审计合规与\n工程实证体验", "基础功能展示与常规建表脚本提交", "落地按月分区全链路安全审计日志、84 万满载库 4 组量化对照实验，并在工作台底部内置 Engine X-Ray 实时透视抽屉与一键沙箱复原", "50 万审计日志按月 Range 分区裁剪 I/O 降 91.21%，Top-40 查询 0.268 ms（228x 提速）；全栈 23 项自动化测试 100% 通过"],
+        ],
+        col_widths_cm=[2.5, 2.8, 5.1, 4.8],
+        font_pt=8.8,
+    )
+    add_body(
+        doc,
+        "为使审阅教师与律所业务方能够直观把握本系统的整体定位、功能矩阵与核心数据库创新成果，系统前端专门构建了高信息密度的品牌门面与项目介绍页（运行于 http://127.0.0.1:5173）。以下图 1.1 至图 1.3 为 LexVault 实际部署运行后的网页真实截图：图 1.1 展示了系统核心业务定位及 PostgreSQL 17 实时守护的 200,002 条高维法律向量与 0.000000% 越权泄露率安全态势；图 1.2 以三联动态流转卡片直观呈现 3 跳股权利益冲突脱敏阻断、事务级 FORCE RLS 安全凭证以及 Java → Redis Stream → PG17 HNSW 异步向量化管道；图 1.3 将 4 项核心数据库内核存储过程与安全守卫（set_config 行安全上下文、sp_check_and_create_case_conflict_safe 冲突咨询锁、hybrid_legal_search 时态混合检索、sp_reverse_payment 负向红冲）直接对照映射至执业工作台界面，清晰展现本系统相较于传统 CRUD 选题的架构跃升。"
+    )
+    add_figure(doc, UI_LIVE_DIR / "01_landing_hero.png", "图1.1 LexVault 项目介绍页首屏实景（核心业务定位、20 万高维法律向量与零泄露安全态势）", width_cm=14.6)
+    add_figure(doc, UI_LIVE_DIR / "01b_landing_capabilities.png", "图1.2 LexVault 项目介绍页核心创新能力动态流转展示（3 跳冲突阻断、FORCE RLS 凭证与 Outbox 向量化）", width_cm=14.6)
+    add_figure(doc, UI_LIVE_DIR / "01c_landing_architecture.png", "图1.3 LexVault 项目介绍页数据库内核机制与工作台全景对照（4 大存储过程与安全守卫一览）", width_cm=14.6)
+
+    add_h3(doc, "1.1.2 角色划分与需求源数据汇总")
+    add_body(
+        doc,
+        "为满足任务书（1）中“详细列出需求源数据表”的要求，现将本系统涵盖的 4 类核心角色（主管合伙人 PARTNER、执业律师 ASSOCIATE/SENIOR、风控合规官 RISK_OFFICER、系统管理员 ADMIN）及 6 大业务域源数据需求归纳如表 1.2 所示。"
     )
 
     add_table(
         doc,
-        "表1.1 律师事务所案件与收费台账管理系统需求源数据汇总表",
+        "表1.2 律师事务所案件与收费台账管理系统需求源数据汇总表",
         ["业务域", "核心业务流程", "关键源数据项", "核心约束与并发/安全指标"],
         [
             ["1. 组织与人员域", "律所多租户管理、律师执业档案与标准费率维护", "律所执业证号、律师执业证号、所属部门、角色、小时费率", "执业证号全局唯一；小时费率 > 0"],
@@ -462,16 +516,16 @@ def build_report():
     add_h2(doc, "1.2 最高层数据流图")
     add_body(
         doc,
-        "系统顶层数据流图（0 层 DFD）从全局视角抽象系统的外部实体与系统边界。系统共包含 4 类外部实体：主管合伙人/承办律师、风控合规官、财务核销人员以及外部公开法规库/大模型推理底座。各类用户通过统一的权限与事务边界与核心平台交换业务请求与合规反馈，如图 1.1 所示。"
+        "系统顶层数据流图（0 层 DFD）从全局视角抽象系统的外部实体与系统边界。系统共包含 4 类外部实体：主管合伙人/承办律师、风控合规官、财务核销人员以及外部公开法规库/大模型推理底座。各类用户通过统一的权限与事务边界与核心平台交换业务请求与合规反馈，如图 1.4 所示。"
     )
-    add_figure(doc, EXTRA_FIG_DIR / "dfd_0_top.png", "图1.1 律师事务所案件与收费台账管理系统顶层数据流图（0层 DFD）", width_cm=15.0)
+    add_figure(doc, EXTRA_FIG_DIR / "dfd_0_top.png", "图1.4 律师事务所案件与收费台账管理系统顶层数据流图（0层 DFD）", width_cm=15.0)
 
     add_h2(doc, "1.3 各子系统的数据流图")
     add_body(
         doc,
-        "将顶层加工“0 核心处理平台”进一步细化为 4 个紧密协同的核心业务加工（P1 案件立项与多层利益冲突核查、P2 文书归档与时态混合 Legal RAG、P3 工时计费与不可变红冲账务、P4 FORCE RLS 法律防火墙与分区审计），并明确它们与 6 类持久化数据存储（D1~D6）之间的数据流向，如图 1.2 所示。"
+        "将顶层加工“0 核心处理平台”进一步细化为 4 个紧密协同的核心业务加工（P1 案件立项与多层利益冲突核查、P2 文书归档与时态混合 Legal RAG、P3 工时计费与不可变红冲账务、P4 FORCE RLS 法律防火墙与分区审计），并明确它们与 6 类持久化数据存储（D1~D6）之间的数据流向，如图 1.5 所示。"
     )
-    add_figure(doc, EXTRA_FIG_DIR / "dfd_1_subsystems.png", "图1.2 核心业务子系统 1 层数据流图", width_cm=15.0)
+    add_figure(doc, EXTRA_FIG_DIR / "dfd_1_subsystems.png", "图1.5 核心业务子系统 1 层数据流图", width_cm=15.0)
 
     # ==========================================================================
     # 第 2 章 概念结构设计
@@ -770,6 +824,10 @@ $$;""",
     add_h1(doc, "5 系统详细设计", page_break=True)
 
     add_h2(doc, "5.1 开发环境、编程语言及 DBMS 平台")
+    add_body(
+        doc,
+        "本系统面向企业级生产标准构建，所采用的数据库管理系统（DBMS）、缓存消息队列、双后端微服务编程语言、前端框架及容器化运行环境配置如表 5.1 所示。"
+    )
     add_table(
         doc,
         "表5.1 系统开发环境与核心技术栈配置表",
@@ -876,7 +934,7 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
         "为验证系统支撑真实企业业务量与高并发访问的能力，编写 benchmarks/seed_scale_data.py 通过 PostgreSQL BINARY COPY 与库内 generate_series 在 84.76 秒内灌入约 84 万条记录（5,009 客户、12,003 股权边含 10 组循环环路、10,002 案件、80,002+ 工时与借贷绝对守恒的财务流水、200,002 条 1024 维文档切片及 500,002 条跨 12 个月审计日志），并执行 4 组完整量化实验："
     )
 
-    # Experiment 1
+    # 实验 1
     add_h3(doc, "6.2.1 实验 1：20 万向量 HNSW 调优、50 万分区裁剪与 V008 慢查询实战优化")
     add_body(
         doc,
@@ -906,7 +964,7 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
     add_figure(doc, FIG_DIR / "fig4_exp1_partition_oltp.png", "图6.2 实验 1B/1C：50 万按月分区裁剪 I/O 与 OLTP/物化视图性能图", width_cm=14.6)
     add_figure(doc, FIG_DIR / "fig5_v008_perf_tuning.png", "图6.3 V008 满载慢查询诊断与 EXPLAIN ANALYZE 调优前后对比图", width_cm=14.6)
 
-    # Experiment 2
+    # 实验 2
     add_h3(doc, "6.2.2 实验 2：20 万满载库 60 题时态法律 RAG 质量与 Redis 语义缓存评测")
     add_body(
         doc,
@@ -927,7 +985,7 @@ grounded_citations = [c for c in extracted_citations if c in valid_labels]""",
     )
     add_figure(doc, FIG_DIR / "fig6_exp2_rag_eval.png", "图6.4 实验 2：60 题时态法律 RAG 质量与 Redis 语义缓存对比图", width_cm=14.6)
 
-    # Experiment 3 & 4
+    # 实验 3 与实验 4
     add_h3(doc, "6.2.3 实验 3 & 实验 4：100 并发锁压测与 95 次 RLS 红蓝安全攻防")
     add_body(
         doc,

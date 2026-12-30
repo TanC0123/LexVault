@@ -63,21 +63,21 @@ const ENTERPRISE_ROWS = [
 ];
 
 /**
- * Stripe Screenshot-3 inspired enterprise table & overlapping voucher detail card.
- * Demonstrates the visual gulf between a student CRUD demo and an enterprise legal ledger.
+ * 灵感源自 Stripe 参考图 3 的企业级台账表格与叠层凭证详情卡展示区。
+ * 直观体现生产级法律财务账簿与普通学生 CRUD 演示页面之间的视觉质感差距。
  */
 export function EnterpriseLedgerShowcase({ onExplore }: EnterpriseLedgerShowcaseProps) {
   return (
     <section className="relative z-10 py-16 lg:py-24 bg-[#F6F9FC]">
       <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
         <div className="relative overflow-hidden rounded-3xl border border-[#E3E8EE] bg-white p-6 sm:p-10 lg:p-12 lex-card-shadow">
-          {/* Signature Screenshot-3 diagonal pastel corner accents */}
+          {/* 复刻参考图 3 标志性的对角柔和粉紫斜纹边角装饰 */}
           <div className="pointer-events-none absolute -bottom-12 -left-12 h-64 w-80 lex-diagonal-stripes-pink opacity-90" />
           <div className="pointer-events-none absolute -top-12 -right-12 h-72 w-96 lex-diagonal-stripes-indigo opacity-90" />
           <div className="pointer-events-none absolute bottom-0 left-0 h-28 w-44 bg-gradient-to-tr from-[#EC4899]/25 to-transparent" />
           <div className="pointer-events-none absolute top-0 right-0 h-32 w-56 bg-gradient-to-bl from-[#635BFF]/22 to-transparent" />
 
-          {/* Section Title Row */}
+          {/* 区块标题行 */}
           <div className="relative z-10 flex items-start justify-between gap-4 mb-10">
             <div className="space-y-1.5">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[#635BFF]">
@@ -97,9 +97,9 @@ export function EnterpriseLedgerShowcase({ onExplore }: EnterpriseLedgerShowcase
             </button>
           </div>
 
-          {/* Overlapping Composition: Floating Voucher Detail (Left) + Enterprise Browser Table (Right) */}
+          {/* 叠层构图：左侧悬浮核销凭证详情卡 + 右侧企业级浏览器台账表格 */}
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Floating Enterprise Voucher Card */}
+            {/* 左侧悬浮企业级收款核销凭证卡 */}
             <div className="lg:col-span-4 lg:-mr-12 relative z-20">
               <div className="rounded-2xl border border-[#DCE4EE] bg-white p-6 shadow-[0_24px_48px_-14px_rgba(10,37,64,0.18)] space-y-4">
                 <div className="flex items-center gap-3">
@@ -145,10 +145,10 @@ export function EnterpriseLedgerShowcase({ onExplore }: EnterpriseLedgerShowcase
               </div>
             </div>
 
-            {/* Right Enterprise Browser Window with Clean Generous Ledger Rows */}
+            {/* 右侧配备充裕留白台账行的企业级浏览器窗口 */}
             <div className="lg:col-span-8 relative z-10">
               <div className="overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-[0_18px_40px_-14px_rgba(10,37,64,0.12)]">
-                {/* macOS Browser Chrome */}
+                {/* macOS 风格浏览器顶栏装饰 */}
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] bg-[#F9FBFD] px-5 py-3">
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#E2E8F0]" />

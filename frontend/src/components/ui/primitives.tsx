@@ -158,7 +158,7 @@ export const Select = React.forwardRef<
 Select.displayName = 'Select';
 
 /**
- * Unified Editorial Page Hero used at the top of every page for 100% visual consistency.
+ * 统一编辑风页面顶栏（PageHero），用于所有工作台页面顶部以确保 100% 视觉一致性。
  */
 export function PageHero({
   eyebrow,
@@ -198,7 +198,7 @@ export function PageHero({
 }
 
 /**
- * Clean Stripe-style segmented / pill sub-navigation bar for splitting dense workspaces into calm views.
+ * 清爽的 Stripe 风格分段/胶囊二级导航栏，用于将信息密集的工作区拆分为从容有序的子视图。
  */
 export function SubTabs<T extends string>({
   items,
@@ -319,8 +319,8 @@ export function Modal({
 }
 
 /**
- * Compact, collapsible 3-step Defense Rehearsal Guide Strip.
- * Keeps every page focused and gives the presenter a clear, repeatable flow.
+ * 紧凑可折叠的 3 步答辩演练指引条。
+ * 让每个页面保持聚焦简洁，同时为答辩演讲者提供清晰、可复现的操作路线。
  */
 export function DefenseGuideStrip({
   summary,

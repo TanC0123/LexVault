@@ -97,7 +97,7 @@ export function ConcurrencyLabPage({ onNavigate }: ConcurrencyLabPageProps) {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Clean Parameter & Trigger Card */}
+        {/* 左侧：清爽的并发参数配置与触发操作卡 */}
         <Card className="lg:col-span-5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export function ConcurrencyLabPage({ onNavigate }: ConcurrencyLabPageProps) {
           </CardContent>
         </Card>
 
-        {/* Right: Spacious Real-Time Arbitration Board */}
+        {/* 右侧：宽敞的实时并发仲裁结果看板 */}
         <Card className="lg:col-span-7">
           <CardHeader className="flex-wrap">
             <CardTitle className="flex items-center gap-2">

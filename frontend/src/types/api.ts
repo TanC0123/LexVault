@@ -38,7 +38,7 @@ export interface EngineTraceEntry {
 }
 
 // ---------------------------------------------------------------------------
-// Auth
+// 身份认证与执业律师信息
 // ---------------------------------------------------------------------------
 export interface AuthenticatedLawyer {
   lawyerId: string;
@@ -69,7 +69,7 @@ export interface DemoAccountSummary {
 }
 
 // ---------------------------------------------------------------------------
-// Clients & Conflict Radar
+// 客户主体、股权关联图谱与利益冲突雷达
 // ---------------------------------------------------------------------------
 export interface ClientResponse {
   entityId: string;
@@ -102,11 +102,15 @@ export interface ConflictHitPath {
   existing_case_id?: string;
   existing_case_no?: string;
   existing_case_title?: string;
+  conflict_case_no?: string;
+  case_title?: string;
   is_confidential?: boolean;
+  reason?: string;
   conflict_reason?: string;
   hop_depth?: number;
   client_hop?: number;
   opponent_hop?: number;
+  relation_path?: string[];
   path_names?: string[];
   path_ids?: string[];
   [key: string]: unknown;
@@ -154,7 +158,7 @@ export interface ConcurrentDemoResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Cases, Chinese Wall, Milestones & Documents
+// 案件管理、保密墙（Chinese Wall）、诉讼日程节点与案件文书
 // ---------------------------------------------------------------------------
 export interface CaseSummary {
   caseId: string;
@@ -262,7 +266,7 @@ export interface OutboxRelaySummary {
 }
 
 // ---------------------------------------------------------------------------
-// Finance & KPI
+// 财务台账（工时、计费协议、账单、红冲流水）与合伙人经营 KPI
 // ---------------------------------------------------------------------------
 export interface TimeEntryResponse {
   entryId: string;
@@ -366,7 +370,7 @@ export interface KpiDashboardResponse {
 }
 
 // ---------------------------------------------------------------------------
-// HITL Proposals (Java) & AI Engine (Python)
+// HITL 人工审批提案（Java 核心服务）与 AI 审理引擎（Python 服务）
 // ---------------------------------------------------------------------------
 export interface ProposalView {
   proposalId: string;
@@ -499,7 +503,7 @@ export interface IngestPollResult {
 }
 
 // ---------------------------------------------------------------------------
-// Security RLS Lab & Benchmarks
+// FORCE RLS 安全攻防实验室与 RAG 质量评测报告
 // ---------------------------------------------------------------------------
 export interface RlsProbeResponse {
   mode: 'MISSING_WHERE_FULL_SCAN' | 'DIRECT_CASE_ID_ATTACK';
@@ -578,7 +582,7 @@ export interface RagEvalReport {
 }
 
 // ---------------------------------------------------------------------------
-// Sprint 5 Scale Experiments (Exp 1 / Exp 3 / Exp 4 / Scale Summary)
+// Sprint 5 海量规模压测实验数据结构（实验 1 / 实验 3 / 实验 4 / 灌库汇总）
 // ---------------------------------------------------------------------------
 export interface VectorBenchRow {
   mode: string;

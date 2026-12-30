@@ -5,7 +5,7 @@ for name in java ai web; do
   if [ -f "/tmp/lexvault_${name}.pid" ]; then
     pid=$(cat "/tmp/lexvault_${name}.pid" 2>/dev/null || true)
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-      # Kill entire detached process group first (e.g. mvn + child java, pnpm + vite)
+      # 优先按进程组终止整个后台分离会话（例如连同 mvn 与其子 java 进程、pnpm 与其子 vite 进程一并清理）
       kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
     fi
     rm -f "/tmp/lexvault_${name}.pid"

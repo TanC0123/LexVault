@@ -1,4 +1,4 @@
-"""1024-dim Embedding Provider abstraction (`BAAI/bge-m3` local / OpenAI-compatible / deterministic semantic hash)."""
+"""1024 维向量嵌入提供方抽象层（支持本地 `BAAI/bge-m3` / OpenAI 兼容接口 / 确定性语义哈希）。"""
 
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ from app.providers.tokenizer import extract_article_aliases
 
 logger = logging.getLogger("lexvault.embedding")
 
-# Curated Chinese legal concept clusters for dense semantic projection in lightweight offline mode.
-# Each cluster maps colloquial phrasing AND statutory terminology into shared semantic axes so
-# vector cosine search captures synonymy even when zero exact lexical overlap exists.
+# 面向轻量级离线模式的精选中文法律概念簇，用于稠密语义投影。
+# 每个概念簇将口语化表述与法条专业术语映射到共享语义轴，确保即便在零字面精确重叠的情况下，
+# 向量余弦检索仍能准确捕获法律近义表达。
 LEGAL_CONCEPT_CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("contract_penalty_excessive", (
         "违约金", "过高", "过分高于", "调减", "适当减少", "45%", "30%", "惩罚性", "太高", "降低", "减免", "第五百八十五条", "585",
@@ -118,17 +118,17 @@ class EmbeddingProvider(ABC):
 
     @abstractmethod
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
-        """Encode a batch of texts into L2-normalized 1024-dim vectors."""
+        """将一批文本编码为经过 L2 归一化的 1024 维向量。"""
 
     def embed_query(self, query: str) -> list[float]:
         return self.embed_texts([query])[0]
 
 
 class HashSemanticEmbedder(EmbeddingProvider):
-    """Deterministic 1024-dim Chinese legal semantic + n-gram feature-hashing embedder.
+    """确定性 1024 维中文法律语义 + n-gram 特征哈希向量编码器。
 
-    Runs in <1ms on CPU with zero model downloads while preserving dense legal concept
-    clustering (256 concept dims) + lexical/bigram fidelity (768 hashed dims).
+    在 CPU 上单次耗时小于 1ms 且无需下载外部模型，同时兼顾稠密法律概念聚类
+    （256 维概念空间）与词法/二元组（bigram）保真度（768 维哈希空间）。
     """
 
     provider_name = "hash_semantic_1024"
@@ -137,13 +137,13 @@ class HashSemanticEmbedder(EmbeddingProvider):
     _CONCEPT_DIMS = 256
 
     def __init__(self) -> None:
-        # Precompute deterministic orthonormal-like projection vectors per concept cluster
+        # 为每个法律概念簇预计算确定性的类正交投影向量基
         self._concept_basis: list[tuple[tuple[str, ...], np.ndarray]] = []
         for idx, (cname, keywords) in enumerate(LEGAL_CONCEPT_CLUSTERS):
             seed = int.from_bytes(hashlib.blake2b(cname.encode("utf-8"), digest_size=8).digest(), "little")
             rng = np.random.default_rng(seed)
             basis = rng.normal(0.0, 1.0, size=self._CONCEPT_DIMS).astype(np.float32)
-            # Also give each cluster a dedicated primary coordinate for crisp separation
+            # 同时为每个概念簇分配一个专属主坐标轴，确保簇间清晰分离
             basis[idx % self._CONCEPT_DIMS] += 2.5
             basis /= np.linalg.norm(basis) + 1e-12
             self._concept_basis.append((keywords, basis))
@@ -163,7 +163,7 @@ class HashSemanticEmbedder(EmbeddingProvider):
             return vec.tolist()
 
         lowered = clean.lower()
-        # 1. Word & article alias features -> 768 hashed dims
+        # 1. 词语与法条编号别名特征 -> 映射到 768 维哈希子空间
         words = [w.strip() for w in jieba.cut(clean) if w.strip()]
         aliases = extract_article_aliases(clean)
         for w in words:
@@ -175,19 +175,19 @@ class HashSemanticEmbedder(EmbeddingProvider):
             b, s = self._hash_feature("art:" + a)
             vec[b] += s * 2.2
 
-        # 2. Chinese character bigrams -> smooth recall on near-synonyms / morphology
+        # 2. 中文字符二元组（bigram）特征 -> 提升近义词与构词形态变化的平滑召回率
         cn_chars = "".join(re.findall(r"[\u4e00-\u9fa5]", clean))
         for i in range(len(cn_chars) - 1):
             bg = cn_chars[i : i + 2]
             b, s = self._hash_feature("bg:" + bg)
             vec[b] += s * 0.55
 
-        # Normalize lexical subspace so concept subspace carries balanced semantic weight
+        # 对词法子空间执行归一化，确保概念子空间保有均衡的语义权重
         lex_norm = float(np.linalg.norm(vec[: self._HASH_DIMS]))
         if lex_norm > 0:
             vec[: self._HASH_DIMS] /= lex_norm
 
-        # 3. Curated legal concept projection -> 256 semantic dims (weighted 1.35x)
+        # 3. 精选法律概念簇投影 -> 映射到 256 维语义子空间（权重放大 1.35 倍）
         concept_acc = np.zeros(self._CONCEPT_DIMS, dtype=np.float32)
         for keywords, basis in self._concept_basis:
             hits = sum(1 for kw in keywords if kw.lower() in lowered)
@@ -211,7 +211,7 @@ class HashSemanticEmbedder(EmbeddingProvider):
 
 
 class LocalBgeM3Embedder(EmbeddingProvider):
-    """Local `BAAI/bge-m3` 1024-dim dense embedder via sentence-transformers."""
+    """基于 sentence-transformers 的本地 `BAAI/bge-m3` 1024 维稠密向量编码器。"""
 
     def __init__(self, model_name: str = "BAAI/bge-m3", dim: int = 1024) -> None:
         from sentence_transformers import SentenceTransformer
@@ -234,7 +234,7 @@ class LocalBgeM3Embedder(EmbeddingProvider):
 
 
 class OpenAICompatibleEmbedder(EmbeddingProvider):
-    """Calls an OpenAI-compatible `/embeddings` endpoint (e.g. SiliconFlow / Ollama bge-m3)."""
+    """调用 OpenAI 兼容的 `/embeddings` 接口（如 SiliconFlow 或本地 Ollama 的 bge-m3）。"""
 
     def __init__(self, base_url: str, api_key: str, model_name: str, dim: int = 1024) -> None:
         self.provider_name = f"openai_compatible:{model_name}"
@@ -303,7 +303,7 @@ def _build_embedding_provider(
             )
             return HashSemanticEmbedder()
 
-    # mode == "auto": prefer local BGE-M3 if sentence-transformers is installed & model cached
+    # mode == "auto"：若已安装 sentence-transformers 且模型已缓存，则优先加载本地 BGE-M3
     try:
         import importlib.util
 

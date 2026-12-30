@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate a crisp 1920x1080 (1080P) offline fallback walkthrough video (`docs/delivery/backup_demo.mp4`).
+"""生成清晰的 1920x1080（1080P）离线答辩兜底演示视频（`docs/delivery/backup_demo.mp4`）。
 
-Uses Pillow + OpenCV to compose 11 Full-HD Chambers & Steel presentation & demo scenes
-integrating all 8 real 300-DPI architecture/experiment charts, Engine X-Ray telemetry overlays,
-and subtitle callouts so the team always has an emergency offline 1080P backup video.
+使用 Pillow 与 OpenCV 合成 11 幕全高清 Chambers & Steel（法务深蓝与精钢灰）主题演示与汇报场景，
+完整集成全部 8 幅 300-DPI 架构与实验实测图、Engine X-Ray 遥测叠层以及旁白字幕条，
+确保团队始终拥有应急离线 1080P 兜底演示视频。
 """
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def render_chart_scene(step_badge: str, title: str, subtitle: str, fig_name: str
     img = Image.new("RGB", (W, H), SLATE_BG)
     d = ImageDraw.Draw(img)
 
-    # Top header bar
+    # 顶部标题栏
     d.rectangle([0, 0, W, 128], fill=NAVY)
     d.rectangle([0, 128, W, 136], fill=GOLD)
     d.rounded_rectangle([46, 24, 330, 68], radius=8, fill=NAVY_LIGHT, outline=GOLD, width=2)
@@ -88,7 +88,7 @@ def render_chart_scene(step_badge: str, title: str, subtitle: str, fig_name: str
     d.text((352, 74), subtitle, font=get_font(FONT_REG, 21), fill=(203, 213, 225))
     d.text((W - 170, 44), f"{idx:02d} / {total:02d}", font=get_font(FONT_MONO, 28), fill=GOLD_LIGHT)
 
-    # Main figure area (white card)
+    # 主图表展示区（白色圆角卡片）
     d.rounded_rectangle([46, 158, W - 46, 868], radius=14, fill=WHITE, outline=(203, 213, 225), width=2)
     fig_path = FIG_DIR / fig_name
     with Image.open(fig_path) as fg:
@@ -101,7 +101,7 @@ def render_chart_scene(step_badge: str, title: str, subtitle: str, fig_name: str
         py = 172 + (max_h - nh) // 2
         img.paste(resized, (px, py))
 
-    # Bottom Engine X-Ray + Narration subtitle bar
+    # 底部 Engine X-Ray 遥测轨迹与旁白字幕栏
     d.rounded_rectangle([46, 886, W - 46, 1044], radius=12, fill=NAVY, outline=GOLD, width=2)
     d.text((72, 900), "Engine X-Ray 遥测轨迹：", font=get_font(FONT_BOLD, 20), fill=GOLD_LIGHT)
     d.text((318, 902), xray_line, font=get_font(FONT_MONO, 19), fill=(167, 243, 208))
@@ -210,7 +210,7 @@ def main():
         raise RuntimeError(f"Failed to open VideoWriter for {OUT_MP4}")
 
     frames_bgr = [(pil_to_bgr(im), dur) for im, dur in scenes]
-    fade_frames = 6  # 0.5s smooth crossfade
+    fade_frames = 6  # 0.5 秒平滑交叉淡入淡出过渡
     total_written = 0
 
     for idx, (frame, dur) in enumerate(frames_bgr):

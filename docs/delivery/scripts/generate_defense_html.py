@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate the self-contained, zero-CDN, single-file interactive HTML defense handbook:
-  Output: LexVault_小白答辩通关宝典.html (project root)
+"""生成零外部 CDN 依赖、单文件自包含的离线交互式 HTML 答辩宝典：
+  输出路径：LexVault_小白答辩通关宝典.html（项目根目录）
 
-Features:
-  - Fixed left sidebar navigation + instant search filter + dark/light toggle
-  - 100% offline portable: embeds core 300-DPI figures as Base64 data URIs
-  - Complete feature tagging ([原题必做] vs [高分拓展]) across all 5 workbenches + Engine X-Ray
-  - 1-to-1 compliance matrix against official Topic #47 & Grading Rubric (100 pts)
-  - Copy-to-clipboard startup commands, demo credentials, and troubleshooting cards
-  - Interactive 8-minute countdown timer + step-by-step verbatim script + progress checkboxes
-  - 11 expandable judge Q&A flashcards (including honest hash_semantic_1024 / BGE-M3 explanation)
-  - Essential file map & embedded core code peeks (no folder hunting needed!)
+核心特性：
+  - 固定左侧导航栏 + 实时关键词搜索过滤 + 深色/浅色主题切换
+  - 100% 离线便携：将所有核心 300-DPI 架构图与实验图编码为 Base64 Data URI 内嵌
+  - 覆盖全部 5 大工作台与 Engine X-Ray 的完整功能归属标注（[原题必做] vs [高分拓展]）
+  - 对标官方校企题 #47 与 100 分制评分标准的一对一合规核对矩阵
+  - 支持一键复制的启动命令、演示账号凭证与故障排查卡片
+  - 交互式 8 分钟答辩倒计时器 + 逐字演示剧本 + 进度勾选框
+  - 11 张可展开的评委追问 Q&A 记忆闪卡（含对 hash_semantic_1024 与 BGE-M3 关系的坦诚说明）
+  - 必看/必交文件地图与内嵌核心源码速览（答辩现场无需临时翻找目录）
 """
 from __future__ import annotations
 

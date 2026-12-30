@@ -38,8 +38,8 @@ const CALLOUTS = [
 ] as const;
 
 /**
- * Stripe Screenshot-6 inspired vibrant gradient showcase with embedded workbench mockup
- * and 4 floating code/mechanism annotation cards — built specifically as a live defense aid.
+ * 灵感源自 Stripe 参考图 6 的高饱和渐变舞台展示区：内置真实工作台界面模型，
+ * 并环绕 4 张悬浮代码/底层机制注解卡片——专为答辩现场架构讲解打造。
  */
 export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutStageProps) {
   const [activeId, setActiveId] = useState<string>('rls');
@@ -47,7 +47,7 @@ export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutSta
   return (
     <section id="architecture" className="relative z-10 bg-white py-20 lg:py-28">
       <div className="mx-auto max-w-[1240px] px-6 sm:px-10 space-y-12">
-        {/* Two-column editorial header matching Screenshot 6 */}
+        {/* 与参考图 6 呼应的双栏编辑风标题头 */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-6 space-y-5">
             <h2 className="font-legal text-3xl sm:text-[36px] font-bold leading-snug tracking-[-0.02em] text-[#0A2540]">
@@ -69,9 +69,9 @@ export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutSta
           </p>
         </div>
 
-        {/* Vibrant Luminous Gradient Stage + Embedded Browser + 4 Floating Callouts */}
+        {/* 绚丽渐变发光舞台 + 内嵌浏览器窗口 + 4 张悬浮机制标注卡片 */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#A855F7] via-[#F472B6] to-[#F59E0B] p-5 sm:p-8 lg:p-14 shadow-[0_26px_60px_-20px_rgba(99,91,255,0.32)]">
-          {/* Embedded LexVault Workbench Mockup */}
+          {/* 内嵌 LexVault 工作台界面模型 */}
           <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/60 bg-white shadow-[0_24px_60px_-14px_rgba(10,37,64,0.28)]">
             <div className="flex items-center justify-between border-b border-[#EEF2F6] bg-[#F9FBFD] px-4 py-2.5">
               <div className="flex items-center gap-1.5">
@@ -86,7 +86,7 @@ export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutSta
             </div>
 
             <div className="grid grid-cols-12 min-h-[340px]">
-              {/* Left mini nav rail */}
+              {/* 左侧迷你导航栏 */}
               <div className="col-span-3 border-r border-[#EEF2F6] bg-[#F9FBFD] p-4 space-y-2.5 text-xs">
                 <div className="font-legal font-bold text-[#0A2540] text-sm mb-3">LexVault</div>
                 {['股权穿透', '并发抢单', '时态审理', 'AI 审批', '红冲财务', '保密墙'].map(
@@ -106,7 +106,7 @@ export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutSta
                 )}
               </div>
 
-              {/* Right workspace preview highlighting active callout */}
+              {/* 右侧工作台预览区（根据当前激活的悬浮标注卡片联动高亮） */}
               <div className="col-span-9 p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -181,7 +181,7 @@ export function ArchitectureCalloutStage({ onStartDemo }: ArchitectureCalloutSta
             </div>
           </div>
 
-          {/* 4 Floating White Mechanism & SQL Callout Cards (Desktop floating, Mobile clean grid) */}
+          {/* 4 张纯白悬浮底层机制与 SQL 标注卡片（桌面端四周悬浮定位，移动端自动排布为清爽网格） */}
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:mt-0 lg:block">
             {CALLOUTS.map((item) => {
               const isActive = activeId === item.id;

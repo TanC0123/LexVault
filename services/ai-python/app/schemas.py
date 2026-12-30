@@ -1,4 +1,4 @@
-"""Pydantic API and domain schemas aligned with Java core-java and Sprint 2 frozen contracts."""
+"""与 Java `core-java` 服务及 Sprint 2 冻结契约严格对齐的 Pydantic API 与领域模型 Schema。"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class ApiResponse(BaseModel, Generic[T]):
 
 
 # ---------------------------------------------------------------------------
-# RAG Search & Chat Schemas
+# RAG 混合检索与问答 Schema
 # ---------------------------------------------------------------------------
 class RagSearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000)
@@ -96,7 +96,7 @@ class RagChatResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# HITL Agent Structured Proposal Payloads (Frozen Sprint 2 Contract!)
+# HITL Agent 结构化提案载荷（Sprint 2 冻结契约，严禁破坏性变更！）
 # ---------------------------------------------------------------------------
 class AddMilestonePayload(BaseModel):
     stage_name: str = Field(..., min_length=1, max_length=80)
@@ -191,7 +191,7 @@ class AgentReviewResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Ingestion Worker Status Schemas
+# 文档摄取 Worker 状态返回 Schema
 # ---------------------------------------------------------------------------
 class IngestPollResult(BaseModel):
     processed: int

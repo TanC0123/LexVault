@@ -14,14 +14,14 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 /**
- * Transaction-level PostgreSQL Row-Level Security (RLS) context injector.
+ * 事务级 PostgreSQL 行级安全（RLS）上下文注入器。
  *
- * <p>Guarantees zero connection-pool cross-tenant / cross-lawyer leakage under HikariCP:
- * immediately after {@code super.doBegin()} acquires a physical JDBC connection and disables
- * auto-commit, this manager injects {@code app.current_firm_id}, {@code app.current_lawyer_id},
- * and {@code app.current_role} via {@code set_config(..., true)} (equivalent to {@code SET LOCAL}).
- * PostgreSQL automatically discards these values on COMMIT or ROLLBACK before the connection
- * returns to the pool.
+ * <p>在 HikariCP 连接池复用场景下保障零跨租户、零跨律师数据泄漏：
+ * 在 {@code super.doBegin()} 获取物理 JDBC 连接并关闭自动提交（auto-commit）后，
+ * 本管理器立即通过 {@code set_config(..., true)}（等价于 {@code SET LOCAL}）
+ * 注入 {@code app.current_firm_id}、{@code app.current_lawyer_id} 与 {@code app.current_role}。
+ * PostgreSQL 会在事务 COMMIT 或 ROLLBACK 且连接归还连接池之前自动丢弃这些配置值，
+ * 避免会话上下文污染后续复用的事务。
  */
 public class RlsDataSourceTransactionManager extends DataSourceTransactionManager {
 

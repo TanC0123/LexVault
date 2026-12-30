@@ -1,4 +1,4 @@
-"""HS256 JWT authentication shared with Java `core-java` (`JwtService.java`)."""
+"""与 Java `core-java`（`JwtService.java`）共享的 HS256 JWT 身份认证模块。"""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ class AuthenticatedLawyer:
 
 
 def parse_jwt_token(token: str, secret: str) -> AuthenticatedLawyer:
-    """Verify HMAC JWT signed by Java JJWT 0.12.x (`HS256`/`HS384`/`HS512` depending on key length)."""
+    """校验由 Java JJWT 0.12.x 签发的 HMAC JWT（按密钥长度兼容 `HS256`/`HS384`/`HS512`）。"""
     try:
         claims = jwt.decode(token, secret, algorithms=["HS256", "HS384", "HS512"])
         return AuthenticatedLawyer(
@@ -51,7 +51,7 @@ def parse_jwt_token(token: str, secret: str) -> AuthenticatedLawyer:
 
 
 def issue_jwt_token(lawyer: AuthenticatedLawyer, secret: str, expires_seconds: int = 86400) -> str:
-    """Helper (used by tests & cross-service tooling) matching Java `JwtService.issueToken`."""
+    """签发测试与跨服务工具用 JWT 的辅助函数，载荷字段与 Java `JwtService.issueToken` 保持一致。"""
     import time
 
     now = int(time.time())

@@ -46,9 +46,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * LexVault Sprint 2 — L2 End-to-End Service Integration Tests against Live PostgreSQL 17 + Redis 7.
- * Deliberately constrains HikariCP to 4 physical connections under {@code test} profile to stress-test
- * transaction-scoped {@code SET LOCAL} RLS zero-leakage across concurrent threads.
+ * LexVault Sprint 2 — 面向真实 PostgreSQL 17 + Redis 7 的 L2 端到端服务集成测试。
+ * 在 {@code test} 配置下刻意将 HikariCP 限制为 4 条物理连接，用于高强度压测
+ * 多线程并发场景下事务作用域 {@code SET LOCAL} RLS 上下文的零跨线程泄漏保障。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -94,7 +94,7 @@ class LexVaultCoreIntegrationTest {
     @Test
     @Order(1)
     void test01_AuthLoginDemoSwitchAndEngineXRayHeader() throws Exception {
-        // Invalid password rejected
+        // 错误密码必须被认证拦截拒绝
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -103,7 +103,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
-        // Authenticated /me returns profile + X-Engine-Trace header
+        // 已认证请求 /me 返回律师档案信息并携带 X-Engine-Trace 响应头
         MvcResult meResult = mockMvc.perform(get("/api/v1/auth/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -122,13 +122,13 @@ class LexVaultCoreIntegrationTest {
     @Test
     @Order(2)
     void test02_MultiThreadedHikariPoolRlsZeroCrossLeakage() throws Exception {
-        // 24 concurrent calls across 8 threads sharing ONLY 4 HikariCP connections!
+        // 8 个线程发起 24 次并发调用，全程仅共享 4 条 HikariCP 物理连接！
         ExecutorService pool = Executors.newFixedThreadPool(8);
         List<Callable<String>> tasks = new ArrayList<>();
 
         for (int i = 0; i < 8; i++) {
             tasks.add(() -> {
-                // Authorized Zhang Wei MUST see confidential Case B ("3.85亿元")
+                // 已授权律师张伟必须能够读取绝密案件 B（含“3.85亿元”诱饵信息）
                 MvcResult res = mockMvc.perform(post("/api/v1/security/rls-probe")
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -144,7 +144,7 @@ class LexVaultCoreIntegrationTest {
             });
 
             tasks.add(() -> {
-                // Unauthorized Li Min executing NO-WHERE full scan MUST NEVER see Case B!
+                // 未授权律师李敏执行不带 WHERE 条件的全表扫描，绝不能看到绝密案件 B！
                 MvcResult res = mockMvc.perform(post("/api/v1/security/rls-probe")
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + liToken)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -161,7 +161,7 @@ class LexVaultCoreIntegrationTest {
             });
 
             tasks.add(() -> {
-                // Risk Officer Wang targeting Case B directly MUST get 0 rows!
+                // 风控官王强直接按绝密案件 B 的 ID 定向查询，返回行数必须严格为 0！
                 MvcResult res = mockMvc.perform(post("/api/v1/security/rls-probe")
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + wangToken)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -188,7 +188,7 @@ class LexVaultCoreIntegrationTest {
             pool.shutdownNow();
         }
 
-        // Verify partitioned audit_trace_logs captured SECURITY_RLS_BLOCK alerts
+        // 验证按月分区的 audit_trace_logs 已捕获并落盘 SECURITY_RLS_BLOCK 拦截告警
         mockMvc.perform(get("/api/v1/security/audit-logs")
                         .param("category", "SECURITY_RLS_BLOCK")
                         .param("limit", "10")
@@ -200,14 +200,14 @@ class LexVaultCoreIntegrationTest {
     @Test
     @Order(3)
     void test03_ClientsFuzzySearchConflictRedactionAndConcurrentIntakeRace() throws Exception {
-        // 1. pg_trgm fuzzy client search
+        // 1. 基于 pg_trgm 的客户主体模糊搜索
         mockMvc.perform(get("/api/v1/clients")
                         .param("q", "星河智能")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].legalName").value("星河智能科技有限公司"));
 
-        // 2. 2-hop equity conflict: Opponent = 星河机器人 (subsidiary of active client 星河智能科技)
+        // 2. 二层股权穿透冲突拦截：对方主体为星河机器人（在办客户星河智能科技的子公司）
         String caseNo1 = "LX-INT-2HOP-" + UUID.randomUUID().toString().substring(0, 6);
         mockMvc.perform(post("/api/v1/conflicts/intake")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + liToken)
@@ -226,7 +226,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(jsonPath("$.data.resultStatus").value("CONFLICT_BLOCKED"))
                 .andExpect(jsonPath("$.data.conflictPaths[0].hop_depth").value(1));
 
-        // 3. Confidential case conflict redaction (never leaks "Project Falcon")
+        // 3. 绝密案件利益冲突脱敏校验（绝不泄露“Project Falcon”真实项目名）
         String caseNo2 = "LX-INT-RED-" + UUID.randomUUID().toString().substring(0, 6);
         MvcResult redactRes = mockMvc.perform(post("/api/v1/conflicts/intake")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + liToken)
@@ -247,7 +247,7 @@ class LexVaultCoreIntegrationTest {
                 .andReturn();
         assertThat(redactRes.getResponse().getContentAsString(StandardCharsets.UTF_8)).doesNotContain("Falcon");
 
-        // 4. Create 2 isolated test entities & run live concurrent opposite-side intake race
+        // 4. 创建 2 个隔离测试主体，执行实时并发对立双方立项抢单竞态演练
         String entityA = createClient("并发测试甲方" + UUID.randomUUID().toString().substring(0, 6));
         String entityB = createClient("并发测试乙方" + UUID.randomUUID().toString().substring(0, 6));
 
@@ -272,7 +272,7 @@ class LexVaultCoreIntegrationTest {
     @Test
     @Order(4)
     void test04_DocumentMultiVersionUploadOldChunkInvalidationAndOutboxRedisStream() throws Exception {
-        // 1. Unauthorized Li Min cannot upload to confidential Case B
+        // 1. 未授权律师李敏无法向绝密案件 B 上传文档
         MockMultipartFile forbiddenFile = new MockMultipartFile(
                 "file", "attack.pdf", "application/pdf", "Unauthorized payload".getBytes(StandardCharsets.UTF_8));
         mockMvc.perform(multipart("/api/v1/cases/" + CASE_B_SECRET + "/documents/upload")
@@ -283,7 +283,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CASE_NOT_FOUND_OR_RLS_HIDDEN"));
 
-        // 2. Authorized Zhang Wei uploads v1 to Case A -> SHA-256 + Outbox -> Redis Stream
+        // 2. 已授权律师张伟向案件 A 上传 v1 文档 -> 计算 SHA-256 并写入 Outbox -> 中继至 Redis Stream
         MockMultipartFile v1File = new MockMultipartFile(
                 "file", "supply_contract_v1.pdf", "application/pdf",
                 ("LexVault v1 contract content " + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8));
@@ -305,14 +305,14 @@ class LexVaultCoreIntegrationTest {
         String v1EventId = v1Data.path("outboxEventId").asText();
         assertThat(v1Data.path("sha256Hash").asText()).hasSize(64);
 
-        // Verify Redis Stream received the Outbox event (afterCommit relay!)
+        // 验证 Redis Stream 已收到该 Outbox 事件（由事务 afterCommit 钩子实时中继！）
         List<MapRecord<String, Object, Object>> recentStreamEntries = redisTemplate.opsForStream()
                 .reverseRange("lexvault:doc_events", Range.unbounded(), Limit.limit().count(20));
         assertThat(recentStreamEntries).isNotNull();
         assertThat(recentStreamEntries.stream()
                 .anyMatch(r -> v1EventId.equals(String.valueOf(r.getValue().get("event_id"))))).isTrue();
 
-        // 3. Seed one v1 chunk into document_chunks, then upload v2 -> old chunk MUST flip to is_latest_version = false
+        // 3. 向 document_chunks 预置一条 v1 切片，随后上传 v2 -> 旧切片必须翻转为 is_latest_version = false
         insertDummyChunkUnderZhangRls(docId, v1VersionId);
 
         MockMultipartFile v2File = new MockMultipartFile(
@@ -329,7 +329,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(jsonPath("$.data.versionNo").value(2))
                 .andExpect(jsonPath("$.data.invalidatedOldChunks").value(1));
 
-        // Latest chunks for docId must now be 0 (old v1 chunk invalidated until Python Worker indexes v2)
+        // 此时 docId 对应的最新有效切片数必须为 0（旧 v1 切片已失效，等待 Python Worker 异步索引 v2）
         mockMvc.perform(get("/api/v1/cases/" + CASE_A + "/documents/" + docId + "/chunks")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -339,7 +339,7 @@ class LexVaultCoreIntegrationTest {
     @Test
     @Order(5)
     void test05_FinanceTimeEntriesOverpaymentIdempotencyRedInkAndKpiMv() throws Exception {
-        // 1. Create & approve time entry (verifies rate_snapshot = 2800.00)
+        // 1. 创建并审批工时记录（验证费率快照 rate_snapshot = 2800.00）
         MvcResult teRes = mockMvc.perform(post("/api/v1/finance/time-entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -363,7 +363,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.approvalStatus").value("APPROVED"));
 
-        // 2. Issue an isolated 100,000.00 invoice linked to the approved time entry
+        // 2. 开具一张关联该已审批工时的 100,000.00 元独立账单
         String invoiceNo = "INV-S2-" + UUID.randomUUID().toString().substring(0, 8);
         MvcResult invRes = mockMvc.perform(post("/api/v1/finance/invoices")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
@@ -383,7 +383,7 @@ class LexVaultCoreIntegrationTest {
         String invoiceId = objectMapper.readTree(invRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .path("data").path("invoiceId").asText();
 
-        // 3. Allocate 60,000.00 via sp_allocate_payment
+        // 3. 通过存储过程 sp_allocate_payment 核销 60,000.00 元回款
         String payIdemKey = "IDEM-PAY-" + UUID.randomUUID();
         MvcResult payRes = mockMvc.perform(post("/api/v1/finance/payments/allocate")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
@@ -404,7 +404,7 @@ class LexVaultCoreIntegrationTest {
         String ledgerId = objectMapper.readTree(payRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .path("data").path("ledgerId").asText();
 
-        // 4. Replay exact same idempotencyKey -> idempotent, zero double-charge
+        // 4. 使用完全相同的 idempotencyKey 重放请求 -> 触发幂等返回，零重复扣款/入账
         mockMvc.perform(post("/api/v1/finance/payments/allocate")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -421,7 +421,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(jsonPath("$.data.newPaidAmount").value(60000.00))
                 .andExpect(jsonPath("$.data.wasIdempotent").value(true));
 
-        // 5. Overpayment of 50,000.00 (60k + 50k > 100k) -> 409 OVERPAYMENT_BLOCKED
+        // 5. 超额核销 50,000.00 元（60k + 50k > 100k）-> 返回 409 OVERPAYMENT_BLOCKED 拦截
         mockMvc.perform(post("/api/v1/finance/payments/allocate")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -436,7 +436,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OVERPAYMENT_BLOCKED"));
 
-        // 6. Red-ink reversal rolls invoice back to 0.00 / ISSUED
+        // 6. 红字冲正将账单已付金额回退为 0.00 且状态恢复为 ISSUED
         mockMvc.perform(post("/api/v1/finance/payments/" + ledgerId + "/reverse")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -450,7 +450,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(jsonPath("$.data.invoiceStatus").value("ISSUED"))
                 .andExpect(jsonPath("$.data.newPaidAmount").value(0.00));
 
-        // 7. Second reversal on the same receipt blocked by partial unique index!
+        // 7. 对同一笔收款流水发起二次红冲，必须被部分唯一索引拦截！
         mockMvc.perform(post("/api/v1/finance/payments/" + ledgerId + "/reverse")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -463,7 +463,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_CONFLICT"));
 
-        // 8. Lock-free materialized view KPI query via lexvault_app
+        // 8. 通过非特权账号 lexvault_app 查询无锁物化视图 KPI 汇总
         mockMvc.perform(get("/api/v1/finance/kpi-summary")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -499,13 +499,13 @@ class LexVaultCoreIntegrationTest {
                 """
         );
 
-        // 1. Unauthorized Li Min CANNOT see or approve secret Case B proposal!
+        // 1. 未授权律师李敏无法查看或审批绝密案件 B 的 AI 提案！
         mockMvc.perform(post("/api/v1/proposals/" + secretCaseProposalId + "/approve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + liToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PROPOSAL_NOT_FOUND_OR_RLS_HIDDEN"));
 
-        // 2. Approve ADD_MILESTONE -> creates case_milestones with source_proposal_id
+        // 2. 审批通过 ADD_MILESTONE 提案 -> 在 case_milestones 中落盘记录并绑定 source_proposal_id
         MvcResult msRes = mockMvc.perform(post("/api/v1/proposals/" + milestoneProposalId + "/approve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -515,7 +515,7 @@ class LexVaultCoreIntegrationTest {
         String createdMsId = objectMapper.readTree(msRes.getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .path("data").path("createdMilestoneId").asText();
 
-        // Confirm milestone appears in case_milestones with exact source_proposal_id provenance
+        // 确认新里程碑已出现在 case_milestones 中，且准确携带 source_proposal_id 溯源标识
         MvcResult msList = mockMvc.perform(get("/api/v1/cases/" + CASE_A + "/milestones")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -531,19 +531,19 @@ class LexVaultCoreIntegrationTest {
         }
         assertThat(foundProvenance).isTrue();
 
-        // 3. Re-approving same proposal is idempotently blocked (409)
+        // 3. 重复审批同一提案会被幂等拦截（返回 409）
         mockMvc.perform(post("/api/v1/proposals/" + milestoneProposalId + "/approve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PROPOSAL_ALREADY_REVIEWED"));
 
-        // 4. Approve DRAFT_TIME_ENTRY -> commits to time_entries
+        // 4. 审批通过 DRAFT_TIME_ENTRY 提案 -> 原子提交至 time_entries 工时表
         mockMvc.perform(post("/api/v1/proposals/" + timeEntryProposalId + "/approve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.createdTimeEntryId").isNotEmpty());
 
-        // 5. Approve CONTRACT_RISK_FLAG (with due_date) -> updates APPROVED + creates HIGH remediation milestone
+        // 5. 审批通过携带 due_date 的 CONTRACT_RISK_FLAG 提案 -> 状态更新为 APPROVED 并创建 HIGH 级整改里程碑
         mockMvc.perform(post("/api/v1/proposals/" + riskFlagProposalId + "/approve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + zhangToken))
                 .andExpect(status().isOk())
@@ -551,7 +551,7 @@ class LexVaultCoreIntegrationTest {
                 .andExpect(jsonPath("$.data.createdMilestoneId").isNotEmpty());
     }
 
-    // --- Helper methods ---
+    // --- 测试辅助方法 ---
 
     private String loginWithPassword(String email, String password) throws Exception {
         MvcResult res = mockMvc.perform(post("/api/v1/auth/login")

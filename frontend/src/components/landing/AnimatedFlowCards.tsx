@@ -13,15 +13,15 @@ const FLOW_NODES = [
 ];
 
 export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
-  // Card 1 animation cycle: 0=filling, 1=scanning, 2=verdict shown
+  // 卡片 1 动画状态机周期：0=表单填充中，1=递归扫描中，2=风控裁决已展示
   const [scanPhase, setScanPhase] = useState<0 | 1 | 2>(2);
   const [scanPct, setScanPct] = useState(100);
 
-  // Card 2 interactive 3D tilt + active persona cycle
+  // 卡片 2 交互式 3D 倾斜角度 + 当前执业身份轮播索引
   const [cardTilt, setCardTilt] = useState({ rx: -4, ry: 6 });
   const [activeHolder, setActiveHolder] = useState(0);
 
-  // Card 3 animated packet pulse index
+  // 卡片 3 跨服务数据包脉冲高亮节点索引
   const [pulseStep, setPulseStep] = useState(0);
 
   useEffect(() => {
@@ -71,9 +71,9 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
           </h2>
         </div>
 
-        {/* 3 Tall Stripe-style Animated Feature Cards */}
+        {/* 3 张 Stripe 风格的修长动态能力展示卡片 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* CARD 1: Live Conflict Risk Scan Animation (inspired by Screenshot 2 Left) */}
+          {/* 卡片 1：实时利益冲突风险扫描动效（灵感源自参考图 2 左侧卡片） */}
           <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E3E8EE] bg-white lex-card-shadow transition-shadow hover:shadow-[0_18px_40px_-14px_rgba(10,37,64,0.14)]">
             <div className="flex items-start justify-between gap-3 p-7 pb-4">
               <h3 className="text-lg font-semibold leading-snug text-[#0A2540]">
@@ -92,7 +92,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
             </div>
 
             <div className="relative mx-4 mb-4 flex-1 overflow-hidden rounded-xl bg-gradient-to-br from-[#F9FBFF] via-[#FFF7ED] to-[#FCE7F3] p-5 pt-6">
-              {/* Simulated live intake + scanning widget */}
+              {/* 模拟实时案件立项与递归穿透扫描小组件 */}
               <div className="rounded-xl border border-[#E3E8EE]/90 bg-white/95 p-4 shadow-[0_12px_28px_-8px_rgba(10,37,64,0.12)] space-y-3">
                 <div className="space-y-1.5">
                   <div className="text-[10.5px] font-medium text-[#697386]">拟委托方</div>
@@ -117,7 +117,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   </div>
                 </div>
 
-                {/* Live Animated Risk Analysis Section */}
+                {/* 实时动态风险分析进度区 */}
                 <div className="border-t border-[#EEF2F6] pt-3 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A2540]">
@@ -131,7 +131,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                     <span className="font-data font-semibold text-[#425466]">{scanPct}%</span>
                   </div>
 
-                  {/* Gradient Progress Bar */}
+                  {/* 渐变进度条 */}
                   <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[#635BFF] via-[#EC4899] to-[#F59E0B] transition-all duration-700 ease-out"
@@ -139,7 +139,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                     />
                   </div>
 
-                  {/* Risk Verdict Rows */}
+                  {/* 风险裁决结果明细行 */}
                   <div
                     className={cn(
                       'space-y-1.5 transition-all duration-500',
@@ -164,7 +164,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
             </div>
           </div>
 
-          {/* CARD 2: 3D Iridescent Lawyer Security Credential Card (inspired by Screenshot 2 Center) */}
+          {/* 卡片 2：3D 炫彩执业律师安全凭证卡（灵感源自参考图 2 中间卡片） */}
           <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E3E8EE] bg-white lex-card-shadow transition-shadow hover:shadow-[0_18px_40px_-14px_rgba(10,37,64,0.14)]">
             <div className="flex items-start justify-between gap-3 p-7 pb-4">
               <h3 className="text-lg font-semibold leading-snug text-[#0A2540]">
@@ -192,10 +192,10 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
               onMouseLeave={() => setCardTilt({ rx: -4, ry: 6 })}
               className="relative mx-4 mb-4 flex-1 min-h-[320px] flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#F5F3FF] via-[#FFF1F2] to-[#FFFBEB] p-6 lex-perspective-stage"
             >
-              {/* Soft rotating aura behind the floating card */}
+              {/* 悬浮凭证卡背后的柔和渐变光晕 */}
               <div className="pointer-events-none absolute h-52 w-52 rounded-full bg-gradient-to-tr from-[#635BFF]/25 via-[#EC4899]/25 to-[#F59E0B]/25 blur-2xl" />
 
-              {/* Floating Vertical 3D Iridescent Security Card */}
+              {/* 悬浮竖版 3D 炫彩安全凭证卡 */}
               <div
                 style={{
                   transform: `rotateX(${cardTilt.rx}deg) rotateY(${cardTilt.ry}deg)`,
@@ -203,13 +203,13 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                 }}
                 className="relative h-[268px] w-[196px] rounded-2xl overflow-hidden border border-white/60 shadow-[0_24px_48px_-14px_rgba(99,91,255,0.34)] bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#FB923C] p-4 flex flex-col justify-between text-white"
               >
-                {/* Flowing diagonal silk wave band across the card */}
+                {/* 横贯卡面的流动斜向丝绸波纹带 */}
                 <div
                   className="pointer-events-none absolute -inset-x-8 top-14 h-28 -rotate-12 bg-gradient-to-r from-white/35 via-[#635BFF]/40 to-white/25 blur-md"
                 />
                 <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-20 bg-white/92" />
 
-                {/* Top metallic chip + contactless wave */}
+                {/* 顶部金属芯片与非接触式感应波纹图标 */}
                 <div className="relative z-10 flex items-center justify-between pt-2">
                   <div className="h-8 w-10 rounded-md border border-white/70 bg-gradient-to-br from-slate-100 via-slate-300 to-slate-200 shadow-inner grid grid-cols-3 gap-px p-1 opacity-95">
                     <span className="rounded-xs border border-slate-400/50" />
@@ -219,7 +219,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   <Wifi className="h-4.5 w-4.5 rotate-90 text-white/90" />
                 </div>
 
-                {/* Middle live identity badge */}
+                {/* 中部实时轮播执业身份徽章 */}
                 <div className="relative z-10 space-y-1 pt-2">
                   <div className="font-data text-[10px] tracking-widest uppercase text-white/85">
                     {holder.id}
@@ -229,7 +229,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   </div>
                 </div>
 
-                {/* Bottom white strip (Visa-style crisp branding bar) */}
+                {/* 底部纯白条带（类 Visa 风格的利落品牌标识栏） */}
                 <div className="relative z-10 flex items-end justify-between text-[#0A2540] pt-3">
                   <div>
                     <div className="font-data text-[9px] text-[#697386]">{holder.scope}</div>
@@ -243,7 +243,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
             </div>
           </div>
 
-          {/* CARD 3: Animated Particle Globe & Cross-Service Data Flow Arcs (inspired by Screenshot 2 Right) */}
+          {/* 卡片 3：动态粒子球体与跨服务数据流转光弧（灵感源自参考图 2 右侧卡片） */}
           <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E3E8EE] bg-white lex-card-shadow transition-shadow hover:shadow-[0_18px_40px_-14px_rgba(10,37,64,0.14)]">
             <div className="flex items-start justify-between gap-3 p-7 pb-4">
               <h3 className="text-lg font-semibold leading-snug text-[#0A2540]">
@@ -262,7 +262,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
             </div>
 
             <div className="relative mx-4 mb-4 flex-1 min-h-[320px] overflow-hidden rounded-xl bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFF] to-[#F5F3FF]">
-              {/* Dotted Sphere + Animated Glowing Data Arcs SVG */}
+              {/* 点阵球体与发光动态数据流弧线 SVG */}
               <svg
                 viewBox="0 0 360 320"
                 className="h-full w-full"
@@ -285,10 +285,10 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   </linearGradient>
                 </defs>
 
-                {/* Halo */}
+                {/* 球体背景光晕 */}
                 <circle cx="180" cy="200" r="145" fill="url(#sphereHalo)" />
 
-                {/* Procedural dot-matrix globe texture */}
+                {/* 程序化生成的点阵球体纹理 */}
                 {Array.from({ length: 120 }).map((_, idx) => {
                   const angle = idx * 2.39996;
                   const radius = Math.sqrt(idx / 120) * 136;
@@ -307,7 +307,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   );
                 })}
 
-                {/* Glowing curved data-flow arcs */}
+                {/* 发光弯曲数据流转弧线 */}
                 <path
                   d="M 88 92 Q 180 42 272 114"
                   stroke="url(#arc1)"
@@ -329,7 +329,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                   strokeOpacity="0.65"
                 />
 
-                {/* Animated travelling light orbs along the arcs */}
+                {/* 沿弧线循环飞行的动态光球 */}
                 <circle r="4.5" fill="#635BFF">
                   <animateMotion dur="3.2s" repeatCount="indefinite" path="M 88 92 Q 180 42 272 114" />
                 </circle>
@@ -341,7 +341,7 @@ export function AnimatedFlowCards({ onExplore }: AnimatedFlowCardsProps) {
                 </circle>
               </svg>
 
-              {/* Floating Live Data Pills synced with pulse */}
+              {/* 与脉冲步进同步高亮的悬浮实时数据胶囊节点 */}
               {FLOW_NODES.map((node, idx) => {
                 const active = pulseStep === idx;
                 return (

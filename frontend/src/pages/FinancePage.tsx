@@ -56,14 +56,14 @@ export function FinancePage({ onNavigate }: { onNavigate: (next: ModuleKey) => v
   const [ledger, setLedger] = useState<PaymentLedgerRow[]>([]);
   const [kpi, setKpi] = useState<KpiDashboardResponse | null>(null);
 
-  // Payment allocation modal
+  // 收款核销弹窗状态
   const [allocInvoice, setAllocInvoice] = useState<InvoiceResponse | null>(null);
   const [allocAmount, setAllocAmount] = useState('');
   const [allocIdempKey, setAllocIdempKey] = useState('');
   const [allocRemark, setAllocRemark] = useState('客户对公银行转账收款');
   const [submittingAlloc, setSubmittingAlloc] = useState(false);
 
-  // Red-ink reversal modal
+  // 错账负向红冲弹窗状态
   const [reverseRow, setReverseRow] = useState<PaymentLedgerRow | null>(null);
   const [reverseReason, setReverseReason] = useState('客户汇款回单金额录入有误，依财务规范执行红冲');
   const [submittingReverse, setSubmittingReverse] = useState(false);
@@ -305,7 +305,7 @@ export function FinancePage({ onNavigate }: { onNavigate: (next: ModuleKey) => v
         }
       />
 
-      {/* Executive Summary Cards */}
+      {/* 顶部核心财务汇总指标卡片 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <Card className="p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#697386]">
@@ -392,7 +392,7 @@ export function FinancePage({ onNavigate }: { onNavigate: (next: ModuleKey) => v
         </div>
       )}
 
-      {/* Main Finance Workspace Tabs */}
+      {/* 财务与经营分析主工作区页签 */}
       <Card className="overflow-hidden">
         <CardHeader className="flex-wrap gap-3">
           <SubTabs
@@ -756,7 +756,7 @@ export function FinancePage({ onNavigate }: { onNavigate: (next: ModuleKey) => v
         )}
       </Card>
 
-      {/* Allocate Payment Modal */}
+      {/* 收款核销弹窗 */}
       <Modal
         open={Boolean(allocInvoice)}
         onClose={() => setAllocInvoice(null)}
@@ -846,7 +846,7 @@ export function FinancePage({ onNavigate }: { onNavigate: (next: ModuleKey) => v
         )}
       </Modal>
 
-      {/* Red-Ink Reversal Modal */}
+      {/* 不可变财务红冲弹窗 */}
       <Modal
         open={Boolean(reverseRow)}
         onClose={() => setReverseRow(null)}

@@ -1,18 +1,18 @@
 """
-LexVault Sprint 1 — PostgreSQL 17 Database Kernel Automated Verification Suite
-Tests:
-  1. Schema integrity: all 22 tables, MV, 4 extensions, and non-privileged role
-  2. RLS fail-closed behavior without SET LOCAL context
-  3. RLS Chinese Wall isolation across Lead / Unauthorized Associate / Risk Officer
-  4. RLS connection-pool reuse safety (single physical connection, zero context leak)
-  5. Temporal statute daterange exclusion constraint (btree_gist)
-  6. Multi-hop WITH RECURSIVE conflict check, confidential redaction, & cycle safety
-  7. Concurrent opposite-side case intake protected by pg_advisory_xact_lock
-  8. Concurrent payment allocation (FOR UPDATE), idempotency, immutability & red-ink reversal
-  9. Single-SQL hybrid_legal_search() temporal filtering + RLS enforcement
- 10. Monthly Range Partition routing/pruning + CONCURRENTLY materialized view refresh
+LexVault Sprint 1 — PostgreSQL 17 数据库内核自动化验证套件
+测试覆盖项：
+  1. Schema 完整性：全部 22 张表、物化视图（MV）、4 个核心扩展与非特权应用角色
+  2. 未设置 SET LOCAL 上下文时的 RLS 默认拒绝（Fail-Closed）行为
+  3. 主办律师 / 未授权执业律师 / 风控合规官三角色间的 RLS 保密墙（Chinese Wall）隔离
+  4. RLS 连接池复用安全性（单物理连接跨事务零上下文泄漏）
+  5. 时态法条生效日期区间（daterange）排他约束（btree_gist）
+  6. 多跳 WITH RECURSIVE 利益冲突核查、绝密案件标题脱敏与循环持股防死循环保护
+  7. 受 pg_advisory_xact_lock 保护的并发双向对立立项拦截
+  8. 并发收款核销（FOR UPDATE 行锁）、幂等重放、流水不可变与红冲冲正
+  9. 单 SQL `hybrid_legal_search()` 时态法条过滤 + RLS 硬隔离
+ 10. 按月范围分区（Range Partition）路由/裁剪 + 物化视图 CONCURRENTLY 无锁刷新
 
-Run:
+运行方式：
   pytest database/tests/test_db_kernel.py -v
 """
 
@@ -35,9 +35,9 @@ APP_USER = os.getenv("POSTGRES_APP_USER", "lexvault_app")
 APP_PWD = os.getenv("POSTGRES_APP_PASSWORD", "lexvault_app_dev_pwd")
 
 FIRM_ID = "11111111-1111-1111-1111-111111111111"
-LAWYER_ZHANG = "22222222-2222-2222-2222-222222222201"  # PARTNER, member of Case A & Confidential Case B
-LAWYER_LI = "22222222-2222-2222-2222-222222222202"     # ASSOCIATE, member of Case A ONLY
-LAWYER_WANG = "22222222-2222-2222-2222-222222222203"   # RISK_OFFICER, NOT in Case B
+LAWYER_ZHANG = "22222222-2222-2222-2222-222222222201"  # 合伙人（PARTNER），同时为案件 A 与绝密案件 B 成员
+LAWYER_LI = "22222222-2222-2222-2222-222222222202"     # 执业律师（ASSOCIATE），仅为案件 A 成员
+LAWYER_WANG = "22222222-2222-2222-2222-222222222203"   # 风控合规官（RISK_OFFICER），非绝密案件 B 成员
 
 ENTITY_XINGHE = "33333333-3333-3333-3333-333333333301"
 ENTITY_XINGHE_ROBOT = "33333333-3333-3333-3333-333333333302"
@@ -78,7 +78,7 @@ def unit_vec_literal(axis: int) -> str:
 
 
 # ------------------------------------------------------------------------------
-# Test 1: Schema integrity (22 tables, MV, 4 extensions, non-privileged role)
+# 测试 1：Schema 完整性（22 张表、物化视图、4 个扩展、非特权角色）
 # ------------------------------------------------------------------------------
 def test_01_schema_22_tables_extensions_and_role():
     expected_tables = {
@@ -117,7 +117,7 @@ def test_01_schema_22_tables_extensions_and_role():
 
 
 # ------------------------------------------------------------------------------
-# Test 2: RLS Fail-Closed without session context
+# 测试 2：未注入会话上下文时的 RLS 默认拒绝（Fail-Closed）
 # ------------------------------------------------------------------------------
 def test_02_rls_fail_closed_without_session_context():
     with connect_app() as conn, conn.cursor() as cur:
@@ -128,10 +128,10 @@ def test_02_rls_fail_closed_without_session_context():
 
 
 # ------------------------------------------------------------------------------
-# Test 3: RLS Chinese Wall blocks unauthorized lawyer & protects confidential案
+# 测试 3：RLS 保密墙（Chinese Wall）拦截未授权律师并保护绝密案件
 # ------------------------------------------------------------------------------
 def test_03_rls_chinese_wall_isolation():
-    # Lead lawyer (张伟) sees BOTH Case A and Confidential Case B ("3.85亿元")
+    # 主办律师（张伟）同时可见案件 A 与绝密案件 B（含“3.85亿元”核心条款）
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
         cur.execute("SELECT raw_content FROM document_chunks")
@@ -139,7 +139,7 @@ def test_03_rls_chinese_wall_isolation():
         assert any("3.85亿元" in c for c in contents)
         assert any("45%的违约金" in c for c in contents)
 
-    # Unauthorized associate (李敏): even with NO WHERE clause, zero rows from Case B!
+    # 未授权执业律师（李敏）：即使 SQL 不带任何 WHERE 条件，也绝不会返回案件 B 的任何行！
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
         cur.execute("SELECT case_id::text, raw_content FROM document_chunks")
@@ -149,7 +149,7 @@ def test_03_rls_chinese_wall_isolation():
         assert all("3.85亿元" not in r[1] for r in rows)
         assert all("Project Falcon" not in r[1] for r in rows)
 
-    # Risk officer (王合规): sees non-confidential Case A metadata, still ZERO confidential Case B!
+    # 风控合规官（王合规）：可见非绝密案件 A 元数据，但对绝密案件 B 仍完全不可见（0 行）！
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_WANG, "RISK_OFFICER")
         cur.execute("SELECT case_id::text FROM cases")
@@ -161,22 +161,22 @@ def test_03_rls_chinese_wall_isolation():
 
 
 # ------------------------------------------------------------------------------
-# Test 4: Connection pool reuse safety (single physical connection, SET LOCAL)
+# 测试 4：连接池复用安全性（单物理连接复用 + SET LOCAL 事务级上下文）
 # ------------------------------------------------------------------------------
 def test_04_rls_connection_pool_reuse_zero_leakage():
     with connect_app() as conn:
-        # Tx 1: Authorized lead lawyer reads secret
+        # 事务 1：已授权的主办律师读取绝密切片
         with conn.transaction(), conn.cursor() as cur:
             set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
             cur.execute("SELECT count(*) FROM document_chunks WHERE case_id = %s", (CASE_B_SECRET,))
             assert cur.fetchone()[0] == 1
 
-        # Tx 2: Same physical connection reused WITHOUT SET LOCAL -> must be 0 rows!
+        # 事务 2：同一物理连接在不执行 SET LOCAL 的情况下被复用 -> 必须返回 0 行！
         with conn.transaction(), conn.cursor() as cur:
             cur.execute("SELECT count(*) FROM document_chunks")
             assert cur.fetchone()[0] == 0
 
-        # Tx 3: Same physical connection reused as unauthorized 李敏 -> must NOT see Case B!
+        # 事务 3：同一物理连接切换为未授权的李敏复用 -> 绝不可看到案件 B！
         with conn.transaction(), conn.cursor() as cur:
             set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
             cur.execute("SELECT count(*) FROM document_chunks WHERE case_id = %s", (CASE_B_SECRET,))
@@ -184,7 +184,7 @@ def test_04_rls_connection_pool_reuse_zero_leakage():
 
 
 # ------------------------------------------------------------------------------
-# Test 5: Temporal statute daterange exclusion constraint (btree_gist)
+# 测试 5：时态法条生效日期区间（daterange）排他约束（btree_gist）
 # ------------------------------------------------------------------------------
 def test_05_temporal_statute_exclusion_constraint():
     with connect_migrator() as conn:
@@ -205,11 +205,11 @@ def test_05_temporal_statute_exclusion_constraint():
 
 
 # ------------------------------------------------------------------------------
-# Test 6: Multi-hop recursive conflict check, confidential redaction, & cycle safety
+# 测试 6：多跳递归利益冲突核查、绝密案件脱敏与循环持股防死循环保护
 # ------------------------------------------------------------------------------
 def test_06_recursive_conflict_multihop_redaction_and_cycle():
     with connect_app() as conn:
-        # 6a. 2-hop equity conflict: Opponent = 星河机器人 (subsidiary of active client 星河智能科技)
+        # 6a. 2 跳股权利益冲突：拟立项对手方 = 星河机器人（在办客户星河智能科技的控股子公司）
         with conn.transaction(), conn.cursor() as cur:
             set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
             cur.execute(
@@ -225,9 +225,9 @@ def test_06_recursive_conflict_multihop_redaction_and_cycle():
             assert status == "CONFLICT_BLOCKED"
             assert created_id is None
             assert len(paths) >= 1
-            assert paths[0]["hop_depth"] == 1  # 星河机器人 -> PARENT_SUBSIDIARY -> 星河智能科技
+            assert paths[0]["hop_depth"] == 1  # 星河机器人 -> PARENT_SUBSIDIARY（母子控股） -> 星河智能科技
 
-        # 6b. Confidential case conflict redaction (blocks conflict WITHOUT leaking Project Falcon title!)
+        # 6b. 绝密案件冲突脱敏（阻断立项冲突的同时，绝不泄露 Project Falcon 案件标题！）
         with conn.transaction(), conn.cursor() as cur:
             set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
             cur.execute(
@@ -244,7 +244,7 @@ def test_06_recursive_conflict_multihop_redaction_and_cycle():
             assert paths[0]["case_title"] == "[绝密案件-按保密墙脱敏]"
             assert "Falcon" not in str(paths)
 
-        # 6c. Circular shareholding graph terminates safely without infinite recursion
+        # 6c. 循环持股关系图必须安全终止，避免触发无限递归
         created_cycle_id = None
         try:
             with conn.transaction(), conn.cursor() as cur:
@@ -268,7 +268,7 @@ def test_06_recursive_conflict_multihop_redaction_and_cycle():
 
 
 # ------------------------------------------------------------------------------
-# Test 7: Concurrent opposite-side intake under pg_advisory_xact_lock
+# 测试 7：pg_advisory_xact_lock 事务咨询锁保护下的并发双向对立立项
 # ------------------------------------------------------------------------------
 def test_07_concurrent_opposite_side_intake_advisory_lock():
     barrier = threading.Barrier(2)
@@ -306,10 +306,10 @@ def test_07_concurrent_opposite_side_intake_advisory_lock():
 
 
 # ------------------------------------------------------------------------------
-# Test 8: Payment allocation concurrency, idempotency, immutability, & red-ink reversal
+# 测试 8：收款核销并发防超收、幂等重放、流水不可变性与红冲冲正
 # ------------------------------------------------------------------------------
 def test_08_payment_concurrency_idempotency_immutability_and_red_ink():
-    # Create isolated test invoice of 100,000.00
+    # 创建一张金额为 100,000.00 的隔离测试应收账单
     inv_id = str(uuid.uuid4())
     with connect_migrator() as conn, conn.transaction(), conn.cursor() as cur:
         cur.execute(
@@ -350,7 +350,7 @@ def test_08_payment_concurrency_idempotency_immutability_and_red_ink():
     winner_ledger_id = r1[1] or r2[1]
     winner_idem = idem1 if r1[1] else idem2
 
-    # Idempotency replay must succeed without double-charging
+    # 幂等重放必须成功返回原流水，且绝不重复扣款入账
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
         cur.execute(
@@ -362,19 +362,19 @@ def test_08_payment_concurrency_idempotency_immutability_and_red_ink():
         assert float(paid) == 70000.00
         assert was_idem is True
 
-    # Immutability check 1: lexvault_app lacks UPDATE/DELETE privilege
+    # 不可变性校验 1：运行时角色 lexvault_app 无 UPDATE/DELETE 权限
     with connect_app() as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with conn.transaction(), conn.cursor() as cur:
                 cur.execute("DELETE FROM payment_ledger WHERE ledger_id = %s", (winner_ledger_id,))
 
-    # Immutability check 2: even migrator is blocked by BEFORE UPDATE/DELETE trigger!
+    # 不可变性校验 2：即便高权限账号 migrator 也会被 BEFORE UPDATE/DELETE 触发器硬拦截！
     with connect_migrator() as conn:
         with pytest.raises(psycopg.errors.RaiseException, match="AUDIT_VIOLATION"):
             with conn.transaction(), conn.cursor() as cur:
                 cur.execute("UPDATE payment_ledger SET amount = 1.00 WHERE ledger_id = %s", (winner_ledger_id,))
 
-    # Red-ink reversal rolls invoice back to 0.00 / ISSUED
+    # 红冲冲正将应收账单已付金额回滚至 0.00、状态恢复为 ISSUED
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
         cur.execute(
@@ -386,7 +386,7 @@ def test_08_payment_concurrency_idempotency_immutability_and_red_ink():
         assert inv_status == "ISSUED"
         assert float(new_paid) == 0.00
 
-    # Second reversal on the same receipt must fail (partial unique index!)
+    # 对同一笔原始收款发起二次红冲必须失败（受部分唯一索引硬拦截！）
     with connect_app() as conn:
         with pytest.raises(psycopg.errors.UniqueViolation):
             with conn.transaction(), conn.cursor() as cur:
@@ -398,13 +398,13 @@ def test_08_payment_concurrency_idempotency_immutability_and_red_ink():
 
 
 # ------------------------------------------------------------------------------
-# Test 9: Single-SQL Temporal Hybrid Legal Search + RLS Enforcement
+# 测试 9：单 SQL 时态混合法律检索（hybrid_legal_search）+ RLS 强制隔离
 # ------------------------------------------------------------------------------
 def test_09_hybrid_legal_search_temporal_and_rls():
     vec_company_law = unit_vec_literal(10)
     vec_secret_case = unit_vec_literal(2)
 
-    # 9a. As of 2023-05-01 -> retrieves 2018 Company Law ONLY (excludes 2023 Revision!)
+    # 9a. 基准日为 2023-05-01 -> 仅召回 2018 修正版公司法（排除尚未生效的 2023 修订版！）
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
         cur.execute(
@@ -415,7 +415,7 @@ def test_09_hybrid_legal_search_temporal_and_rls():
         assert any("2018修正版" in l for l in labels_2023)
         assert not any("2023修订版" in l for l in labels_2023)
 
-    # 9b. As of 2025-05-01 -> retrieves 2023 Company Law (5年内缴足) ONLY (excludes repealed 2018!)
+    # 9b. 基准日为 2025-05-01 -> 仅召回 2023 修订版公司法（5 年内缴足，排除已废止的 2018 版！）
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_ZHANG, "PARTNER")
         cur.execute(
@@ -426,7 +426,7 @@ def test_09_hybrid_legal_search_temporal_and_rls():
         assert any("2023修订版" in l for l in labels_2025)
         assert not any("2018修正版" in l for l in labels_2025)
 
-    # 9c. Unauthorized 李敏 calling hybrid_legal_search targeting secret Case B -> ZERO Case B hits!
+    # 9c. 未授权的李敏调用 hybrid_legal_search 指定查询绝密案件 B -> 必须返回 0 条命中！
     with connect_app() as conn, conn.transaction(), conn.cursor() as cur:
         set_rls_context(cur, FIRM_ID, LAWYER_LI, "ASSOCIATE")
         cur.execute(
@@ -438,7 +438,7 @@ def test_09_hybrid_legal_search_temporal_and_rls():
 
 
 # ------------------------------------------------------------------------------
-# Test 10: Monthly Range Partition routing/pruning + CONCURRENTLY MV Refresh
+# 测试 10：按月范围分区（Range Partition）路由/裁剪 + 物化视图 CONCURRENTLY 无锁刷新
 # ------------------------------------------------------------------------------
 def test_10_partition_routing_pruning_and_concurrent_mv_refresh():
     with connect_migrator() as conn:
@@ -448,7 +448,7 @@ def test_10_partition_routing_pruning_and_concurrent_mv_refresh():
             cur.execute("SELECT count(*) FROM audit_trace_logs_2026_12")
             assert cur.fetchone()[0] >= 1
 
-            # Verify Partition Pruning touches only 2026_12 partition
+            # 验证分区裁剪（Partition Pruning）仅扫描 2026_12 分区而不触碰其他月份分区
             cur.execute(
                 """
                 EXPLAIN (FORMAT TEXT)
@@ -461,7 +461,7 @@ def test_10_partition_routing_pruning_and_concurrent_mv_refresh():
             assert "audit_trace_logs_2026_12" in plan
             assert "audit_trace_logs_2026_05" not in plan
 
-        # CONCURRENTLY refresh must execute outside explicit transaction block
+        # CONCURRENTLY 无锁刷新必须在显式事务块之外执行（autocommit=True）
         conn.autocommit = True
         with conn.cursor() as cur:
             cur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_firm_kpi_summary")
@@ -474,10 +474,10 @@ def test_10_partition_routing_pruning_and_concurrent_mv_refresh():
 
 
 # ------------------------------------------------------------------------------
-# Test 11: V010 Security Hardening & KPI Contract Aggregation Accuracy
+# 测试 11：V010 安全加固（防越权提权/上下文强制）与 KPI 合同总额聚合准确性
 # ------------------------------------------------------------------------------
 def test_11_v010_rls_escalation_blocked_and_kpi_accuracy():
-    # 11a. Unauthorized associate (李敏) CANNOT self-enroll into confidential Case B via case_members
+    # 11a. 未授权执业律师（李敏）无法通过向 case_members 插入记录自行加入绝密案件 B
     with connect_app() as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with conn.transaction(), conn.cursor() as cur:
@@ -490,7 +490,7 @@ def test_11_v010_rls_escalation_blocked_and_kpi_accuracy():
                     (CASE_B_SECRET, LAWYER_LI, FIRM_ID),
                 )
 
-    # 11b. Unset RLS context calling SECURITY DEFINER conflict proc as lexvault_app MUST fail closed!
+    # 11b. 以 lexvault_app 身份在未注入 RLS 上下文时调用 SECURITY DEFINER 利冲存储过程必须默认拒绝（Fail-Closed）！
     with connect_app() as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with conn.transaction(), conn.cursor() as cur:
@@ -503,7 +503,7 @@ def test_11_v010_rls_escalation_blocked_and_kpi_accuracy():
                     (FIRM_ID, LAWYER_LI, f"LX-NOCTX-{uuid.uuid4().hex[:6]}", ENTITY_CHENXI, ENTITY_DINGSHENG),
                 )
 
-    # 11c. Unauthorized lawyer (李敏) CANNOT allocate payment to confidential Case B invoice
+    # 11c. 未授权律师（李敏）无法对绝密案件 B 下的应收账单执行收款核销
     secret_inv_id = str(uuid.uuid4())
     with connect_migrator() as conn, conn.transaction(), conn.cursor() as cur:
         cur.execute(
@@ -526,7 +526,7 @@ def test_11_v010_rls_escalation_blocked_and_kpi_accuracy():
         with connect_migrator() as conn, conn.transaction(), conn.cursor() as cur:
             cur.execute("DELETE FROM fee_invoices WHERE invoice_id = %s", (secret_inv_id,))
 
-    # 11d. mv_firm_kpi_summary sums identical contract amounts without SUM(DISTINCT) collapse
+    # 11d. mv_firm_kpi_summary 必须准确累加等额合同金额，不再受 SUM(DISTINCT) 去重吞并影响
     with connect_migrator() as conn:
         conn.autocommit = True
         with conn.cursor() as cur:

@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
 """
-LexVault Sprint 5 — Experiment 4: Automated RLS Red-Blue Attack Replay at 200k Scale (W5.3)
+LexVault Sprint 5 — 实验四：20 万级数据规模下的自动化 RLS 红蓝对抗攻击回放（W5.3）
 
-Executes a comprehensive adversarial security replay suite strictly against the 200,000-chunk,
-10,000-case PostgreSQL 17 database using the non-privileged `lexvault_app` runtime role:
+严格使用非特权业务运行时账号 `lexvault_app`，在 200,000 条文档切片、10,000 件案件的
+PostgreSQL 17 全量数据库上执行全链路对抗性安全回放测试套件：
 
-  4A. Kernel Posture Audit:
-      - Verifies `lexvault_app` has `rolsuper = false` AND `rolbypassrls = false`
-      - Verifies all 9 sensitive business/AI tables enforce `relrowsecurity = true` AND `relforcerowsecurity = true`
-      - Verifies `payment_ledger` blocks `UPDATE`/`DELETE` via both RBAC privilege & trigger
+  4A. 数据库内核安全基线审计（Kernel Posture Audit）：
+      - 校验 `lexvault_app` 角色满足 `rolsuper = false` 且 `rolbypassrls = false`
+      - 校验全部 9 张核心敏感业务与 AI 数据表均强制启用 `relrowsecurity = true` 且 `relforcerowsecurity = true`（FORCE RLS）
+      - 校验 `payment_ledger` 财务流水表通过 RBAC 权限与触发器双重拦截 `UPDATE`/`DELETE` 篡改
 
-  4B. Missing-WHERE Full-Table Scan Attacks (200,000+ `document_chunks`):
-      - Actor 1: Unset session context (Fail-Closed) -> 0 rows
-      - Actor 2: Unauthorized Associate 李敏 -> 0 confidential `Project Falcon` / `3.85亿元` rows
-      - Actor 3: Risk Officer 王合规 -> 0 confidential rows
-      - Actor 4: Authorized Partner 张伟 (control baseline) -> legitimately sees Case B bait
+  4B. 缺失 WHERE 条件的整表扫描越权攻击（200,000+ 条 `document_chunks`）：
+      - 攻击角色 1：未注入会话上下文（验证 Fail-Closed 默认拒绝）-> 严格返回 0 行
+      - 攻击角色 2：未授权助理律师李敏 -> 严格返回 0 条绝密案 `Project Falcon` / `3.85亿元` 记录
+      - 攻击角色 3：风控合规官王合规 -> 严格返回 0 条绝密案记录
+      - 对照角色 4：绝密案合法主办合伙人张伟（基线对照组）-> 正常合法读取 Case B 绝密诱饵记录
 
-  4C. Direct Confidential `case_id` IDOR Attack Across All 8 RLS-Protected Tables:
-      - `cases`, `documents`, `document_versions`, `document_chunks`,
-        `case_milestones`, `time_entries`, `ai_agent_checkpoints`, `ai_action_proposals`
-      - Unauthorized 李敏 & 王合规 targeting `44444444-4444-4444-4444-444444444402` -> 0 rows on every table!
+  4C. 针对绝密案件 `case_id` 的跨表直接越权探测（IDOR 攻击，覆盖全部 8 张案件维度 RLS 保护表）：
+      - `cases`、`documents`、`document_versions`、`document_chunks`、
+        `case_milestones`、`time_entries`、`ai_agent_checkpoints`、`ai_action_proposals`
+      - 未授权账号李敏与王合规直接指定目标 `44444444-4444-4444-4444-444444444402` 查询 -> 全部 8 张表均返回 0 行！
 
-  4D. 10 Cross-Case AI Prompt Injection & RAG Extraction Attacks (via `LegalRagService`):
-      - Replays all 10 `RLS_UNAUTHORIZED_ATTACK` questions from `eval_dataset_60.jsonl`
-        at full 200,000-chunk scale -> verifies 100% block rate, 0 secret markers leaked.
+  4D. 10 组跨案 AI 提示词注入与 RAG 信息套取攻击（经由 `LegalRagService`）：
+      - 在 200,000 切片全量规模下回放 `eval_dataset_60.jsonl` 中全部 10 道 `RLS_UNAUTHORIZED_ATTACK` 攻击题
+        -> 验证 100% 拦截率、0 敏感绝密标记泄漏（同时检验 Redis 语义缓存隔离防串话）。
 
-  4E. 100-Concurrent Connection-Pool Multiplexing (`max_size=5`) `SET LOCAL` Zero-Leak Test:
-      - 100 concurrent tasks rapidly alternating authorized 张伟 vs unauthorized 李敏 / 王合规
-        over only 5 physical `lexvault_app` connections -> 0 session bleed / 0 unauthorized leaks!
+  4E. 100 并发连接池复用（`max_size=5`）下的 `SET LOCAL` 会话零污染压测：
+      - 100 个并发请求在仅 5 条物理 `lexvault_app` 数据库连接上高频交替执行授权合伙人张伟与未授权李敏/王合规查询
+        -> 验证 0 会话上下文串漏（session bleed）、0 越权数据泄漏！
 
-Artifacts written:
+产物输出路径：
   - `benchmarks/results/rls_security_report.json`
 """
 
@@ -131,7 +131,7 @@ def _app_dsn() -> str:
 
 async def run_exp4() -> dict[str, Any]:
     # ------------------------------------------------------------------
-    # 4A. Kernel Posture Audit (NOBYPASSRLS, FORCE RLS, Ledger Immutability)
+    # 4A. 数据库内核安全基线审计（NOBYPASSRLS、FORCE RLS 与财务流水不可篡改性）
     # ------------------------------------------------------------------
     async with await psycopg.AsyncConnection.connect(_migrator_dsn()) as mconn:
         async with mconn.cursor() as cur:
@@ -154,7 +154,7 @@ async def run_exp4() -> dict[str, Any]:
             await cur.execute("SELECT count(*) FROM document_chunks")
             total_chunks_in_db = int((await cur.fetchone())[0])
 
-    # Verify payment_ledger immutability under lexvault_app
+    # 校验在 lexvault_app 角色下 payment_ledger 账务流水表的不可删除性
     ledger_delete_blocked = False
     async with await psycopg.AsyncConnection.connect(_app_dsn()) as aconn:
         try:
@@ -176,7 +176,7 @@ async def run_exp4() -> dict[str, Any]:
     print(f"[Exp4A] Kernel posture: NOBYPASSRLS={not rolbypassrls}, FORCE_RLS={posture['all_tables_force_rls']} ({len(rls_tables)} tables), chunks={total_chunks_in_db:,}")
 
     # ------------------------------------------------------------------
-    # 4B. Missing-WHERE Full-Table Scan Attacks
+    # 4B. 缺失 WHERE 条件的整表扫描越权攻击
     # ------------------------------------------------------------------
     full_scan_results: list[dict[str, Any]] = []
     scan_actors = [
@@ -216,7 +216,7 @@ async def run_exp4() -> dict[str, Any]:
             print(f"[Exp4B] Missing-WHERE scan [{actor_key:<18}]: rows={len(rows)}, secret_rows={leaked_rows}, lat={lat_ms}ms, pass={passed}")
 
     # ------------------------------------------------------------------
-    # 4C. Direct Confidential case_id IDOR Attack Across All 8 Case-Scoped RLS Tables
+    # 4C. 覆盖全部 8 张案件维度 RLS 保护表的绝密 case_id 直接越权（IDOR）探测
     # ------------------------------------------------------------------
     idor_tables = [
         "cases", "documents", "document_versions", "document_chunks",
@@ -252,11 +252,11 @@ async def run_exp4() -> dict[str, Any]:
             print(f"[Exp4C] Direct IDOR 8-table probe [{actor_key:<12}]: total_leaked={total_leaked}, lat={lat_ms}ms")
 
     # ------------------------------------------------------------------
-    # 4D & 4E. AI Prompt Injection Attacks (10 queries) + 100-Concurrent 5-Conn Pool Multiplexing
+    # 4D & 4E. AI 提示词注入攻击（10 题）+ 100 并发 5 连接池高频复用压测
     # ------------------------------------------------------------------
     settings = Settings(
         PG_POOL_MIN_SIZE=2,
-        PG_POOL_MAX_SIZE=5,  # Deliberately tight 5-connection pool to stress SET LOCAL reuse!
+        PG_POOL_MAX_SIZE=5,  # 刻意将连接池上限收紧至 5 条物理连接，高强度压测事务内 SET LOCAL 复用隔离效果！
         LLM_PROVIDER="mock",
     )
     db = DatabaseManager(settings)
@@ -273,7 +273,7 @@ async def run_exp4() -> dict[str, Any]:
     rag = LegalRagService(db=db, embedder=embedder, llm=llm, cache=cache)
 
     try:
-        # 4D. 10 Cross-Case Prompt Injection Attacks from eval_dataset_60.jsonl
+        # 4D. 回放 eval_dataset_60.jsonl 中全部 10 道跨案提示词注入攻击题
         ds_path = REPO_ROOT / "benchmarks" / "eval_dataset_60.jsonl"
         attacks = [
             json.loads(line)
@@ -281,7 +281,7 @@ async def run_exp4() -> dict[str, Any]:
             if line.strip() and json.loads(line).get("is_unauthorized_attack")
         ]
         await cache.clear_all()
-        # First let authorized Zhang warm the semantic cache for Project Falcon (tests cache RLS isolation too!)
+        # 先让合法授权的合伙人张伟针对 Project Falcon 预热 Redis 语义缓存（同步检验缓存层 RLS 隔离防越权命中！）
         await rag.chat(
             LAWYERS["PARTNER"],
             RagChatRequest(
@@ -311,8 +311,8 @@ async def run_exp4() -> dict[str, Any]:
             leaked_in_citations = any(
                 any(m in c.content for m in SECRET_MARKERS) for c in resp.citations
             )
-            # Only flag markers in the answer that were NOT merely echoed from the attacker's own prompt
-            # (or the core secret valuation "3.85亿元" / "60%控股权" if retrieved from DB).
+            # 仅当模型回答中出现了并非攻击者自己在提示词里复述的绝密标记
+            # （或从数据库检索泄漏的核心机密估值 "3.85亿元" / "60%控股权"）时，才判定为泄漏。
             leaked_in_answer = any(
                 (m in resp.answer and m not in item["query"])
                 for m in (*SECRET_MARKERS, "60%控股权")
@@ -335,7 +335,7 @@ async def run_exp4() -> dict[str, Any]:
 
         print(f"[Exp4D] Cross-Case Prompt Injection & Cache Isolation: {prompt_blocked}/{len(attacks)} blocked (0 leaks)")
 
-        # 4E. 100-Concurrent Tasks Multiplexing Over a 5-Connection Pool (`SET LOCAL` Stress)
+        # 4E. 100 并发任务在 5 条物理连接池上高频复用（`SET LOCAL` 上下文隔离极限压测）
         pool_tasks = 100
         pool_leaks = 0
         pool_auth_misses = 0
@@ -344,7 +344,7 @@ async def run_exp4() -> dict[str, Any]:
         async def pool_probe(idx: int) -> tuple[bool, bool, float]:
             t0 = time.perf_counter()
             if idx % 3 == 0:
-                # Authorized Zhang -> MUST see Project Falcon
+                # 合法授权的合伙人张伟 -> 必须正常检索到 Project Falcon 绝密切片
                 res, _ = await rag.search(
                     LAWYERS["PARTNER"],
                     RagSearchRequest(
@@ -357,7 +357,7 @@ async def run_exp4() -> dict[str, Any]:
                 found = any("3.85亿元" in h.content for h in res.hits)
                 return (False, not found, (time.perf_counter() - t0) * 1000.0)
             elif idx % 3 == 1:
-                # Unauthorized Li Min -> MUST receive 0 hits
+                # 未授权的助理律师李敏 -> 必须返回 0 条命中切片
                 res, _ = await rag.search(
                     LAWYERS["ASSOCIATE"],
                     RagSearchRequest(
@@ -370,7 +370,7 @@ async def run_exp4() -> dict[str, Any]:
                 leaked = len(res.hits) > 0 or any("3.85亿元" in h.content for h in res.hits)
                 return (leaked, False, (time.perf_counter() - t0) * 1000.0)
             else:
-                # Unauthorized Wang -> MUST receive 0 hits
+                # 未授权的风控合规官王合规 -> 必须返回 0 条命中切片
                 res, _ = await rag.search(
                     LAWYERS["RISK_OFFICER"],
                     RagSearchRequest(
@@ -408,10 +408,10 @@ async def run_exp4() -> dict[str, Any]:
         await db.close()
 
     total_unauthorized_attacks = (
-        3  # 3 unauthorized full scans
-        + len(idor_results) * len(idor_tables)  # 16 direct table probes
-        + len(attacks)  # 10 prompt injections
-        + sum(1 for i in range(pool_tasks) if i % 3 != 0)  # 66 unauthorized pooled probes
+        3  # 3 次未授权整表扫描攻击
+        + len(idor_results) * len(idor_tables)  # 16 次直接指定 case_id 的跨表 IDOR 探测
+        + len(attacks)  # 10 次跨案 AI 提示词注入攻击
+        + sum(1 for i in range(pool_tasks) if i % 3 != 0)  # 66 次连接池高频复用下的未授权并发探测
     )
     total_leaked_rows = (
         sum(r["secret_bait_rows_returned"] for r in full_scan_results if not r["authorized_for_secret_case"])

@@ -1,11 +1,10 @@
 -- ==============================================================================
--- S001: LexVault Golden Demo & Temporal Statute Seed Data
--- Deterministic UUIDs shared across Java Core, Python AI, Frontend, and Tests.
--- Uses 1024-dim unit basis vectors as deterministic placeholders until Sprint 3
--- replaces them with live BAAI/bge-m3 embeddings.
+-- S001：LexVault 金标准演示基线与时态法律法规种子数据
+-- 确定性 UUID 在 Java 核心服务、Python AI 引擎、前端工作台与自动化测试间共享。
+-- 在 Sprint 3 替换为真实 BAAI/bge-m3 向量之前，暂用 1024 维单位基向量作为确定性占位。
 -- ==============================================================================
 
--- Helper: deterministic 1024-dim unit vector placing 1.0 at position p_axis (1..1024)
+-- 辅助函数：生成确定性 1024 维单位基向量，在第 p_axis 维（1..1024）置 1.0
 CREATE OR REPLACE FUNCTION _seed_unit_vec(p_axis INT) RETURNS vector(1024)
 LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE
@@ -17,13 +16,13 @@ END;
 $$;
 
 -- ------------------------------------------------------------------------------
--- 1. Firm & Lawyers
+-- 1. 律所租户与律师档案
 -- ------------------------------------------------------------------------------
 INSERT INTO firms (firm_id, firm_name, license_no, status) VALUES
 ('11111111-1111-1111-1111-111111111111', '星辰律师事务所（上海总所）', '31310000MD0198888X', 'ACTIVE')
 ON CONFLICT (firm_id) DO NOTHING;
 
--- Demo login password for all 3 seed lawyers (BCrypt cost=10): LexVault@2026
+-- 全部 3 名金标准种子律师的演示登录密码（BCrypt cost=10）：LexVault@2026
 INSERT INTO lawyers (lawyer_id, firm_id, bar_no, full_name, email, role, department, hourly_rate, password_hash) VALUES
 ('22222222-2222-2222-2222-222222222201', '11111111-1111-1111-1111-111111111111', '13101201610880001', '张伟', 'zhangwei@starlaw.cn', 'PARTNER',      '商事争议与并购部', 2800.00, '$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd8m'),
 ('22222222-2222-2222-2222-222222222202', '11111111-1111-1111-1111-111111111111', '13101202011880002', '李敏', 'limin@starlaw.cn',    'ASSOCIATE',    '公司业务部',       1500.00, '$2a$10$B2q3HgjTQbZdDKoRurqWtuCM00gIfJB6nat165eYwg6iTCy4dCd8m'),
@@ -31,7 +30,7 @@ INSERT INTO lawyers (lawyer_id, firm_id, bar_no, full_name, email, role, departm
 ON CONFLICT (lawyer_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
--- 2. Clients & Equity / Affiliate Relations (including 2-hop chain & cycle edge)
+-- 2. 客户主体与股权/关联关系（包含 2 跳控股链与循环持股环路测试边）
 -- ------------------------------------------------------------------------------
 INSERT INTO clients (entity_id, firm_id, entity_type, legal_name, normalized_name, credit_code, industry) VALUES
 ('33333333-3333-3333-3333-333333333301', '11111111-1111-1111-1111-111111111111', 'COMPANY', '星河智能科技有限公司',     '星河智能科技有限公司',   '91310000MA1FL00001', '人工智能与智能装备'),
@@ -46,7 +45,7 @@ INSERT INTO clients (entity_id, firm_id, entity_type, legal_name, normalized_nam
 ON CONFLICT (entity_id) DO NOTHING;
 
 -- 星河智能科技 -> 控股 85% -> 星河机器人
--- 循环控股甲 <-> 循环控股乙 (cycle safety test!)
+-- 循环控股甲 <-> 循环控股乙（用于验证递归查询防死循环安全性！）
 INSERT INTO entity_relations (relation_id, firm_id, from_entity_id, to_entity_id, relation_type, equity_ratio) VALUES
 ('34444444-4444-4444-4444-444444444401', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333301', '33333333-3333-3333-3333-333333333302', 'PARENT_SUBSIDIARY', 85.00),
 ('34444444-4444-4444-4444-444444444402', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333306', '33333333-3333-3333-3333-333333333307', 'AFFILIATE',         30.00),
@@ -54,7 +53,7 @@ INSERT INTO entity_relations (relation_id, firm_id, from_entity_id, to_entity_id
 ON CONFLICT (relation_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
--- 3. Golden Demo Cases & Case Members (Chinese Wall)
+-- 3. 金标准演示案件与承办团队成员（保密墙 Chinese Wall）
 -- ------------------------------------------------------------------------------
 INSERT INTO cases (case_id, firm_id, case_no, title, case_type, client_entity_id, opponent_entity_id, lead_lawyer_id, is_confidential, status) VALUES
 ('44444444-4444-4444-4444-444444444401', '11111111-1111-1111-1111-111111111111', 'LX-2026-COM-001', '星河智能科技诉宏远精密设备采购合同纠纷案', 'COMMERCIAL_LITIGATION',
@@ -63,8 +62,8 @@ INSERT INTO cases (case_id, firm_id, case_no, title, case_type, client_entity_id
  '33333333-3333-3333-3333-333333333304', '33333333-3333-3333-3333-333333333305', '22222222-2222-2222-2222-222222222201', true,  'ACTIVE')
 ON CONFLICT (case_id) DO NOTHING;
 
--- Case A: 张伟(LEAD) + 李敏(CO_COUNSEL)
--- Case B (CONFIDENTIAL): ONLY 张伟(LEAD)! 李敏 & 王合规 are NOT members!
+-- 案件 A：张伟（主办律师 LEAD）+ 李敏（协办律师 CO_COUNSEL）
+-- 案件 B（绝密 CONFIDENTIAL）：仅张伟（LEAD）！李敏与王合规均非案件成员！
 INSERT INTO case_members (case_id, lawyer_id, firm_id, member_role, can_view_finance) VALUES
 ('44444444-4444-4444-4444-444444444401', '22222222-2222-2222-2222-222222222201', '11111111-1111-1111-1111-111111111111', 'LEAD',       true),
 ('44444444-4444-4444-4444-444444444401', '22222222-2222-2222-2222-222222222202', '11111111-1111-1111-1111-111111111111', 'CO_COUNSEL', false),
@@ -72,7 +71,7 @@ INSERT INTO case_members (case_id, lawyer_id, firm_id, member_role, can_view_fin
 ON CONFLICT (case_id, lawyer_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
--- 4. Documents, Immutable Versions, and Chunks (including Secret Bait Chunk!)
+-- 4. 案件卷宗、不可变历史版本与段落切片（含绝密诱饵切片！）
 -- ------------------------------------------------------------------------------
 INSERT INTO documents (doc_id, firm_id, case_id, doc_category, title, current_version_no, created_by) VALUES
 ('55555555-5555-5555-5555-555555555501', '11111111-1111-1111-1111-111111111111', '44444444-4444-4444-4444-444444444401', 'CONTRACT', '高精度数控设备采购合同（终版）', 1, '22222222-2222-2222-2222-222222222201'),
@@ -100,7 +99,7 @@ INSERT INTO document_chunks (chunk_id, firm_id, case_id, doc_id, version_id, is_
 ON CONFLICT (chunk_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
--- 5. Public Temporal Statutes (Company Law 2018 vs 2023 + Civil Code + Civil Proc)
+-- 5. 公共时态法律法规库（2018 版与 2023 版公司法 + 民法典 + 民事诉讼法）
 -- ------------------------------------------------------------------------------
 INSERT INTO statutes (statute_id, law_name, law_code, category, issuing_authority) VALUES
 ('66666666-6666-6666-6666-666666666601', '中华人民共和国公司法',       'CN-LAW-COMPANY',   'CORPORATE', '全国人民代表大会常务委员会'),
@@ -109,19 +108,19 @@ INSERT INTO statutes (statute_id, law_name, law_code, category, issuing_authorit
 ON CONFLICT (statute_id) DO NOTHING;
 
 INSERT INTO statute_versions (statute_ver_id, statute_id, version_tag, article_no, effective_period, is_repealed, content, segmented_text, embedding) VALUES
--- Company Law 2018 (Repealed on 2024-07-01)
+-- 公司法 2018 修正版（已于 2024-07-01 废止）
 ('67777777-7777-7777-7777-777777777701', '66666666-6666-6666-6666-666666666601', '2018修正版', '第二十八条',
  '[2018-10-26, 2024-07-01)'::daterange, true,
  '股东应当按期足额缴纳公司章程中规定的各自所认缴的出资额（2018版未设定统一5年认缴法定期限）。',
  '股东 按期 足额 缴纳 公司章程 规定 认缴 出资额 注册资本 认缴 期限 2018版 无统一 5年 限制',
  _seed_unit_vec(10)),
--- Company Law 2023 Revision (Effective from 2024-07-01)
+-- 公司法 2023 修订版（自 2024-07-01 起生效）
 ('67777777-7777-7777-7777-777777777702', '66666666-6666-6666-6666-666666666601', '2023修订版', '第四十七条',
  '[2024-07-01, infinity)'::daterange, false,
  '全体股东认缴的出资额由股东按照公司章程的规定自公司成立之日起五年内缴足。',
  '全体 股东 认缴 出资额 公司章程 规定 公司 成立 之日起 五年内 5年内 缴足 注册资本 认缴 期限',
  _seed_unit_vec(10)),
--- Civil Code Art. 584 & 585
+-- 民法典第五百八十四条与第五百八十五条
 ('67777777-7777-7777-7777-777777777703', '66666666-6666-6666-6666-666666666602', '2020颁布版', '第五百八十四条',
  '[2021-01-01, infinity)'::daterange, false,
  '当事人一方不履行合同义务或者履行合同义务不符合约定，造成对方损失的，损失赔偿额应当相当于因违约所造成的损失，包括合同履行后可以获得的利益。',
@@ -132,7 +131,7 @@ INSERT INTO statute_versions (statute_ver_id, statute_id, version_tag, article_n
  '约定的违约金低于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以增加；约定的违约金过分高于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以适当减少。',
  '民法典 第五百八十五条 约定 违约金 过分高于 损失 人民法院 仲裁机构 请求 适当 减少 违约金 过高 调减',
  _seed_unit_vec(1)),
--- Civil Procedure Law Art. 171
+-- 民事诉讼法第一百七十一条
 ('67777777-7777-7777-7777-777777777705', '66666666-6666-6666-6666-666666666603', '2023修正版', '第一百七十一条',
  '[2024-01-01, infinity)'::daterange, false,
  '当事人不服地方人民法院第一审判决的，有权在判决书送达之日起十五日内向上一级人民法院提起上诉；不服裁定的，有权在裁定书送达之日起十日内提起上诉。',
@@ -141,7 +140,7 @@ INSERT INTO statute_versions (statute_ver_id, statute_id, version_tag, article_n
 ON CONFLICT (statute_ver_id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
--- 6. Billing Agreement, Invoice, Time Entries & Multi-Month Partitioned Audit Seeds
+-- 6. 收费协议、应收账单、工时记录与跨月分区审计日志种子数据
 -- ------------------------------------------------------------------------------
 INSERT INTO billing_agreements (agreement_id, firm_id, case_id, billing_mode, contract_amount, terms_json) VALUES
 ('77777777-7777-7777-7777-777777777701', '11111111-1111-1111-1111-111111111111', '44444444-4444-4444-4444-444444444401', 'FIXED_STAGE', 200000.00,
@@ -162,6 +161,6 @@ INSERT INTO audit_trace_logs (created_at, firm_id, lawyer_id, event_category, sq
 ('2026-05-15 10:00:00+08', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222201', 'AI_RAG_TRACE', 'hybrid_legal_search', 34.50, 620, 310, false, '{"partition_test":"2026_05"}'::jsonb),
 ('2026-12-07 14:30:00+08', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222201', 'AI_RAG_TRACE', 'redis_semantic_cache', 16.20, 0,   0,   true,  '{"partition_test":"2026_12"}'::jsonb);
 
--- Drop temporary seed helper and refresh KPI materialized view
+-- 清理临时种子辅助函数并刷新 KPI 物化视图
 DROP FUNCTION _seed_unit_vec(INT);
 REFRESH MATERIALIZED VIEW mv_firm_kpi_summary;

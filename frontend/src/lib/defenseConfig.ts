@@ -1,7 +1,7 @@
 import type { DemoAccountSummary } from '@/types/api';
 
 /**
- * Single Source of Truth for LexVault Golden S001 Defense Baseline.
+ * LexVault 金标准 S001 答辩基线数据的唯一权威事实来源（Single Source of Truth）。
  */
 export const GOLDEN_LAWYER_IDS = {
   ZHANG_WEI: '22222222-2222-2222-2222-222222222201',

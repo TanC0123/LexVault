@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate publication-grade 300-DPI figures for LexVault Sprint 6 Manual & Defense PPTX.
+"""为 LexVault Sprint 6 课程设计说明书与答辩 PPTX 生成出版级 300-DPI 图表。
 
-Reads all quantitative metrics directly from `benchmarks/results/*.json` to ensure
-100% consistency between benchmark runs, the Course Design Manual, and the Defense PPT.
+所有定量实验指标均直接从 `benchmarks/results/*.json` 读取，确保基准压测运行结果、
+课程设计说明书与答辩 PPT 之间的数据保持 100% 一致。
 """
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-# Paths
+# 目录路径配置
 ROOT = Path(__file__).resolve().parents[3]
 RESULTS_DIR = ROOT / "benchmarks" / "results"
 OUT_DIR = ROOT / "docs" / "delivery" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Chambers & Steel Palette
+# Chambers & Steel（法务深蓝与精钢灰）配色方案
 NAVY = "#0F1D32"
 STEEL = "#1E3A5F"
 BLUE = "#2563EB"
@@ -94,13 +94,13 @@ def make_fig1_architecture():
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    # Title banner
+    # 顶部标题横幅
     ax.text(0.5, 0.965, "LexVault 总体技术架构与双服务写边界（PostgreSQL 17 多模一体化引擎）",
             ha="center", va="center", fontsize=14, fontweight="bold", color=NAVY)
     ax.text(0.5, 0.928, "核心原则：非特权账号 lexvault_app + 事务级 SET LOCAL RLS 硬隔离 + Transactional Outbox + HITL 人工审批落库",
             ha="center", va="center", fontsize=9.5, color=MUTED)
 
-    # Layer 1: Frontend
+    # 第 1 层：前端表现层
     outer_fe = FancyBboxPatch((0.03, 0.74), 0.94, 0.155, boxstyle="round,pad=0.008,rounding_size=0.015",
                               fc="#EEF2F6", ec=NAVY, lw=1.4, zorder=1)
     ax.add_patch(outer_fe)
@@ -121,8 +121,8 @@ def make_fig1_architecture():
              "X-Engine-Trace + SSE trace\n实时展示 SQL / RLS / 耗时",
              fc=NAVY, ec=GOLD, title_color="#F8FAFC", sub_color="#E2E8F0", lw=1.8, title_size=8.8, sub_size=7.5)
 
-    # Layer 2: Dual Backend Services
-    # Java Service
+    # 第 2 层：双后端微服务层
+    # Java 核心业务服务
     outer_java = FancyBboxPatch((0.03, 0.36), 0.45, 0.30, boxstyle="round,pad=0.008,rounding_size=0.015",
                                 fc="#F0F7FF", ec=STEEL, lw=1.6, zorder=1)
     ax.add_patch(outer_java)
@@ -140,7 +140,7 @@ def make_fig1_architecture():
     draw_box(ax, 0.265, 0.378, 0.198, 0.095, "文书版本与 Outbox Relay",
              "SHA-256 + 旧版切片失效\nSKIP LOCKED 推 Stream", fc="white", ec=GOLD, title_size=8.8, sub_size=7.6)
 
-    # Python AI Service
+    # Python AI 与评测服务
     outer_py = FancyBboxPatch((0.52, 0.36), 0.45, 0.30, boxstyle="round,pad=0.008,rounding_size=0.015",
                               fc="#F0FDF4", ec=TEAL, lw=1.6, zorder=1)
     ax.add_patch(outer_py)
@@ -158,7 +158,7 @@ def make_fig1_architecture():
     draw_box(ax, 0.755, 0.378, 0.198, 0.095, "评测与压测实验引擎",
              "60题 RAG / 20万 HNSW\n100并发锁 / 95探针 RLS", fc="white", ec=GOLD, title_size=8.8, sub_size=7.6)
 
-    # Layer 3: Data & Cache
+    # 第 3 层：数据底座与缓存层
     outer_pg = FancyBboxPatch((0.03, 0.045), 0.64, 0.23, boxstyle="round,pad=0.008,rounding_size=0.015",
                               fc="#0F1D32", ec=GOLD, lw=2.0, zorder=1)
     ax.add_patch(outer_pg)
@@ -186,7 +186,7 @@ def make_fig1_architecture():
     draw_box(ax, 0.715, 0.065, 0.24, 0.072, "两级语义缓存 (RLS 作用域隔离)",
              "精确Hash + 余弦>=0.94 (0.79ms / 177x)", fc="white", ec=AMBER, title_size=8.2, sub_size=7.2)
 
-    # Arrows
+    # 服务间调用与数据流箭头
     draw_arrow(ax, 0.25, 0.74, 0.25, 0.665, "REST API + JWT", color=STEEL, label_offset=(-0.06, 0.0))
     draw_arrow(ax, 0.72, 0.74, 0.72, 0.665, "SSE 流式 / 评测 API", color=TEAL, label_offset=(0.07, 0.0))
     draw_arrow(ax, 0.22, 0.36, 0.22, 0.28, "ACID 事务 + SET LOCAL\n+ Outbox 同事务写", color=STEEL, label_offset=(-0.085, 0.0))
@@ -213,7 +213,7 @@ def make_fig2_er_diagram():
             ha="center", va="center", fontsize=8.8, color=MUTED)
 
     domains = [
-        # (x, y, w, h, title, color, bg, tables)
+        # 业务域定义元组：(x, y, w, h, 域标题, 边框主色, 背景色, 表清单)
         (0.02, 0.67, 0.29, 0.235, "域一：组织与租户 (2 表)", NAVY, "#EEF2F6", [
             ("firms", "PK: firm_id | license_no(UQ) | 律所租户"),
             ("lawyers", "PK: lawyer_id | FK: firm_id | bar_no | role | hourly_rate"),
@@ -273,7 +273,7 @@ def make_fig2_er_diagram():
             ax.text(x + 0.015, ry + (row_h - 0.008) * 0.27, desc, ha="left", va="center",
                     fontsize=7.0, color=SLATE_TEXT, zorder=4)
 
-    # Bottom summary strip of core cardinality relationships
+    # 底部核心实体基数联系与反范式汇总横幅
     rel_box = FancyBboxPatch((0.02, 0.04), 0.96, 0.245, boxstyle="round,pad=0.008,rounding_size=0.014",
                              fc="#0F1D32", ec=GOLD, lw=1.6, zorder=1)
     ax.add_patch(rel_box)
@@ -290,7 +290,7 @@ def make_fig2_er_diagram():
     for i, line in enumerate(left_lines):
         ax.text(0.038, 0.215 - i * 0.036, line, ha="left", va="center", fontsize=8.1, color="#E2E8F0", zorder=3)
 
-    # Key arrows connecting top domains to bottom domains
+    # 连接上层业务域与下层业务域的关键关联箭头
     draw_arrow(ax, 0.31, 0.79, 0.355, 0.79, "1:N", color=NAVY, label_offset=(0, 0.018))
     draw_arrow(ax, 0.655, 0.79, 0.69, 0.79, "1:N", color=STEEL, label_offset=(0, 0.018))
     draw_arrow(ax, 0.74, 0.67, 0.28, 0.635, "cases -> docs/chunks (RLS继承)", color=TEAL, label_offset=(0.0, 0.012))
@@ -332,14 +332,14 @@ def make_fig3_exp1_vector(scale_data: dict):
         ax1.text(bar.get_x() + bar.get_width() / 2, h * 1.13, f"{h:.1f}",
                  ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=NAVY)
 
-    # Highlight speedup callout on HNSW ef=64
+    # 突出标注 HNSW ef=64 加速收益气泡（箭头精准指向 '5.9' 数值标注上方）
     ax1.annotate("生产推荐：96.69x 加速\nI/O 块减少 99.87%",
-                 xy=(3 + w / 2, p95[3]), xytext=(2.6, 130),
+                 xy=(3 + w / 2, p95[3] * 1.55), xytext=(2.5, 145),
                  arrowprops=dict(arrowstyle="->", color=TEAL, lw=1.5),
                  fontsize=8.5, fontweight="bold", color=TEAL,
                  bbox=dict(boxstyle="round,pad=0.3", fc="#F0FDFA", ec=TEAL, lw=1.2))
 
-    # Subplot 2: Recall@10 vs P95 Pareto scatter
+    # 子图 2：Recall@10 与 P95 延迟帕累托前沿散点/折线图
     hnsw_idx = [1, 2, 3, 4]
     ivf_idx = [5, 6, 7]
     ax2.plot([p95[i] for i in hnsw_idx], [recall[i] for i in hnsw_idx], "-o",
@@ -353,10 +353,10 @@ def make_fig3_exp1_vector(scale_data: dict):
         1: ("ef=20 (6.8ms, 73.6%)", (11.5, 72.5), "left"),
         2: ("ef=40 (6.5ms, 82.8%)", (13.0, 80.5), "left"),
         3: ("ef=64★ (5.9ms, 83.2%)", (12.5, 85.2), "left"),
-        4: ("ef=128 (8.9ms, 87.6%)", (13.5, 90.5), "left"),
-        5: ("IVF p=5 (66.0ms, 100%)", (95.0, 95.5), "left"),
-        6: ("IVF p=10 (48.2ms, 100%)", (20.0, 96.2), "left"),
-        7: ("IVF p=20 (50.3ms, 100%)", (50.3, 91.5), "center"),
+        4: ("ef=128 (8.9ms, 87.6%)", (12.5, 90.2), "left"),
+        5: ("IVF p=5 (66.0ms, 100%)", (105.0, 96.2), "left"),
+        6: ("IVF p=10 (48.2ms, 100%)", (14.5, 96.8), "left"),
+        7: ("IVF p=20 (50.3ms, 100%)", (95.0, 91.2), "left"),
     }
     for idx, (txt, xytext, ha) in annot_specs.items():
         ax2.annotate(
@@ -392,7 +392,7 @@ def make_fig4_exp1_partition_oltp(scale_data: dict):
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 4.9))
 
-    # Subplot 1: Partition Pruning blocks & latency
+    # 子图 1：按月分区裁剪的缓冲页扫描块数与查询延迟对比
     cats = ["关闭分区裁剪\n(扫全部 15 分区)", "开启分区裁剪\n(仅扫 2026_06 分区)"]
     blocks = [pp["without_pruning"]["total_blocks"], pp["with_pruning"]["total_blocks"]]
     lat = [pp["without_pruning"]["avg_ms"], pp["with_pruning"]["avg_ms"]]
@@ -417,7 +417,7 @@ def make_fig4_exp1_partition_oltp(scale_data: dict):
                  fontsize=9.5, fontweight="bold", color="#92400E",
                  bbox=dict(boxstyle="round,pad=0.35", fc="#FFFBEB", ec=GOLD, lw=1.3))
 
-    # Subplot 2: OLTP & Graph & MV speedup
+    # 子图 2：OLTP 索引、递归图查询与无锁物化视图加速对比
     bench_labels = [
         "5k 客户模糊查重\n(Seq vs pg_trgm GIN)",
         "12k 边 3跳冲突递归\n(含 10 组环路防死锁)",
@@ -536,7 +536,7 @@ def make_fig6_exp2_rag(rag_data: dict):
         ax1.text(x[i] - 0.5 * w, mrr[i] + 1.5, f"{mrr[i]:.1f}", ha="center", va="bottom", fontsize=7.6, color=TEAL, fontweight="bold")
         ax1.text(x[i] + 0.5 * w, temporal[i] + 1.5, f"{temporal[i]:.0f}", ha="center", va="bottom", fontsize=7.6, color="#92400E", fontweight="bold")
 
-    # Subplot 2: Latency comparison (PG strategies + Redis semantic cache)
+    # 子图 2：查询延迟对比（PG 各类检索策略 + Redis 语义缓存）
     cache = rag_data["semantic_cache_benchmark"]
     l_cats = [
         "纯 FTS\n(Avg)", "纯向量\n(Avg)", "单SQL RRF\n(V008 Avg)", "RRF+Rerank\n(V008 Avg)",
@@ -583,7 +583,7 @@ def make_fig7_exp3_concurrency(conc_data: dict):
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.1))
 
-    # Subplot 1: Conflict intake
+    # 子图 1：并发利益冲突立项压测对比
     c_labels = ["无锁对照组\n(50并发)", "pg_advisory_xact_lock\n(50并发)", "pg_advisory_xact_lock\n(100并发)"]
     side_a = [r["side_a_cases_created"] for r in c_rows]
     side_b_dirty = [r["dirty_opposing_cases"] for r in c_rows]
@@ -608,12 +608,12 @@ def make_fig7_exp3_concurrency(conc_data: dict):
         ax1.text(x[i] + w, side_b_dirty[i] + 1, str(side_b_dirty[i]), ha="center", va="bottom", fontsize=9, fontweight="bold",
                  color=CRIMSON if side_b_dirty[i] > 0 else TEAL)
 
-    ax1.annotate("TOCTOU 穿透！\n25 笔对立双方同时立项", xy=(0 + w, 25), xytext=(0.45, 42),
+    ax1.annotate("TOCTOU 穿透！\n25 笔对立双方同时立项", xy=(0 + w + 0.08, 22.5), xytext=(0.48, 42),
                  arrowprops=dict(arrowstyle="->", color=CRIMSON, lw=1.5),
                  fontsize=8.5, fontweight="bold", color=CRIMSON,
                  bbox=dict(boxstyle="round,pad=0.28", fc="#FEF2F2", ec=CRIMSON, lw=1.1))
 
-    # Subplot 2: Payment allocation
+    # 子图 2：并发收款核销压测对比
     p_labels = ["无行锁读写分离\n(50并发 × ¥2.5万)", "FOR UPDATE + 幂等键\n(50并发 × ¥2.5万)", "FOR UPDATE + 幂等键\n(100并发 × ¥2.5万)"]
     ledger_wan = [r["ledger_allocated_sum"] / 10000.0 for r in p_rows]
     invoice_wan = [r["invoice_paid_amount"] / 10000.0 for r in p_rows]
@@ -633,9 +633,11 @@ def make_fig7_exp3_concurrency(conc_data: dict):
     ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=SLATE_BORDER, fontsize=8.0)
 
     for i in range(3):
-        ax2.text(x2[i] - w, ledger_wan[i] + 2.5, f"¥{ledger_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#9A3412")
-        ax2.text(x2[i], invoice_wan[i] + 2.5, f"¥{invoice_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=TEAL)
-        ax2.text(x2[i] + w, div_wan[i] + 2.5, f"¥{div_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.5, fontweight="bold",
+        ax2.text(x2[i] - w, ledger_wan[i] + 2.8, f"¥{ledger_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#9A3412")
+        inv_y = invoice_wan[i] + 2.8 if i != 0 else 12.8
+        ax2.text(x2[i], inv_y, f"¥{invoice_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=TEAL,
+                 bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85) if i == 0 else None)
+        ax2.text(x2[i] + w, div_wan[i] + 2.8, f"¥{div_wan[i]:.1f}万", ha="center", va="bottom", fontsize=8.5, fontweight="bold",
                  color=CRIMSON if div_wan[i] > 0 else TEAL)
 
     ax2.text(1.5, 65, "全库 15,001 张账单守恒审计：\n差额 = ¥0.00 (0 笔异常)\n10 并发幂等重放：10/10 零重复扣款",
@@ -651,14 +653,14 @@ def make_fig7_exp3_concurrency(conc_data: dict):
 def make_fig8_exp4_rls(rls_data: dict):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 4.7), gridspec_kw={"width_ratios": [1.15, 1.0]})
 
-    # Subplot 1: 4 categories of attack probes vs leaked rows
+    # 子图 1：4 类自动化越权攻击探针数与实际泄露行数对比
     attack_cats = [
         "漏写 WHERE 全表扫\n(20万切片 · 3无权态)",
         "绝密案 ID 直攻\n(8核心表 × 2无权角色)",
         "跨案 AI Prompt / SQL\n注入 + 语义缓存串号",
         "100并发连接池复用\n(5物理池 · 跨角色高频)",
     ]
-    probes = [3, 16, 10, 66]  # 3+16+10+66 = 95 unauthorized probes
+    probes = [3, 16, 10, 66]  # 3 + 16 + 10 + 66 = 共 95 次自动化越权探测
     leaked = [0, 0, 0, 0]
 
     y = np.arange(len(attack_cats))
@@ -677,7 +679,7 @@ def make_fig8_exp4_rls(rls_data: dict):
         ax1.text(p + 2.0, y[i], f"{p} 次探测 → 0 行泄露 (100% 拦截)",
                  va="center", ha="left", fontsize=8.8, fontweight="bold", color=TEAL)
 
-    # Subplot 2: Role × Target visibility matrix on 200,002 chunks
+    # 子图 2：200,002 条切片规模下的角色 × 目标可见性实测矩阵
     roles = ["未设上下文\n(Fail-Closed)", "李敏\n(无绝密权)", "王合规\n(风控官)", "张伟\n(绝密案主办★)"]
     total_rows = [r["total_rows_returned"] for r in rls_data["missing_where_full_scan"]]
     secret_rows = [r["secret_bait_rows_returned"] for r in rls_data["missing_where_full_scan"]]

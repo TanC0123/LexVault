@@ -12,8 +12,8 @@ import java.util.UUID;
 public interface RlsProbeMapper {
 
     /**
-     * Deliberately omits any WHERE clause to prove PostgreSQL FORCE ROW LEVEL SECURITY
-     * prevents data leakage even under buggy application SQL.
+     * 故意省略所有 WHERE 过滤条件，用于证明即使应用层 SQL 存在漏写过滤条件的缺陷，
+     * PostgreSQL 的 FORCE ROW LEVEL SECURITY（强制行级安全）依然能彻底阻断越权数据泄漏。
      */
     @Select("""
             SELECT chunk_id, case_id, page_no, para_index, raw_content

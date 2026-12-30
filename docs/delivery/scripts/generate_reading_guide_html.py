@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the chapter-by-chapter Report + IDEA Code + Database-Focused Beginner Defense Guide:
-  Output: LexVault_对照报告与代码逐章答辩扫盲全书.html (project root)
+"""生成对照实验报告、IDEA 源码与数据库核心考点的逐章答辩扫盲全书：
+  输出路径：LexVault_对照报告与代码逐章答辩扫盲全书.html（项目根目录）
 
-Strictly follows the exact chapter order of:
-  数据库应用系统课设报告_谭超_241210400309_LexVault.docx (Chapters 1..8)
-plus Chapter 0 (One-Click Launch + IntelliJ IDEA WSL Setup + IDEA PostgreSQL Connection +
-12 Database Terms Plain-Chinese Glossary), with verified exact line numbers and
-plain-Chinese line-by-line annotated SQL/Java/Python code directly embedded.
+严格按照以下正式报告的章节顺序编写：
+  数据库应用系统课设报告_谭超_241210400309_LexVault.docx（第 1~8 章）
+并前置第 0 章（一键启动指南 + IntelliJ IDEA WSL 环境配置 + IDEA 连接 PostgreSQL 数据库 +
+12 个数据库核心术语大白话词典），内嵌经核验的精确代码行号及逐行大白话注释版 SQL/Java/Python 源码。
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ def read_lines(rel_path: str, start: int, end: int) -> str:
 
 
 def build_guide() -> None:
-    # Real verified code excerpts with exact line numbers matching IntelliJ IDEA!
+    # 经实测核验的真实源码片段，行号与 IntelliJ IDEA 打开文件完全一致！
     code_v003 = read_lines("database/migrations/V003__documents_statutes_and_vectors.sql", 54, 134)
     code_v004_ledger = read_lines("database/migrations/V004__finance_ai_outbox_and_partitions.sql", 78, 106)
     code_v004_part_mv = read_lines("database/migrations/V004__finance_ai_outbox_and_partitions.sql", 222, 272)

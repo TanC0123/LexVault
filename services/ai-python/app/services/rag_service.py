@@ -1,4 +1,4 @@
-"""Temporal Hybrid Legal RAG service: PG `hybrid_legal_search` + Rerank + Citation Guardrail + SSE."""
+"""时态混合法律 RAG 服务：PostgreSQL `hybrid_legal_search` + 领域重排序 + 引文护栏 + SSE 流式推送。"""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from app.xray import record_trace, snapshot_trace
 
 logger = logging.getLogger("lexvault.rag")
 
-# Matches bracketed citations such as [卷宗 P.3 §2] or [中华人民共和国公司法(2023修订版) 第四十七条]
+# 匹配方括号形式的引文角标，例如 [卷宗 P.3 §2] 或 [中华人民共和国公司法(2023修订版) 第四十七条]
 _CITATION_BRACKET_RE = re.compile(r"\[([^\[\]\n]{2,80})\]")
 _CITATION_HINT_RE = re.compile(r"(?:卷宗|法条|民法典|公司法|劳动合同法|民事诉讼法|中华人民共和国|P\.\d+)")
 
@@ -38,9 +38,9 @@ _CITATION_HINT_RE = re.compile(r"(?:卷宗|法条|民法典|公司法|劳动合�
 def verify_and_guard_citations(
     answer: str, candidates: list[CitationItem]
 ) -> tuple[str, list[str], list[str]]:
-    """Backend Citation Guardrail (Risk R06):
-    Ensures every `[citation]` bracket in the answer refers to a real retrieved candidate.
-    Any fabricated citation label is stripped and reported in `stripped_labels`.
+    """后端引文防幻觉护栏（风险 R06 防护）：
+    确保回答中每一个 `[citation]` 方括号引文角标都严格对应本次真实检索命中的候选证据；
+    任何模型捏造的引文标签都会被剔除并记录至 `stripped_labels`。
     """
     valid_map = {c.citation_label: c for c in candidates}
     verified: list[str] = []
@@ -56,11 +56,11 @@ def verify_and_guard_citations(
             if label not in stripped:
                 stripped.append(label)
             return ""
-        # Non-citation bracket text (e.g. [重要提示]) kept intact
+        # 非引文类方括号文本（例如 [重要提示]）保持原样保留
         return match.group(0)
 
     guarded = _CITATION_BRACKET_RE.sub(_replace, answer)
-    # Clean up double spaces introduced by stripping a hallucinated citation
+    # 清理剔除幻觉引文后可能残留的连续多余空格
     guarded = re.sub(r"[ \t]{2,}", " ", guarded)
     return guarded, verified, stripped
 
@@ -82,7 +82,7 @@ class LegalRagService:
     async def search(
         self, lawyer: AuthenticatedLawyer, req: RagSearchRequest
     ) -> tuple[RagSearchResponse, Optional[str]]:
-        """Execute single-SQL temporal hybrid retrieval under `SET LOCAL` RLS + optional Rerank."""
+        """在 `SET LOCAL` RLS 约束下执行单 SQL 时态混合检索，并按需叠加领域重排序（Rerank）。"""
         t0 = time.perf_counter()
         segmented = segment_for_query(req.query)
         query_vec = await asyncio.to_thread(self._embedder.embed_query, req.query)
@@ -92,7 +92,7 @@ class LegalRagService:
         fetch_k = min(20, max(req.top_k * 2, 10))
 
         async with self._db.lawyer_transaction(lawyer) as conn:
-            # 1. If targeting a specific case_id, check visibility under FORCE RLS
+            # 1. 若指定了目标 case_id，先在 FORCE RLS 策略下校验当前律师可见性
             if req.case_id is not None:
                 cur_case = await conn.execute(
                     "SELECT case_id, title, is_confidential FROM cases WHERE case_id = %s",
@@ -117,7 +117,7 @@ class LegalRagService:
                         },
                     )
 
-            # 2. Execute single-SQL Temporal Hybrid Legal Search (SECURITY INVOKER -> enforces RLS!)
+            # 2. 执行单 SQL 时态混合法律检索函数（SECURITY INVOKER，自动强制执行 RLS 隔离！）
             cur = await conn.execute(
                 """
                 SELECT source_type, source_id, citation_label, content,
@@ -135,7 +135,7 @@ class LegalRagService:
             )
             raw_rows = await cur.fetchall()
 
-            # 3. Enrich with structured coordinates (page_no, para_index, doc_id, statute metadata)
+            # 3. 补全结构化定位元数据（页码 page_no、段落号 para_index、文档 ID 与法条版本信息）
             chunk_ids = [str(r["source_id"]) for r in raw_rows if r["source_type"] == "CASE_DOC"]
             statute_ids = [str(r["source_id"]) for r in raw_rows if r["source_type"] == "STATUTE"]
 
@@ -235,7 +235,7 @@ class LegalRagService:
         candidates: list[CitationItem],
         has_case_scope: bool,
     ) -> list[CitationItem]:
-        """Domain-aware Reranker combining PG RRF, semantic cosine similarity, and exact article/term cues."""
+        """领域感知重排序器：融合 PostgreSQL RRF 分数、语义余弦相似度以及精确法条编号/法律术语信号。"""
         q_arr = np.asarray(query_vec, dtype=np.float32)
         q_norm = float(np.linalg.norm(q_arr))
         if q_norm > 0:
@@ -272,7 +272,7 @@ class LegalRagService:
             dual_signal_bonus = 0.10 if (cand.fts_rank is not None and cand.vec_rank is not None) else 0.0
             case_bonus = 0.06 if (has_case_scope and cand.source_type == "CASE_DOC") else 0.0
 
-            # Scale RRF (typical max ~0.0328) into [0, 1] band alongside cosine & lexical cues
+            # 将 RRF 分数（典型上限约 0.0328）缩放到 [0, 1] 区间，与余弦相似度及词法特征联合加权
             normalized_rrf = min(1.0, cand.rrf_score / 0.033)
             score = (
                 0.26 * normalized_rrf
@@ -291,11 +291,11 @@ class LegalRagService:
     async def chat(
         self, lawyer: AuthenticatedLawyer, req: RagChatRequest
     ) -> RagChatResponse:
-        """Synchronous Legal RAG Q&A with Redis Semantic Cache, Citation Guardrail, and Audit Log."""
+        """同步法律 RAG 问答：集成 Redis 语义缓存、后端引文护栏与审计轨迹落库。"""
         t0 = time.perf_counter()
         query_vec = await asyncio.to_thread(self._embedder.embed_query, req.query)
 
-        # 1. Check Redis Semantic Cache (tenant/case/as_of_date isolated!)
+        # 1. 查询 Redis 语义缓存（严格按租户/律师/案件/适用基准日维度隔离！）
         if req.use_cache:
             cached, cache_mode = await self._cache.lookup(
                 firm_id=lawyer.firm_id,
@@ -338,7 +338,7 @@ class LegalRagService:
                 )
                 return cached_resp
 
-        # 2. Temporal Hybrid Retrieval under FORCE RLS
+        # 2. 在 FORCE RLS 保护下执行时态混合检索
         search_res, rls_blocked_notice = await self.search(
             lawyer,
             RagSearchRequest(
@@ -351,7 +351,7 @@ class LegalRagService:
             ),
         )
 
-        # 3. Grounded LLM synthesis + Citation Guardrail
+        # 3. 有据可查的 LLM 回答生成 + 后端引文护栏核验
         gen = await self._llm.complete_rag_answer(
             query=req.query,
             as_of_date=req.as_of_date,
@@ -381,7 +381,7 @@ class LegalRagService:
             rls_blocked_notice=rls_blocked_notice,
         )
 
-        # 4. Store in Redis Semantic Cache only when safe (non-blocked & non-empty hits)
+        # 4. 仅在安全前提下写入 Redis 语义缓存（未被 RLS 拦截且检索命中结果非空）
         if req.use_cache and rls_blocked_notice is None and search_res.hits:
             await self._cache.store(
                 firm_id=lawyer.firm_id,
@@ -421,11 +421,11 @@ class LegalRagService:
     async def stream_chat_sse(
         self, lawyer: AuthenticatedLawyer, req: RagChatRequest
     ) -> AsyncIterator[str]:
-        """SSE event stream yielding `citations`, `delta`, `done`, and `trace` events."""
+        """SSE 事件流接口：依次推送 `citations`、`delta`、`done` 与 `trace` 事件。"""
         t0 = time.perf_counter()
         query_vec = await asyncio.to_thread(self._embedder.embed_query, req.query)
 
-        # 1. Fast-path Semantic Cache hit
+        # 1. 语义缓存快速路径命中短路
         if req.use_cache:
             cached, cache_mode = await self._cache.lookup(
                 firm_id=lawyer.firm_id,
@@ -475,7 +475,7 @@ class LegalRagService:
                 yield _sse_event("trace", snapshot_trace())
                 return
 
-        # 2. Temporal Hybrid Retrieval under FORCE RLS
+        # 2. 在 FORCE RLS 保护下执行时态混合检索
         search_res, rls_blocked_notice = await self.search(
             lawyer,
             RagSearchRequest(
@@ -497,7 +497,7 @@ class LegalRagService:
             },
         )
 
-        # 3. Stream deltas from LLM provider
+        # 3. 从 LLM 提供方流式推送增量内容片段
         final_gen = None
         async for delta, gen_result in self._llm.stream_rag_answer(
             query=req.query,

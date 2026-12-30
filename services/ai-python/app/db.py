@@ -1,4 +1,4 @@
-"""PostgreSQL 17 async connection pool (`lexvault_app`) with strict transaction-scoped `SET LOCAL` RLS."""
+"""基于 `lexvault_app` 账号与严格事务级 `SET LOCAL` RLS 的 PostgreSQL 17 异步连接池管理。"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ logger = logging.getLogger("lexvault.db")
 
 
 class DatabaseManager:
-    """Manages psycopg3 AsyncConnectionPool strictly as `lexvault_app` (NOBYPASSRLS)."""
+    """严格以 `lexvault_app`（NOBYPASSRLS）身份管理 psycopg3 异步连接池 AsyncConnectionPool。"""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -36,7 +36,7 @@ class DatabaseManager:
             kwargs={"row_factory": dict_row},
         )
         await self.pool.open(wait=True)
-        # Defense-in-depth runtime verification: refuse to operate with SUPERUSER/BYPASSRLS!
+        # 纵深防御运行时校验：严禁以 SUPERUSER 或 BYPASSRLS 特权角色启动服务！
         async with self.pool.connection() as conn:
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -67,10 +67,10 @@ class DatabaseManager:
         lawyer_id: UUID | str,
         role: str,
     ) -> AsyncIterator[psycopg.AsyncConnection]:
-        """Acquire a pooled connection, open a transaction, and inject `SET LOCAL` RLS GUCs.
+        """从连接池获取连接、开启事务，并注入事务级 `SET LOCAL` RLS 会话变量（GUC）。
 
-        Because `is_local=true`, PostgreSQL automatically clears `app.current_*` at
-        COMMIT/ROLLBACK — eliminating connection-pool cross-tenant / cross-lawyer leakage.
+        由于指定了 `is_local=true`，PostgreSQL 会在 COMMIT/ROLLBACK 时自动清空 `app.current_*`，
+        彻底杜绝连接池复用导致的跨租户或跨律师数据串话泄漏。
         """
         if self.pool is None:
             raise RuntimeError("DatabaseManager pool is not initialized")
@@ -95,7 +95,7 @@ class DatabaseManager:
 
     @asynccontextmanager
     async def plain_transaction(self) -> AsyncIterator[psycopg.AsyncConnection]:
-        """Transaction with NO RLS context (Fail-Closed on RLS tables; used for non-RLS `outbox_events`)."""
+        """不注入 RLS 上下文的普通事务（访问受 RLS 保护的表时将触发 Fail-Closed 拒绝；用于非 RLS 表如 `outbox_events`）。"""
         if self.pool is None:
             raise RuntimeError("DatabaseManager pool is not initialized")
         async with self.pool.connection() as conn:
@@ -116,7 +116,7 @@ async def write_audit_log(
     cache_hit: bool = False,
     detail: Optional[dict[str, Any]] = None,
 ) -> None:
-    """Append a row to the monthly-partitioned `audit_trace_logs` table (INSERT-only)."""
+    """向按月分区的 `audit_trace_logs` 表追加一条审计记录（仅允许 INSERT 追加写）。"""
     await conn.execute(
         """
         INSERT INTO audit_trace_logs (
@@ -139,5 +139,5 @@ async def write_audit_log(
 
 
 def format_pgvector(vec: list[float]) -> str:
-    """Serialize a 1024-dim float vector to pgvector literal `[v1,v2,...]`."""
+    """将 1024 维浮点向量序列化为 pgvector 字面量格式 `[v1,v2,...]`。"""
     return "[" + ",".join(f"{v:.6f}" for v in vec) + "]"

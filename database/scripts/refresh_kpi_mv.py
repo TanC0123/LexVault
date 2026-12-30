@@ -1,10 +1,10 @@
 """
-LexVault Lock-Free Materialized View Refresher (Operational Script)
-Refreshes `mv_firm_kpi_summary` using `REFRESH MATERIALIZED VIEW CONCURRENTLY`
-under the `lexvault_migrator` maintenance account with `autocommit=True`,
-preserving strict least-privilege isolation for `lexvault_app`.
+LexVault 物化视图无锁刷新脚本（运维工具）
+使用维护账号 `lexvault_migrator` 在 `autocommit=True` 模式下执行
+`REFRESH MATERIALIZED VIEW CONCURRENTLY` 刷新 `mv_firm_kpi_summary`，
+从而保持运行时账号 `lexvault_app` 的严格最小权限隔离。
 
-Usage:
+用法：
   python3 database/scripts/refresh_kpi_mv.py
 """
 

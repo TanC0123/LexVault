@@ -23,7 +23,7 @@ public class LocalDocumentStorageService implements DocumentStorageService {
             this.rootDir = configured.normalize();
         } else {
             Path cwd = Path.of("").toAbsolutePath().normalize();
-            // Align `./storage` with Python's REPO_ROOT resolution when started from `services/core-java`
+            // 当服务从 services/core-java 目录启动时，将 ./storage 路径对齐到与 Python 侧一致的 REPO_ROOT 解析规则
             Path repoCandidate = cwd.resolve("../..").normalize();
             if (!properties.getStorageDir().startsWith("..")
                     && Files.exists(repoCandidate.resolve("infra/docker-compose.yml"))) {

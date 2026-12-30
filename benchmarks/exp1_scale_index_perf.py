@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
 """
-LexVault Sprint 5 — Experiment 1: Scale Indexing, Partition Pruning & pgvector HNSW Tuning (W5.2)
+LexVault Sprint 5 — 实验一：海量数据规模化索引、分区裁剪与 pgvector HNSW 参数调优（W5.2）
 
-Runs real PostgreSQL 17 `EXPLAIN (ANALYZE, BUFFERS)` benchmarks on the full-scale dataset
-(200,000 1024-dim `document_chunks`, 500,000 12-month partitioned `audit_trace_logs`,
-5,000 clients, 12,000 entity_relations, 10,000 cases, 80,000+ finance records):
+在完整生产压测数据集（200,000 条 1024 维 `document_chunks` 向量切片、500,000 条按月分区的
+12 个月 `audit_trace_logs` 审计日志、5,000 家客户实体 `clients`、12,000 条股权关联边
+`entity_relations`、10,000 件案件 `cases` 以及 80,000+ 条财务台账记录）上，执行真实的
+PostgreSQL 17 `EXPLAIN (ANALYZE, BUFFERS)` 性能基准评测：
 
-  1A. 200k Vector Search Comparison (25 real legal queries, Top-10):
-      - Exact Seq Scan (`enable_indexscan=off, enable_bitmapscan=off`) -> ground truth Top-10
-      - HNSW (`m=16, ef_construction=64`) across `ef_search = 20, 40, 64, 128`
-      - IVFFlat (`lists=400`) across `probes = 10, 20` (tested inside a rolled-back DDL tx
-        so production `idx_chunks_embedding_hnsw` is preserved with zero rebuild cost!)
-      Outputs P50/P95/P99 latency, Recall@10 vs Exact, speedup vs Exact, index size, build time.
+  1A. 20 万级向量检索策略横向对比（25 条真实法律查询，取 Top-10）：
+      - 精确全表顺序扫描 Exact Seq Scan（设置 `enable_indexscan=off, enable_bitmapscan=off`）-> 作为 Top-10 召回率真值基线（Ground Truth）
+      - HNSW 索引（构建参数 `m=16, ef_construction=64`），遍历评测 `ef_search = 20, 40, 64, 128`
+      - IVFFlat 索引（`lists=400`），遍历评测 `probes = 10, 20`（在最终回滚的 DDL 事务中临时构建并测试，
+        确保生产环境 `idx_chunks_embedding_hnsw` 索引完整保留且零重建开销！）
+      输出 P50/P95/P99 延迟、相对 Exact 真值的 Recall@10 召回率、相对 Exact 的加速比、索引占用空间与构建耗时。
 
-  1B. 500k Monthly Range Partition Pruning (`audit_trace_logs`):
-      - Single-month range query (`2026-06-01` .. `2026-07-01`) WITH `enable_partition_pruning = on`
-        vs WITHOUT `enable_partition_pruning = off` (scanning all 15 partitions).
-      - Captures exact execution time, buffers hit/read, partitions scanned (`1/15` vs `15/15`),
-        and `EXPLAIN (ANALYZE, BUFFERS)` text.
+  1B. 50 万级按月 Range 分区裁剪性能评测（`audit_trace_logs`）：
+      - 针对单月时间范围查询（`2026-06-01` .. `2026-07-01`），对比开启分区裁剪
+        （`enable_partition_pruning = on`）与关闭分区裁剪（`enable_partition_pruning = off`，扫描全部 15 个分区）。
+      - 精确采集执行耗时、共享缓冲区命中/磁盘读取块数（Buffers Hit/Read）、实际扫描分区数（`1/15` 对比 `15/15`）
+        以及完整的 `EXPLAIN (ANALYZE, BUFFERS)` 执行计划文本。
 
-  1C. Enterprise OLTP & Graph Indexes at Scale:
-      - `pg_trgm` GIN fuzzy entity matching on 5,000 clients (GIN Index ON vs Seq Scan OFF)
-      - `WITH RECURSIVE` 3-hop equity graph traversal on 12,000 edges (including all 10 cyclic
-        shareholding loops -> verifies 0 infinite loops & sub-10ms latency)
-      - Lock-free `mv_firm_kpi_summary` read vs real-time 5-table aggregation over 10k cases /
-        80k finance / 500k audit logs + `REFRESH MATERIALIZED VIEW CONCURRENTLY` timing.
+  1C. 企业级 OLTP 与图计算索引规模化基准评测：
+      - 基于 5,000 家客户的 `pg_trgm` GIN 三元组模糊实体匹配（对比 GIN 索引开启 ON 与顺序扫描关闭索引 OFF）
+      - 基于 12,000 条关联边的 `WITH RECURSIVE` 3 跳股权图谱穿透遍历（覆盖全部 10 组交叉持股成环图谱 -> 验证 0 死循环且延迟低于 10ms）
+      - 基于 1 万案件 / 8 万+ 财务记录 / 50 万审计日志的无锁物化视图 `mv_firm_kpi_summary` 查询 vs 实时 5 表关联聚合查询，
+        并实测 `REFRESH MATERIALIZED VIEW CONCURRENTLY` 无锁并发刷新耗时。
 
-Artifacts written:
+产物输出路径：
   - `benchmarks/results/scale_index_report.json`
   - `benchmarks/results/exp1_vector_tuning.csv`
   - `benchmarks/results/explain_analyze_logs.txt`
@@ -131,8 +131,8 @@ def _explain_json(cur: psycopg.Cursor, sql: str, params: tuple = ()) -> dict[str
 
 
 def _sum_buffers(plan_node: dict[str, Any]) -> tuple[int, int]:
-    # In PostgreSQL EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON), root node Shared Hit/Read Blocks
-    # ALREADY aggregates all descendant plan nodes!
+    # 在 PostgreSQL 的 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) 输出中，
+    # 根节点（root node）的 Shared Hit/Read Blocks 已自动汇总了所有子算子节点的缓冲区块数！
     return int(plan_node.get("Shared Hit Blocks", 0)), int(plan_node.get("Shared Read Blocks", 0))
 
 
@@ -150,7 +150,7 @@ def run_exp1() -> dict[str, Any]:
     embedder = get_embedding_provider(settings)
     query_vecs = [format_pgvector(v) for v in embedder.embed_texts(LEGAL_BENCH_QUERIES)]
 
-    # Read seed summary if available (for exact HNSW build time)
+    # 若存在灌库汇总文件则读取（用于获取精确的 HNSW 索引构建耗时）
     seed_summary_path = REPO_ROOT / "benchmarks" / "results" / "seed_scale_summary.json"
     seed_summary = json.loads(seed_summary_path.read_text(encoding="utf-8")) if seed_summary_path.is_file() else {}
     hnsw_build_sec = seed_summary.get("timings_sec", {}).get("l3_build_hnsw_sec")
@@ -158,8 +158,8 @@ def run_exp1() -> dict[str, Any]:
     explain_logs: list[str] = []
     top_k = 10
 
-    # Use autocommit=True so every `with conn.transaction():` starts a fresh independent
-    # BEGIN..COMMIT transaction and SET LOCAL settings never leak across benchmark phases!
+    # 使用 autocommit=True，确保每个 `with conn.transaction():` 块都开启独立的新 BEGIN..COMMIT 事务，
+    # 从而保证各评测阶段的 SET LOCAL 参数互不泄漏污染！
     with connect_migrator(autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT count(*) FROM document_chunks")
@@ -180,7 +180,7 @@ def run_exp1() -> dict[str, Any]:
         print(f"[Exp1] Dataset verified: {total_chunks:,} chunks, {total_audit_logs:,} audit logs, {total_cases:,} cases")
 
         # ======================================================================
-        # 1A. 200k Vector Search: Exact Seq Scan vs HNSW (ef_search=20/40/64/128) vs IVFFlat (probes=10/20)
+        # 1A. 20 万级向量检索对比：Exact 全表扫描 vs HNSW (ef_search=20/40/64/128) vs IVFFlat (probes=10/20)
         # ======================================================================
         vec_sql = """
             SELECT chunk_id::text
@@ -189,13 +189,13 @@ def run_exp1() -> dict[str, Any]:
             LIMIT 10
         """
 
-        # 1A-1. Exact Ground Truth (Force Seq Scan)
+        # 1A-1. 精确真值基线 Ground Truth（强制关闭索引走全表顺序扫描 Seq Scan）
         exact_truth: list[set[str]] = []
         exact_latencies: list[float] = []
         with conn.transaction(), conn.cursor() as cur:
             cur.execute("SET LOCAL enable_indexscan = off")
             cur.execute("SET LOCAL enable_bitmapscan = off")
-            # Warmup 1 query
+            # 预热执行 1 次查询
             cur.execute(vec_sql, (query_vecs[0],))
             cur.fetchall()
             exact_plan, _ = _explain_text(cur, vec_sql, (query_vecs[0],))
@@ -224,13 +224,13 @@ def run_exp1() -> dict[str, Any]:
             }
         ]
 
-        # 1A-2. HNSW sweep: ef_search = 20, 40, 64, 128
+        # 1A-2. HNSW 检索参数扫描：遍历 ef_search = 20, 40, 64, 128
         for ef in (20, 40, 64, 128):
             lats: list[float] = []
             recalls: list[float] = []
             with conn.transaction(), conn.cursor() as cur:
                 cur.execute("SELECT set_config('hnsw.ef_search', %s, true)", (str(ef),))
-                # Warmup
+                # 预热查询
                 cur.execute(vec_sql, (query_vecs[0],))
                 cur.fetchall()
                 if ef == 64:
@@ -261,8 +261,8 @@ def run_exp1() -> dict[str, Any]:
             )
             print(f"[Exp1A] HNSW ef_search={ef:<3}: Recall@10={avg_rec*100:5.2f}%, P50={st['p50_ms']:5.2f}ms, P95={st['p95_ms']:5.2f}ms ({speedup}x)")
 
-        # 1A-3. IVFFlat (lists=400, probes=10 & probes=20) inside a ROLLED-BACK DDL transaction!
-        #       Preserves production `idx_chunks_embedding_hnsw` cleanly with zero rebuild time.
+        # 1A-3. 在最终回滚（ROLLBACK）的 DDL 事务中测试 IVFFlat（lists=400，probes=5/10/20）！
+        #       测试结束后自动回滚，可无损保留生产索引 `idx_chunks_embedding_hnsw` 且无需耗费重建时间。
         with connect_migrator(autocommit=False) as ivf_conn:
             try:
                 with ivf_conn.cursor() as cur:
@@ -312,13 +312,13 @@ def run_exp1() -> dict[str, Any]:
             finally:
                 ivf_conn.rollback()
 
-        # Verify idx_chunks_embedding_hnsw is still intact after rollback
+        # 校验事务回滚后生产索引 idx_chunks_embedding_hnsw 依然完好存在
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('idx_chunks_embedding_hnsw')::text")
             assert cur.fetchone()[0] == "idx_chunks_embedding_hnsw", "HNSW index must remain intact!"
 
         # ======================================================================
-        # 1B. 500k Monthly Range Partition Pruning (`audit_trace_logs`)
+        # 1B. 50 万级按月 Range 分区裁剪评测（`audit_trace_logs`）
         # ======================================================================
         part_sql = """
             SELECT event_category, COUNT(*) AS cnt, ROUND(AVG(latency_ms), 2) AS avg_lat
@@ -338,7 +338,7 @@ def run_exp1() -> dict[str, Any]:
                 cur.execute("SET LOCAL max_parallel_workers_per_gather = 0")
                 cur.execute("SET LOCAL enable_indexscan = off")
                 cur.execute("SET LOCAL enable_bitmapscan = off")
-                # Warmup
+                # 预热查询
                 cur.execute(part_sql, (FIRM_ID,))
                 cur.fetchall()
                 plan_txt, exec_ms = _explain_text(cur, part_sql, (FIRM_ID,))
@@ -375,9 +375,9 @@ def run_exp1() -> dict[str, Any]:
         )
 
         # ======================================================================
-        # 1C. Enterprise OLTP & Graph Benchmarks at Scale
+        # 1C. 企业级 OLTP 与图遍历索引规模化基准评测
         # ======================================================================
-        # 1C-1. pg_trgm GIN Fuzzy Entity Search on 5,000 clients
+        # 1C-1. 基于 5,000 家客户的 pg_trgm GIN 模糊实体检索
         trgm_sql = """
             SELECT entity_id, legal_name, similarity(normalized_name, %s) AS sim
             FROM clients
@@ -407,7 +407,7 @@ def run_exp1() -> dict[str, Any]:
                 cur.fetchall()
                 trgm_off_lats.append((time.perf_counter() - t0) * 1000.0)
 
-        # 1C-2. WITH RECURSIVE 3-hop equity graph traversal + 10 shareholding cycles safety
+        # 1C-2. WITH RECURSIVE 3 跳股权关联图谱遍历 + 10 组交叉持股成环安全验证
         rec_sql = """
             WITH RECURSIVE graph(entity_id, depth, path_ids) AS (
                 SELECT c.entity_id, 0, ARRAY[c.entity_id]
@@ -453,7 +453,7 @@ def run_exp1() -> dict[str, Any]:
                 rec_lats.append((time.perf_counter() - t0) * 1000.0)
                 max_reached = max(max_reached, int(cnt))
 
-        # 1C-3. Materialized View `mv_firm_kpi_summary` vs Live 5-Table Aggregation
+        # 1C-3. 物化视图 `mv_firm_kpi_summary` 读取 vs 实时 5 表关联聚合查询
         mv_read_sql = "SELECT * FROM mv_firm_kpi_summary WHERE firm_id = %s ORDER BY total_paid_amount DESC"
         live_agg_sql = """
             SELECT l.lawyer_id, l.full_name,
@@ -502,7 +502,7 @@ def run_exp1() -> dict[str, Any]:
                 cur.fetchall()
                 live_lats.append((time.perf_counter() - t0) * 1000.0)
 
-    # Measure CONCURRENTLY refresh time (requires autocommit)
+    # 实测无锁并发刷新 CONCURRENTLY 耗时（PostgreSQL 要求在 autocommit 事务外模式执行）
     with connect_migrator(autocommit=True) as aconn, aconn.cursor() as acur:
         t_ref = time.perf_counter()
         acur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_firm_kpi_summary;")
@@ -564,7 +564,7 @@ def run_exp1() -> dict[str, Any]:
     out_json = res_dir / "scale_index_report.json"
     out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Export CSV for course design report tables
+    # 导出 CSV 数据表，供课程设计实验报告直接制表引用
     out_csv = res_dir / "exp1_vector_tuning.csv"
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(

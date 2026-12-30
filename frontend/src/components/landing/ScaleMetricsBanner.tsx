@@ -12,20 +12,20 @@ const METRICS = [
 ];
 
 /**
- * Stripe Screenshot-4 inspired realistic photography banner + oversized 4-column metrics foundation.
+ * 灵感源自 Stripe 参考图 4 的写实峰会摄影横幅与超大字号四列核心指标底座。
  */
 export function ScaleMetricsBanner({ onStartDemo }: ScaleMetricsBannerProps) {
   return (
     <section id="benchmarks-overview" className="relative z-10 bg-white pt-10 pb-20 lg:pb-28">
       <div className="mx-auto max-w-[1240px] px-6 sm:px-10 space-y-20">
-        {/* Realistic Legal-Tech Summit Photo Banner */}
+        {/* 写实法律科技峰会现场摄影横幅 */}
         <div className="relative overflow-hidden rounded-3xl min-h-[340px] sm:min-h-[400px] bg-[#0A2540] shadow-[0_24px_56px_-18px_rgba(10,37,64,0.34)] flex flex-col justify-between p-8 sm:p-12">
           <img
             src="/images/law-summit-hero.jpg"
             alt="星辰律师事务所法律科技峰会现场"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          {/* Balanced dark scrim for crisp white typography readability */}
+          {/* 均衡暗色渐变遮罩层，确保纯白排版文字清晰锐利可读 */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A2540]/85 via-[#0A2540]/45 to-[#0A2540]/20" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A2540]/60 via-transparent to-transparent" />
 
@@ -57,7 +57,7 @@ export function ScaleMetricsBanner({ onStartDemo }: ScaleMetricsBannerProps) {
           </div>
         </div>
 
-        {/* Pure White Oversized 4-Column Metrics Foundation */}
+        {/* 纯白底超大字号四列量化指标底座 */}
         <div className="space-y-12 text-center">
           <h2 className="font-legal text-3xl sm:text-[40px] font-bold tracking-[-0.02em] text-[#0A2540]">
             真实 84 万满载压测验证的法律数据底座
