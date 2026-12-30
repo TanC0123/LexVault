@@ -163,6 +163,13 @@ public class FinanceService {
             AuthenticatedLawyer actor,
             FinanceDtos.AllocatePaymentRequest req
     ) {
+        UUID caseId = financeMapper.findVisibleInvoiceCaseId(actor.firmId(), req.invoiceId());
+        if (caseId == null) {
+            throw BizException.notFound("INVOICE_NOT_FOUND_OR_RLS_HIDDEN",
+                    "Invoice not found or blocked by PostgreSQL RLS Chinese Wall");
+        }
+        ensureFinanceWritePermission(actor, caseId);
+
         long startNanos = System.nanoTime();
         FinanceDtos.AllocatePaymentResponse resp = financeMapper.callAllocatePayment(
                 actor.firmId(),
@@ -194,6 +201,13 @@ public class FinanceService {
             UUID origLedgerId,
             FinanceDtos.ReversePaymentRequest req
     ) {
+        UUID caseId = financeMapper.findVisibleLedgerCaseId(actor.firmId(), origLedgerId);
+        if (caseId == null) {
+            throw BizException.notFound("LEDGER_NOT_FOUND_OR_RLS_HIDDEN",
+                    "Payment ledger entry not found or blocked by PostgreSQL RLS Chinese Wall");
+        }
+        ensureFinanceWritePermission(actor, caseId);
+
         long startNanos = System.nanoTime();
         FinanceDtos.ReversePaymentResponse resp = financeMapper.callReversePayment(
                 actor.firmId(),

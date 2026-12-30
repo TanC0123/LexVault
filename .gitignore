@@ -38,3 +38,9 @@ benchmarks/raw_tmp/
 
 # Local shared document uploads (Java <-> Python Worker)
 storage/
+
+# QA test artifacts & Hypothesis cache
+.hypothesis/
+tests_qa/allure-results/
+tests_qa/allure-report/
+tests_qa/traces/

@@ -38,6 +38,14 @@ class RagSearchRequest(BaseModel):
     include_statutes: bool = True
     rerank: bool = True
 
+    @field_validator("query")
+    @classmethod
+    def _validate_non_blank_query(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("query must not be blank")
+        return cleaned
+
 
 class CitationItem(BaseModel):
     source_type: Literal["CASE_DOC", "STATUTE"]
@@ -75,6 +83,14 @@ class RagChatRequest(BaseModel):
     include_statutes: bool = True
     use_cache: bool = True
     session_id: Optional[UUID] = None
+
+    @field_validator("query")
+    @classmethod
+    def _validate_non_blank_query(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("query must not be blank")
+        return cleaned
 
 
 class RagChatResponse(BaseModel):

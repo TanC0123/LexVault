@@ -174,6 +174,24 @@ public interface FinanceMapper {
     // --- 存储过程：回款核销分配与红字冲正 ---
 
     @Select("""
+            SELECT fi.case_id
+            FROM fee_invoices fi
+            JOIN cases cs ON cs.case_id = fi.case_id
+            WHERE fi.firm_id = #{firmId}
+              AND fi.invoice_id = #{invoiceId}
+            """)
+    UUID findVisibleInvoiceCaseId(@Param("firmId") UUID firmId, @Param("invoiceId") UUID invoiceId);
+
+    @Select("""
+            SELECT pl.case_id
+            FROM payment_ledger pl
+            JOIN cases cs ON cs.case_id = pl.case_id
+            WHERE pl.firm_id = #{firmId}
+              AND pl.ledger_id = #{ledgerId}
+            """)
+    UUID findVisibleLedgerCaseId(@Param("firmId") UUID firmId, @Param("ledgerId") UUID ledgerId);
+
+    @Select("""
             SELECT ledger_id, invoice_status, new_paid_amount, was_idempotent
             FROM sp_allocate_payment(
                 #{firmId}, #{invoiceId}, #{amount}, #{idempotencyKey}, #{operatorId}, #{remark}

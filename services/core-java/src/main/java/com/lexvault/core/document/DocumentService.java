@@ -109,7 +109,10 @@ public class DocumentService {
         UUID docId;
         int versionNo;
         int invalidatedChunks = 0;
-        String effectiveTitle = (title != null && !title.isBlank()) ? title.trim() : file.getOriginalFilename();
+        String rawFileName = file.getOriginalFilename();
+        String effectiveTitle = (title != null && !title.isBlank())
+                ? title.trim()
+                : ((rawFileName != null && !rawFileName.isBlank()) ? rawFileName.trim() : "untitled-document");
 
         if (existingDocId == null) {
             docId = UUID.randomUUID();
