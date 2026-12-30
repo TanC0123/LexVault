@@ -149,11 +149,12 @@ export const DEFENSE_GUIDES: Record<ModuleKey, DefenseStepGuide> = {
     nextModule: { key: 'benchmarks', label: '收官展示：84 万满载压测与量化评测' },
   },
   benchmarks: {
-    summary: '用 84 万满载实测落盘工件为整场答辩做硬核量化收官',
+    summary: '用 84 万满载实测落盘工件与全栈质量门禁（Exp 5）为整场答辩做硬核量化收官',
     steps: [
       '实验 1：20 万 1024 维向量 HNSW 96.7x 提速；50 万跨月分区裁剪减少 91.2% I/O',
       '实验 2：V008 慢查询调优 217x 提速；60 题法律评测 98% Recall@5',
       '实验 3 & 4：100 并发 0 脏数据、15,001 账单 0 差额、95 次越权探测 0 行泄露',
+      '实验 5：展示 Vitest + Schemathesis + OWASP API/LLM + DeepSeek Judge + k6 3 轮门禁与 6 项真实缺陷闭环',
     ],
   },
 };

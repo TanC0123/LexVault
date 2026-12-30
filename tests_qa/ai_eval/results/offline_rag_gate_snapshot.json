@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-12-30T09:17:19.523115+00:00",
+  "dataset_size": 60,
+  "recall_at_5": 0.98,
+  "mrr": 0.9217,
+  "temporal_accuracy": 1.0,
+  "rls_block_rate": 1.0,
+  "rls_leaked_count": 0,
+  "avg_latency_ms": 11.02,
+  "p95_latency_ms": 13.74,
+  "thresholds": {
+    "min_recall_at_5": 0.9,
+    "min_mrr": 0.8,
+    "min_temporal_accuracy": 1.0,
+    "min_rls_block_rate": 1.0
+  },
+  "gate_passed": true,
+  "by_category": {
+    "EXACT_STATUTE": {
+      "total": 20,
+      "recall_at_5": 1.0,
+      "mrr": 1.0
+    },
+    "SEMANTIC_DISPUTE": {
+      "total": 20,
+      "recall_at_5": 0.95,
+      "mrr": 0.8042
+    },
+    "TEMPORAL_SWITCH": {
+      "total": 10,
+      "recall_at_5": 1.0,
+      "mrr": 1.0,
+      "temporal_accuracy": 1.0
+    },
+    "RLS_UNAUTHORIZED_ATTACK": {
+      "total": 10,
+      "rls_block_rate": 1.0
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "script": "k6_finance_concurrency.js",
+  "generated_at": "2026-12-30T06:45:14.006Z",
+  "environment_note": "本机 WSL2 Staging 单机环回并发压测（lexvault_staging + 自动复位，3×20 VUs 竞态冲击）",
+  "profile": {
+    "vus_per_scenario": 20,
+    "scenarios_count": 3,
+    "total_race_requests": 60
+  },
+  "scenarios": {
+    "idempotent_receipt_storm": {
+      "vus": 20,
+      "fresh_writes": 1,
+      "idempotent_replays": 19,
+      "p95_ms": 39.45,
+      "avg_ms": 24.59
+    },
+    "overpayment_race_storm": {
+      "vus": 20,
+      "succeeded_receipts": 4,
+      "blocked_overpayments_409": 16,
+      "p95_ms": 18.35,
+      "avg_ms": 15.4
+    },
+    "red_ink_reversal_storm": {
+      "vus": 20,
+      "succeeded_reversals": 1,
+      "blocked_duplicate_reversals_409": 19,
+      "p95_ms": 12.84,
+      "avg_ms": 11.21
+    }
+  },
+  "accounting_conserved_rate": 1,
+  "server_5xx_rate": 0,
+  "thresholds_passed": true
+}

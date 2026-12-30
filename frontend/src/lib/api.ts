@@ -31,6 +31,7 @@ import type {
   PaymentLedgerRow,
   ProposalApprovalResult,
   ProposalView,
+  QaGateSummary,
   RagChatResponse,
   RagEvalReport,
   ReversePaymentResponse,
@@ -534,4 +535,6 @@ export const api = {
     request<RlsSecurityReport>('/api/v1/ai/benchmarks/rls-security-report', { skipAuth: true }),
   aiGetScaleSummary: () =>
     request<ScaleSeedSummary>('/api/v1/ai/benchmarks/scale-summary', { skipAuth: true }),
+  aiGetQaGateSummary: () =>
+    request<QaGateSummary>('/api/v1/ai/benchmarks/qa-gate', { skipAuth: true }),
 };

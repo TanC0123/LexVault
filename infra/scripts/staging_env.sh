@@ -65,6 +65,11 @@ init_db() {
   POSTGRES_PORT="${STAGING_PG_PORT}" \
   POSTGRES_DB="${STAGING_PG_DB}" \
     "${PYTHON_BIN}" "${PROJECT_DIR}/database/scripts/migrate.py" --ensure-db --reset --seed
+  POSTGRES_HOST="${STAGING_PG_HOST}" \
+  POSTGRES_PORT="${STAGING_PG_PORT}" \
+  POSTGRES_DB="${STAGING_PG_DB}" \
+  EMBEDDING_PROVIDER="${STAGING_EMBEDDING_PROVIDER}" \
+    "${PYTHON_BIN}" "${PROJECT_DIR}/benchmarks/seed_statutes_l1.py"
   flush_staging_redis
   echo "[Staging] Isolated database & Redis DB ${STAGING_REDIS_DB} ready."
 }

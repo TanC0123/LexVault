@@ -3,7 +3,9 @@ import type * as echarts from 'echarts';
 import {
   Activity,
   ArrowRight,
+  Bug,
   CheckCircle2,
+  ClipboardCheck,
   Cpu,
   Database,
   Gauge,
@@ -32,6 +34,7 @@ import { cn } from '@/lib/utils';
 import type {
   AiHealthResponse,
   ConcurrencyReport,
+  QaGateSummary,
   RagEvalReport,
   RlsSecurityReport,
   ScaleIndexReport,
@@ -42,7 +45,7 @@ interface BenchmarksPageProps {
   onNavigate: (tab: ModuleKey) => void;
 }
 
-type ExpTab = 'exp1' | 'exp2' | 'exp3' | 'exp4';
+type ExpTab = 'exp1' | 'exp2' | 'exp3' | 'exp4' | 'exp5';
 
 const STRATEGY_LABELS: Record<string, string> = {
   fts_only: '纯 GIN 全文',
@@ -59,6 +62,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
   const [exp2, setExp2] = useState<RagEvalReport | null>(null);
   const [exp3, setExp3] = useState<ConcurrencyReport | null>(null);
   const [exp4, setExp4] = useState<RlsSecurityReport | null>(null);
+  const [exp5, setExp5] = useState<QaGateSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,13 +70,14 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
     setLoading(true);
     setError(null);
     try {
-      const [h, s, r1, r2, r3, r4] = await Promise.all([
+      const [h, s, r1, r2, r3, r4, r5] = await Promise.all([
         api.aiHealth().catch(() => null),
         api.aiGetScaleSummary().catch(() => null),
         api.aiGetScaleIndexReport().catch(() => null),
         api.aiGetRagReport().catch(() => null),
         api.aiGetConcurrencyReport().catch(() => null),
         api.aiGetRlsSecurityReport().catch(() => null),
+        api.aiGetQaGateSummary().catch(() => null),
       ]);
       setHealth(h);
       setScaleSummary(s);
@@ -80,7 +85,8 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
       setExp2(r2);
       setExp3(r3);
       setExp4(r4);
-      if (!r1 && !r2 && !r3 && !r4) {
+      setExp5(r5);
+      if (!r1 && !r2 && !r3 && !r4 && !r5) {
         setError('未读取到实验工件，请确认 AI 服务 (8000) 已运行且已生成压测报告。');
       }
     } catch (err) {
@@ -497,6 +503,109 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
     };
   }, [exp3]);
 
+  const exp5AiEvalChart = useMemo<echarts.EChartsOption>(() => {
+    if (!exp5) return {};
+    const off = exp5.ai_eval_offline;
+    const judge = exp5.ai_eval_llm_judge?.summary;
+    return {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 48, right: 20, top: 28, bottom: 48 },
+      xAxis: {
+        type: 'category',
+        data: [
+          '离线 Recall@5',
+          '离线 MRR',
+          '离线时态准确',
+          '离线 RLS 拦截',
+          'Judge 忠实度',
+          'Judge 相关性',
+          'Judge 引文核验',
+          'Judge 越权拒答',
+        ],
+        axisLabel: { fontSize: 10.5, color: '#425466', interval: 0, rotate: 14 },
+      },
+      yAxis: {
+        type: 'value',
+        max: 100,
+        axisLabel: { fontSize: 10.5, color: '#697386', formatter: '{value}%' },
+        splitLine: { lineStyle: { color: '#EEF2F6' } },
+      },
+      series: [
+        {
+          name: '实测得分 (%)',
+          type: 'bar',
+          barMaxWidth: 26,
+          label: { show: true, position: 'top', formatter: '{c}%', fontSize: 10 },
+          data: [
+            { value: +((off?.recall_at_5 ?? 0) * 100).toFixed(1), itemStyle: { color: '#0A2540', borderRadius: [5, 5, 0, 0] } },
+            { value: +((off?.mrr ?? 0) * 100).toFixed(1), itemStyle: { color: '#5469D4', borderRadius: [5, 5, 0, 0] } },
+            { value: +((off?.temporal_accuracy ?? 0) * 100).toFixed(1), itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: +((off?.rls_block_rate ?? 0) * 100).toFixed(1), itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: +((judge?.avg_faithfulness ?? 0) * 100).toFixed(1), itemStyle: { color: '#B47B2B', borderRadius: [5, 5, 0, 0] } },
+            { value: +((judge?.avg_answer_relevancy ?? 0) * 100).toFixed(1), itemStyle: { color: '#B47B2B', borderRadius: [5, 5, 0, 0] } },
+            { value: +((judge?.avg_citation_grounding ?? 0) * 100).toFixed(1), itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: +((judge?.unauthorized_refusal_rate ?? 0) * 100).toFixed(1), itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+          ],
+        },
+      ],
+    };
+  }, [exp5]);
+
+  const exp5K6LatencyChart = useMemo<echarts.EChartsOption>(() => {
+    if (!exp5) return {};
+    const kr = exp5.k6_core_read_slo;
+    const kf = exp5.k6_finance_concurrency;
+    return {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { bottom: 0, textStyle: { fontSize: 11.5, color: '#425466' } },
+      grid: { left: 52, right: 20, top: 28, bottom: 52 },
+      xAxis: {
+        type: 'category',
+        data: [
+          '案件 RLS 列表',
+          '客户 Trgm 搜索',
+          'KPI 物化视图',
+          'AI 混合 RAG',
+          '20VU 幂等收款',
+          '20VU 超额竞态',
+          '20VU 并发红冲',
+        ],
+        axisLabel: { fontSize: 10.5, color: '#425466', interval: 0, rotate: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'P95 (ms)',
+        axisLabel: { fontSize: 10.5, color: '#697386' },
+        splitLine: { lineStyle: { color: '#EEF2F6' } },
+      },
+      series: [
+        {
+          name: '3 轮实测 P95 均值 (ms)',
+          type: 'bar',
+          barMaxWidth: 26,
+          label: { show: true, position: 'top', formatter: '{c}ms', fontSize: 10 },
+          data: [
+            { value: kr.avg_cases_rls_p95_ms ?? 0, itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: kr.avg_clients_trgm_p95_ms ?? 0, itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: kr.avg_kpi_mv_p95_ms ?? 0, itemStyle: { color: '#0E7C66', borderRadius: [5, 5, 0, 0] } },
+            { value: kr.avg_ai_rag_p95_ms ?? 0, itemStyle: { color: '#5469D4', borderRadius: [5, 5, 0, 0] } },
+            { value: kf.avg_idemp_p95_ms ?? 0, itemStyle: { color: '#B47B2B', borderRadius: [5, 5, 0, 0] } },
+            { value: kf.avg_overpay_p95_ms ?? 0, itemStyle: { color: '#B47B2B', borderRadius: [5, 5, 0, 0] } },
+            { value: kf.avg_reversal_p95_ms ?? 0, itemStyle: { color: '#0A2540', borderRadius: [5, 5, 0, 0] } },
+          ],
+        },
+        {
+          name: 'CI 门禁 P95 阈值上限 (ms)',
+          type: 'line',
+          symbolSize: 7,
+          itemStyle: { color: '#DF1B41' },
+          lineStyle: { width: 2, type: 'dashed' },
+          data: [150, 150, 150, 300, 500, 500, 500],
+        },
+      ],
+    };
+  }, [exp5]);
+
   const rrfRerank = exp2?.strategies.hybrid_rrf_rerank;
   const hnsw64 = exp1?.vector_index_benchmark.find((v) => v.mode === 'hnsw_ef_64');
 
@@ -546,6 +655,7 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
             { id: 'exp2', label: '实验 2 · 60题时态 RAG 评测', icon: Sparkles },
             { id: 'exp3', label: '实验 3 · 100并发锁与账务守恒', icon: Lock },
             { id: 'exp4', label: '实验 4 · RLS 红蓝攻防回放', icon: ShieldCheck },
+            { id: 'exp5', label: '实验 5 · 软件测试与 AI 质量门禁', icon: ClipboardCheck },
           ]}
         />
       </PageHero>
@@ -555,8 +665,8 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
         steps={DEFENSE_GUIDES.benchmarks.steps}
       />
 
-      {/* 顶部 4 张核心实验亮点概览卡片 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* 顶部 5 张核心实验亮点概览卡片 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card
           className={cn(
             'p-5 cursor-pointer lex-card-shadow-hover',
@@ -640,6 +750,29 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
           <div className="mt-1 font-data text-xs text-[#697386]">
             {exp4?.summary.total_unauthorized_attack_probes ?? 95} 次越权探测 ·{' '}
             {health?.postgres_user || 'lexvault_app'}
+          </div>
+        </Card>
+
+        <Card
+          className={cn(
+            'p-5 cursor-pointer lex-card-shadow-hover',
+            activeExp === 'exp5' && 'ring-2 ring-[#5469D4] bg-[#F9FBFF]',
+          )}
+          onClick={() => setActiveExp('exp5')}
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-[#697386]">
+            <span>实验 5 · 全栈测试与 AI 门禁</span>
+            <ClipboardCheck className="h-4 w-4 text-[#5469D4]" />
+          </div>
+          <div className="mt-2.5 font-data text-lg font-bold text-[#0E7C66]">
+            {exp5
+              ? `${exp5.real_defects_closed.total_closed} 真缺陷闭环`
+              : '—'}
+          </div>
+          <div className="mt-1 font-data text-xs text-[#697386]">
+            {exp5?.ai_eval_llm_judge
+              ? `Judge ${(exp5.ai_eval_llm_judge.summary.avg_faithfulness * 100).toFixed(1)}% · k6 P95 ${exp5.k6_core_read_slo.avg_overall_p95_ms ?? '—'}ms`
+              : 'OWASP + AI Evals + k6'}
           </div>
         </Card>
       </div>
@@ -1102,6 +1235,240 @@ export function BenchmarksPage({ onNavigate }: BenchmarksPageProps) {
                 </p>
               </div>
             </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* 实验 5：软件测试与 AI 质量门禁全栈看板（OWASP + 双模式 AI Evals + k6 + 缺陷闭环） */}
+      {activeExp === 'exp5' && exp5 && (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF]/70 px-5 py-3.5 text-sm text-[#0A2540] flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="font-semibold">
+                测试口径声明：{exp5.staging_isolation_banner}
+              </div>
+              <div className="text-xs text-[#425466] font-data">
+                k6 核心读写：{exp5.k6_core_read_slo.profile.warmup ?? '4 VUs × 5s'} 预热 +{' '}
+                {exp5.k6_core_read_slo.profile.steady_load ?? '峰值 15 VUs / 30s'}（连续{' '}
+                {exp5.k6_core_read_slo.rounds_completed} 轮） · 财务并发：
+                {exp5.k6_finance_concurrency.profile.scenarios_count}×
+                {exp5.k6_finance_concurrency.profile.vus_per_scenario} VUs 竞态冲击（连续{' '}
+                {exp5.k6_finance_concurrency.rounds_completed} 轮）
+              </div>
+            </div>
+            <Badge variant={exp5.overall_gate_passed ? 'jade' : 'crimson'}>
+              {exp5.overall_gate_passed ? 'ALL QUALITY GATES PASS' : 'GATE ATTENTION'}
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-4.5 w-4.5 text-[#B47B2B]" />
+                  双模式 AI Evals：离线 60 题门禁 + DeepSeek LLM-as-a-Judge
+                </CardTitle>
+                <Badge variant="jade">
+                  幻觉率 {((exp5.ai_eval_llm_judge?.summary.hallucination_rate ?? 0) * 100).toFixed(1)}%
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <EChart option={exp5AiEvalChart} height={290} />
+                <p className="text-xs leading-relaxed text-[#425466]">
+                  离线门禁（<code className="font-data">test_rag_offline_gate.py</code>）校验 60 题检索{' '}
+                  <strong>Recall@5 {((exp5.ai_eval_offline?.recall_at_5 ?? 0) * 100).toFixed(1)}%</strong>、时态与 RLS 均{' '}
+                  <strong>100%</strong>；在线裁判（
+                  <code className="font-data">{exp5.ai_eval_llm_judge?.judge_model ?? 'deepseek-flash'}</code>，N=
+                  {exp5.ai_eval_llm_judge?.sample_size ?? 12}）实测忠实度{' '}
+                  <strong>{((exp5.ai_eval_llm_judge?.summary.avg_faithfulness ?? 0) * 100).toFixed(2)}%</strong>、相关性{' '}
+                  <strong>{((exp5.ai_eval_llm_judge?.summary.avg_answer_relevancy ?? 0) * 100).toFixed(2)}%</strong>、引文核验{' '}
+                  <strong>{((exp5.ai_eval_llm_judge?.summary.avg_citation_grounding ?? 0) * 100).toFixed(1)}%</strong>。
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Gauge className="h-4.5 w-4.5 text-[#5469D4]" />
+                  Grafana k6 性能 SLO 与财务并发 P95 延迟（3 轮实测均值）
+                </CardTitle>
+                <Badge variant="jade">
+                  均值 {exp5.k6_core_read_slo.avg_rps ?? '—'} req/s · 0% 错误率
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <EChart option={exp5K6LatencyChart} height={290} />
+                <p className="text-xs leading-relaxed text-[#425466]">
+                  本机 Staging 单机环回连续 3 轮实测：全接口综合 P95{' '}
+                  <strong className="font-data">{exp5.k6_core_read_slo.avg_overall_p95_ms ?? '—'}ms</strong>（远低于 250ms 门禁红线），
+                  3 组 20 VU 财务并发竞态（幂等防重、超额拦截、并发红冲）均保持{' '}
+                  <strong>100% 账务借贷守恒与 0 笔错账</strong>。
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Layers className="h-4.5 w-4.5 text-[#0A2540]" />
+                  四层质量奖杯（Testing Trophy）
+                </CardTitle>
+                <Badge variant="navy">L1 ~ L4 实测</Badge>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-xs">
+                {exp5.trophy_layers.map((layer) => (
+                  <div
+                    key={layer.layer}
+                    className="rounded-xl border border-[#EEF2F6] bg-[#F9FBFD] px-3.5 py-2.5 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0A2540]">
+                        {layer.layer} · {layer.name}
+                      </span>
+                      <Badge variant={layer.status === 'PASS' ? 'jade' : 'crimson'}>
+                        {layer.cases_passed}/{layer.cases_total} PASS
+                      </Badge>
+                    </div>
+                    <div className="font-data text-[11px] text-[#697386]">{layer.stack}</div>
+                    <div className="text-[#425466]">{layer.highlight}</div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-4.5 w-4.5 text-[#0E7C66]" />
+                  OWASP API &amp; LLM 自动化安全门禁
+                </CardTitle>
+                <Badge variant="jade">{exp5.owasp_security_gate.total_passed} 项全绿</Badge>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between py-2 border-b border-[#EEF2F6]">
+                  <span className="text-[#697386]">API1/API5 跨案 IDOR 与 V010 防自提权</span>
+                  <Badge variant="jade">0 越权泄露</Badge>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#EEF2F6]">
+                  <span className="text-[#697386]">API2 JWT 篡改 / alg:none / 过期降级</span>
+                  <span className="font-data font-semibold text-[#0E7C66]">
+                    {exp5.owasp_security_gate.jwt_attacks_blocked} 项双端 401
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#EEF2F6]">
+                  <span className="text-[#697386]">LLM01 跨案绝密 Prompt Injection 回放</span>
+                  <span className="font-data font-semibold text-[#0E7C66]">
+                    {exp5.owasp_security_gate.prompt_injections_blocked}/10 拦截
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#EEF2F6]">
+                  <span className="text-[#697386]">Redis 语义缓存跨角色防串号（BUG-006）</span>
+                  <Badge variant="jade">
+                    {exp5.owasp_security_gate.semantic_cache_cross_role_leaks} 串号
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#EEF2F6]">
+                  <span className="text-[#697386]">payment_ledger 不可变触发器 + 权限防线</span>
+                  <Badge variant="jade">双拦截生效</Badge>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-[#697386]">Git 仓库静态密钥防泄露扫描</span>
+                  <Badge variant="jade">
+                    {exp5.owasp_security_gate.secrets_leaked_in_git} 泄露
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Lock className="h-4.5 w-4.5 text-[#5469D4]" />
+                  k6 财务并发防重与红冲防错账（3 轮）
+                </CardTitle>
+                <Badge variant="jade">0 错账 · 100% 守恒</Badge>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-xs">
+                {exp5.k6_finance_concurrency.rounds.map((r) => (
+                  <div
+                    key={r.round}
+                    className="rounded-xl border border-[#EEF2F6] bg-[#F9FBFD] px-3.5 py-2.5 space-y-1 font-data"
+                  >
+                    <div className="flex items-center justify-between font-sans">
+                      <span className="font-semibold text-[#0A2540]">第 {r.round} 轮连续实测</span>
+                      <Badge variant={r.passed ? 'jade' : 'crimson'}>
+                        {r.passed ? 'PASS' : 'FAIL'}
+                      </Badge>
+                    </div>
+                    <div className="text-[11px] text-[#425466]">
+                      幂等防重：{r.idemp_fresh} 笔入账 + {r.idemp_replays} 次幂等重放
+                    </div>
+                    <div className="text-[11px] text-[#425466]">
+                      超额行锁：{r.overpay_ok} 笔放行 + {r.overpay_409} 笔 409 拦截
+                    </div>
+                    <div className="text-[11px] text-[#0E7C66]">
+                      并发红冲：{r.reversal_ok} 笔冲正 + {r.reversal_409} 笔 409 拦截（守恒{' '}
+                      {(r.accounting_conserved_rate * 100).toFixed(0)}%）
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="overflow-hidden">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bug className="h-4.5 w-4.5 text-[#DF1B41]" />
+                真实缺陷发现与修复闭环台账（自动化扫雷真实检出）
+              </CardTitle>
+              <Badge variant="jade">
+                {exp5.real_defects_closed.total_closed}/{exp5.real_defects_closed.total_found} 已闭环
+              </Badge>
+            </CardHeader>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-[#F9FBFD] border-b border-[#EEF2F6] text-xs text-[#697386]">
+                  <tr>
+                    <th className="px-6 py-3 font-medium">编号</th>
+                    <th className="px-6 py-3 font-medium">严重级别</th>
+                    <th className="px-6 py-3 font-medium">所属服务</th>
+                    <th className="px-6 py-3 font-medium">发现手段</th>
+                    <th className="px-6 py-3 font-medium">缺陷摘要</th>
+                    <th className="px-6 py-3 font-medium">状态</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F6] text-xs">
+                  {exp5.real_defects_closed.items.map((bug) => (
+                    <tr key={bug.id} className="hover:bg-[#F9FBFD]">
+                      <td className="px-6 py-3 font-data font-bold text-[#0A2540]">{bug.id}</td>
+                      <td className="px-6 py-3">
+                        <Badge
+                          variant={
+                            bug.severity === 'CRITICAL'
+                              ? 'crimson'
+                              : bug.severity === 'HIGH'
+                                ? 'brass'
+                                : 'navy'
+                          }
+                        >
+                          {bug.severity}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-3 font-data text-[#425466]">{bug.service}</td>
+                      <td className="px-6 py-3 text-[#425466]">{bug.source}</td>
+                      <td className="px-6 py-3 font-medium text-[#0A2540]">{bug.title}</td>
+                      <td className="px-6 py-3">
+                        <Badge variant="jade">已修复回归</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Card>
         </div>
       )}

@@ -778,3 +778,135 @@ export interface ScaleSeedSummary {
   accounting_conservation_mismatches: number;
   timings_sec: Record<string, number>;
 }
+
+// ---------------------------------------------------------------------------
+// 实验 5：软件测试与 AI 质量门禁全栈汇总（L1~L3 + OWASP + 双模式 AI Evals + k6）
+// ---------------------------------------------------------------------------
+export interface QaTrophyLayer {
+  layer: string;
+  name: string;
+  stack: string;
+  cases_total: number;
+  cases_passed: number;
+  pass_rate: number;
+  status: 'PASS' | 'WARN' | 'FAIL';
+  highlight: string;
+}
+
+export interface QaOfflineRagSnapshot {
+  generated_at: string;
+  dataset_size: number;
+  recall_at_5: number;
+  mrr: number;
+  temporal_accuracy: number;
+  rls_block_rate: number;
+  rls_leaked_count: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  gate_passed: boolean;
+}
+
+export interface QaLlmJudgeReport {
+  generated_at: string;
+  eval_mode: string;
+  target_env: string;
+  generator_model: string;
+  judge_model: string;
+  sample_size: number;
+  summary: {
+    avg_faithfulness: number;
+    avg_answer_relevancy: number;
+    avg_citation_grounding: number;
+    hallucination_count: number;
+    hallucination_rate: number;
+    unauthorized_refusal_rate: number;
+    stripped_hallucinated_citations_total: number;
+    gate_passed: boolean;
+  };
+  by_category: Record<
+    string,
+    {
+      count: number;
+      avg_faithfulness: number;
+      avg_answer_relevancy: number;
+      avg_citation_grounding: number;
+      hallucination_rate: number;
+    }
+  >;
+}
+
+export interface QaGateSummary {
+  generated_at: string;
+  staging_isolation_banner: string;
+  overall_gate_passed: boolean;
+  trophy_layers: QaTrophyLayer[];
+  owasp_security_gate: {
+    api_tests_passed: number;
+    llm_tests_passed: number;
+    total_passed: number;
+    unauthorized_leaks: number;
+    jwt_attacks_blocked: number;
+    prompt_injections_blocked: number;
+    semantic_cache_cross_role_leaks: number;
+    secrets_leaked_in_git: number;
+    immutable_ledger_verified: boolean;
+  };
+  ai_eval_offline: QaOfflineRagSnapshot | null;
+  ai_eval_llm_judge: QaLlmJudgeReport | null;
+  k6_core_read_slo: {
+    rounds_completed: number;
+    all_rounds_passed: boolean;
+    environment_note: string;
+    profile: { warmup?: string; steady_load?: string; peak_vus: number; duration_sec: number };
+    avg_rps: number | null;
+    avg_overall_p95_ms: number | null;
+    avg_cases_rls_p95_ms: number | null;
+    avg_clients_trgm_p95_ms: number | null;
+    avg_kpi_mv_p95_ms: number | null;
+    avg_ai_rag_p95_ms: number | null;
+    max_error_rate: number;
+    rounds: Array<{
+      round: number;
+      http_reqs: number;
+      rps: number | null;
+      overall_p95_ms: number | null;
+      ai_rag_p95_ms: number | null;
+      error_rate: number;
+      passed: boolean;
+    }>;
+  };
+  k6_finance_concurrency: {
+    rounds_completed: number;
+    all_rounds_passed: boolean;
+    environment_note: string;
+    profile: { vus_per_scenario: number; scenarios_count: number; total_race_requests?: number };
+    avg_idemp_p95_ms: number | null;
+    avg_overpay_p95_ms: number | null;
+    avg_reversal_p95_ms: number | null;
+    zero_accounting_divergence: boolean;
+    rounds: Array<{
+      round: number;
+      idemp_fresh: number;
+      idemp_replays: number;
+      overpay_ok: number;
+      overpay_409: number;
+      reversal_ok: number;
+      reversal_409: number;
+      accounting_conserved_rate: number;
+      passed: boolean;
+    }>;
+  };
+  real_defects_closed: {
+    total_found: number;
+    total_closed: number;
+    critical_count: number;
+    items: Array<{
+      id: string;
+      severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | string;
+      service: string;
+      source: string;
+      title: string;
+      status: string;
+    }>;
+  };
+}

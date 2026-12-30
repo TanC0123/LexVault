@@ -1,0 +1,26 @@
+{
+  "script": "k6_core_read_slo.js",
+  "generated_at": "2026-12-30T06:44:31.683Z",
+  "environment_note": "本机 WSL2 Staging 单机环回压测（lexvault_staging + Redis DB 1，零触碰主栈）",
+  "profile": {
+    "warmup": "4 VUs × 5s",
+    "steady_load": "Ramp 5 -> 15 VUs × 25s (total 30s)",
+    "peak_vus": 15,
+    "duration_sec": 30
+  },
+  "totals": {
+    "http_reqs": 7763,
+    "rps": 236.06,
+    "steady_error_rate": 0,
+    "steady_check_pass_rate": 1
+  },
+  "latency_ms": {
+    "overall_steady_avg": 6.73,
+    "overall_steady_p95": 20.86,
+    "java_cases_rls_p95": 2.37,
+    "java_clients_trgm_p95": 1.99,
+    "java_kpi_mv_p95": 2.26,
+    "ai_rag_search_p95": 29.33
+  },
+  "thresholds_passed": true
+}

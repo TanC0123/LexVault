@@ -99,3 +99,15 @@ async def get_scale_summary(
         "python benchmarks/seed_scale_data.py",
         "W5.1 Three-Tier Scale Dataset Summary",
     )
+
+
+@router.get("/qa-gate", response_model=ApiResponse[dict[str, Any]])
+async def get_qa_gate_summary(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[dict[str, Any]]:
+    return _load_artifact(
+        settings,
+        "qa_gate_summary.json",
+        "python tests_qa/scripts/export_qa_summary.py",
+        "Full-Stack QA, Security, AI Evals & k6 Gate Summary (Exp 5)",
+    )

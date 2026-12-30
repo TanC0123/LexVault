@@ -1,9 +1,9 @@
 """Redis 两级语义缓存服务（规范化精确哈希命中 + 余弦相似度 `cosine >= 0.94` 向量近邻命中）。
 
-安全边界：
-- 纯公开法条查询（`case_id is None`）按 `(as_of_date, include_statutes)` 共享缓存作用域。
-- 案件级查询严格按 `(firm_id, lawyer_id, case_id, as_of_date)` 进行键空间隔离，
-  确保 Redis 缓存绝不可能绕过 PostgreSQL RLS 保密墙（Chinese Wall）隔离机制。
+安全边界（BUG-006 加固）：
+- 无论是指定案件查询（`case_id != None`）还是全所范围检索（`case_id is None`，仍会命中当前律师授权的
+  `document_chunks` 含绝密案卷），均强制按 `(firm_id, lawyer_id, case_scope, as_of_date, include_statutes)`
+  进行键空间隔离，彻底杜绝无权角色通过共享缓存桶绕过 PostgreSQL FORCE RLS 保密墙。
 """
 
 from __future__ import annotations
@@ -61,9 +61,8 @@ class SemanticCacheService:
         as_of_date: date,
         include_statutes: bool,
     ) -> str:
-        if case_id is None:
-            return f"pub:{as_of_date.isoformat()}:{int(include_statutes)}"
-        return f"case:{firm_id}:{lawyer_id}:{case_id}:{as_of_date.isoformat()}:{int(include_statutes)}"
+        case_scope = str(case_id) if case_id is not None else "all"
+        return f"u:{firm_id}:{lawyer_id}:{case_scope}:{as_of_date.isoformat()}:{int(include_statutes)}"
 
     async def lookup(
         self,
