@@ -49,8 +49,8 @@ pipeline {
                     "${STAGING_PYTHON_VENV}/bin/pytest" --version
                     "${STAGING_PYTHON_VENV}/bin/playwright" --version
 
-                    if [ ! -e frontend/node_modules ] && [ -d "${LEXVAULT_MAIN_REPO}/frontend/node_modules" ]; then
-                        ln -sfn "${LEXVAULT_MAIN_REPO}/frontend/node_modules" frontend/node_modules
+                    if [ -L frontend/node_modules ]; then
+                        rm -f frontend/node_modules
                     fi
                 '''
             }
@@ -112,8 +112,11 @@ PY
                     set -euo pipefail
                     unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
 
-                    echo "=== Frontend TypeScript Lint + Vitest Unit Gate + Production Build ==="
+                    echo "=== Frontend Offline Install + TypeScript Lint + Vitest Unit Gate + Production Build ==="
                     cd frontend
+                    if [ ! -d node_modules/.pnpm ]; then
+                        pnpm install --offline --frozen-lockfile
+                    fi
                     pnpm run lint
                     pnpm run test:unit
                     pnpm run build

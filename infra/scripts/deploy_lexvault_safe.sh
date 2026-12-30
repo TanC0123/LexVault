@@ -207,8 +207,8 @@ package_release() {
   local dist_path="${source_dir}/frontend/dist"
   if [ ! -d "${dist_path}" ] || [ ! -f "${dist_path}/index.html" ]; then
     echo "[Deploy] Building frontend production bundle in ${source_dir}/frontend..." >&2
-    if [ ! -d "${source_dir}/frontend/node_modules" ] && [ -d "${MAIN_REPO}/frontend/node_modules" ]; then
-      ln -sfn "${MAIN_REPO}/frontend/node_modules" "${source_dir}/frontend/node_modules"
+    if [ ! -d "${source_dir}/frontend/node_modules/.pnpm" ]; then
+      (cd "${source_dir}/frontend" && pnpm install --offline --frozen-lockfile >&2)
     fi
     (cd "${source_dir}/frontend" && pnpm run build >&2)
   fi
